@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
 import {
   Calendar as CalendarIcon,
@@ -20,9 +21,9 @@ import {
   Sparkles,
   Users,
   Check,
-  ChevronLeft,
-  ChevronRight,
+  Search,
   Trash2,
+  Tag,
 } from 'lucide-react'
 import { Event } from '@/types/database'
 
@@ -42,6 +43,8 @@ export default function CalendarPage() {
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [filterPeriod, setFilterPeriod] = useState<string>('all')
   const [submitting, setSubmitting] = useState(false)
 
   // Form State
@@ -50,7 +53,7 @@ export default function CalendarPage() {
   const [startTime, setStartTime] = useState('')
   const [endTime, setEndTime] = useState('')
   const [location, setLocation] = useState('')
-  const [color, setColor] = useState('#6366f1')
+  const [color, setColor] = useState('#a855f7')
   const [selectedParticipants, setSelectedParticipants] = useState<string[]>([])
 
   useEffect(() => {
@@ -121,7 +124,7 @@ export default function CalendarPage() {
       setStartTime('')
       setEndTime('')
       setLocation('')
-      setColor('#6366f1')
+      setColor('#a855f7')
       setSelectedParticipants([])
       setIsCreateOpen(false)
       fetchEvents()
@@ -142,9 +145,28 @@ export default function CalendarPage() {
     }
   }
 
+  const filteredEvents = events.filter((e) => {
+    const matchesSearch = e.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (e.description && e.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (e.location && e.location.toLowerCase().includes(searchQuery.toLowerCase()))
+
+    if (!matchesSearch) return false
+
+    const now = new Date()
+    const evtDate = new Date(e.start_time)
+
+    if (filterPeriod === 'today') {
+      return evtDate.toDateString() === now.toDateString()
+    }
+    if (filterPeriod === 'upcoming') {
+      return evtDate >= now
+    }
+    return true
+  })
+
   return (
     <div className="space-y-8">
-      {/* Header Clay Banner */}
+      {/* Header Clay Banner - Exactly matching Tasks styling */}
       <div className="clay-card-purple p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
@@ -293,29 +315,51 @@ export default function CalendarPage() {
         </Dialog>
       </div>
 
-      {/* Events Agenda Cards */}
+      {/* Search and Filter Toolbar - Exactly matching Tasks styling */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="relative w-full sm:w-80">
+          <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+          <Input
+            placeholder="Search events or locations..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 h-11 bg-slate-900/80 border-slate-800 text-white rounded-2xl focus:border-purple-500 text-xs sm:text-sm font-medium"
+          />
+        </div>
+
+        <Tabs value={filterPeriod} onValueChange={setFilterPeriod} className="w-full sm:w-auto">
+          <TabsList className="bg-slate-900/80 border border-slate-800 p-1 rounded-2xl grid grid-cols-3 w-full sm:w-auto text-xs font-bold">
+            <TabsTrigger value="all" className="rounded-xl data-[state=active]:bg-purple-600 data-[state=active]:text-white">All Events</TabsTrigger>
+            <TabsTrigger value="upcoming" className="rounded-xl data-[state=active]:bg-purple-600 data-[state=active]:text-white">Upcoming</TabsTrigger>
+            <TabsTrigger value="today" className="rounded-xl data-[state=active]:bg-purple-600 data-[state=active]:text-white">Today</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
+      {/* Events Grid - Exactly matching Tasks cards */}
       {loading ? (
         <div className="text-center py-12 text-slate-400 font-medium">Loading events...</div>
-      ) : events.length === 0 ? (
+      ) : filteredEvents.length === 0 ? (
         <div className="clay-card p-12 text-center text-slate-400 space-y-3">
           <CalendarIcon className="h-12 w-12 mx-auto text-slate-600" />
-          <h3 className="font-extrabold text-lg text-white">No scheduled events</h3>
+          <h3 className="font-extrabold text-lg text-white">No events found</h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto font-medium">
-            Your family calendar is currently clear. Click &quot;Schedule Event&quot; above to add your first event.
+            There are no events matching your search or filters. Click &quot;Schedule Event&quot; above to create one.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {events.map((evt) => (
+          {filteredEvents.map((evt) => (
             <Card key={evt.id} className="clay-card p-5 border-slate-800 hover:border-purple-500/40 transition-all space-y-4">
               <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <div className="h-3.5 w-3.5 rounded-full clay-badge shrink-0" style={{ backgroundColor: evt.color || '#a855f7' }} />
-                    <span className="text-xs font-bold text-slate-300">
+                    <Badge className="clay-badge text-[10px] uppercase bg-slate-900 text-purple-300 border-purple-500/30 font-bold px-2.5 py-0.5 flex items-center gap-1.5">
+                      <div className="h-2 w-2 rounded-full clay-badge" style={{ backgroundColor: evt.color || '#a855f7' }} />
                       {new Date(evt.start_time).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
-                    </span>
+                    </Badge>
                   </div>
+
                   <h3 className="font-extrabold text-lg text-white">{evt.title}</h3>
                   {evt.description && <p className="text-xs text-slate-300 leading-relaxed">{evt.description}</p>}
                 </div>
@@ -331,7 +375,7 @@ export default function CalendarPage() {
                 </Button>
               </div>
 
-              <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-400">
+              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs font-medium text-slate-400">
                 <div className="flex items-center gap-1.5">
                   <Clock className="h-3.5 w-3.5 text-purple-400" />
                   <span>

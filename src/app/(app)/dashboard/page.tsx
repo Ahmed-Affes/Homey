@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { createClient } from '@/lib/supabase/client'
+import { copyToClipboard } from '@/lib/utils/clipboard'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -117,7 +118,6 @@ export default function DashboardPage() {
           profile = prof
           setUserProfile(prof)
         } else {
-          // Upsert profile
           const { data: newProf } = await supabase
             .from('profiles')
             .upsert({
@@ -127,7 +127,6 @@ export default function DashboardPage() {
             }, { onConflict: 'user_id' })
             .select()
             .single()
-
           if (newProf) {
             profile = newProf
             setUserProfile(newProf)
@@ -135,11 +134,9 @@ export default function DashboardPage() {
         }
       }
 
-      // Generate UUID and 8-character invite code client-side to separate INSERT from SELECT RLS check
       const householdId = crypto.randomUUID()
       const inviteCode = Math.random().toString(36).substring(2, 10)
 
-      // Step 1: Insert household row (pure insert, no combined select)
       const { error: houseErr } = await supabase
         .from('households')
         .insert({
@@ -154,20 +151,17 @@ export default function DashboardPage() {
         return
       }
 
-      // Step 2: Add creator to household_members as owner
       await supabase.from('household_members').insert({
         household_id: householdId,
         user_id: user.id,
         role: 'owner',
       })
 
-      // Step 3: Update profile household_id
       await supabase
         .from('profiles')
         .update({ household_id: householdId, role: 'owner' })
         .eq('user_id', user.id)
 
-      // Step 4: Now fetch the created household (user is now a verified member!)
       const { data: house } = await supabase
         .from('households')
         .select('*')
@@ -229,18 +223,20 @@ export default function DashboardPage() {
     }
   }
 
-  const copyInviteCode = () => {
+  const handleCopyInviteCode = async () => {
     if (currentHousehold?.invite_code) {
-      navigator.clipboard.writeText(currentHousehold.invite_code)
-      toast.success('Invite code copied to clipboard!')
+      const ok = await copyToClipboard(currentHousehold.invite_code)
+      if (ok) toast.success('Invite code copied to clipboard!')
+      else toast.info(`Invite Code: ${currentHousehold.invite_code}`)
     }
   }
 
-  const copyInviteLink = () => {
+  const handleCopyInviteLink = async () => {
     if (currentHousehold?.invite_code) {
       const link = `${window.location.origin}/invite/${currentHousehold.invite_code}`
-      navigator.clipboard.writeText(link)
-      toast.success('Invite link copied to clipboard!')
+      const ok = await copyToClipboard(link)
+      if (ok) toast.success('Invite link copied to clipboard!')
+      else toast.info(`Invite Link: ${link}`)
     }
   }
 
@@ -363,7 +359,7 @@ export default function DashboardPage() {
                 <span className="text-[10px] text-slate-400 uppercase font-bold">Invite Code</span>
                 <span className="text-sm font-mono font-extrabold text-indigo-300">{currentHousehold?.invite_code}</span>
               </div>
-              <Button size="icon" variant="ghost" onClick={copyInviteCode} className="h-8 w-8 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl" title="Copy Code">
+              <Button size="icon" variant="ghost" onClick={handleCopyInviteCode} className="h-8 w-8 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl" title="Copy Code">
                 <Copy className="h-4 w-4" />
               </Button>
             </div>
@@ -393,7 +389,7 @@ export default function DashboardPage() {
           </div>
 
           <div
-            onClick={copyInviteLink}
+            onClick={handleCopyInviteLink}
             className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 hover:border-indigo-500/50 cursor-pointer flex items-center gap-3 transition-all group"
           >
             <Users className="h-5 w-5 text-indigo-400 shrink-0 group-hover:scale-110 transition-transform" />

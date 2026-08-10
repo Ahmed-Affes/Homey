@@ -36,6 +36,25 @@ export function Header() {
     }
   }
 
+  const navigateToProfile = async () => {
+    try {
+      let uId = userProfile?.user_id
+      if (!uId) {
+        const { data: { user } } = await supabase.auth.getUser()
+        uId = user?.id
+      }
+
+      if (uId) {
+        router.push(`/profile/${uId}`)
+      } else {
+        toast.error('Session expired. Please sign in again.')
+        router.push('/login')
+      }
+    } catch (err) {
+      router.push('/login')
+    }
+  }
+
   return (
     <header className="sticky top-0 z-20 h-20 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/60 px-4 md:px-8 flex items-center justify-between shadow-lg">
       {/* Mobile Title / Desktop Info */}
@@ -59,7 +78,7 @@ export function Header() {
       </div>
 
       {/* Right Actions Header */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         {/* Invite Member Quick Action */}
         <Link href="/family">
           <Button variant="outline" size="sm" className="hidden sm:flex border-slate-800 bg-slate-900/80 text-slate-200 hover:bg-slate-800 font-bold rounded-xl gap-1.5">
@@ -67,11 +86,11 @@ export function Header() {
           </Button>
         </Link>
 
-        {/* Theme Toggle (Light / Dark Mode) */}
+        {/* Theme Toggle */}
         <ThemeToggle />
 
         {/* Notifications */}
-        <Button variant="ghost" size="icon" className="relative text-slate-300 hover:text-white hover:bg-slate-800/80 rounded-xl">
+        <Button variant="ghost" size="icon" className="relative text-slate-300 hover:text-white hover:bg-slate-800/80 rounded-xl h-10 w-10">
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <span className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-[10px] font-bold text-white flex items-center justify-center animate-pulse">
@@ -80,7 +99,18 @@ export function Header() {
           )}
         </Button>
 
-        {/* User Profile Menu */}
+        {/* Mobile Quick Sign Out Icon */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={handleSignOut}
+          className="md:hidden h-10 w-10 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-xl shrink-0"
+          title="Sign Out"
+        >
+          <LogOut className="h-5 w-5" />
+        </Button>
+
+        {/* User Profile Dropdown Menu */}
         <DropdownMenu>
           <DropdownMenuTrigger>
             <div className="relative h-10 w-10 rounded-full ring-2 ring-indigo-500/30 hover:ring-indigo-500/60 transition-all cursor-pointer clay-pill">
@@ -92,7 +122,7 @@ export function Header() {
               </Avatar>
             </div>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-60 clay-card bg-slate-900 border-slate-800 text-slate-200 p-2">
+          <DropdownMenuContent align="end" className="w-60 clay-card bg-slate-900 border-slate-800 text-slate-200 p-2 z-50">
             <DropdownMenuLabel className="font-normal p-2">
               <div className="flex flex-col space-y-1">
                 <p className="text-sm font-extrabold text-white">{userProfile?.full_name || 'User'}</p>
@@ -100,7 +130,7 @@ export function Header() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator className="bg-slate-800" />
-            <DropdownMenuItem onClick={() => router.push(`/profile/${userProfile?.user_id}`)} className="cursor-pointer focus:bg-slate-800 text-slate-200 font-semibold rounded-xl">
+            <DropdownMenuItem onClick={navigateToProfile} className="cursor-pointer focus:bg-slate-800 text-slate-200 font-semibold rounded-xl">
               <User className="mr-2 h-4 w-4 text-indigo-400" /> My Profile
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => router.push('/settings')} className="cursor-pointer focus:bg-slate-800 text-slate-200 font-semibold rounded-xl">

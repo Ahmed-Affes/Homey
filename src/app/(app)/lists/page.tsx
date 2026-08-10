@@ -11,8 +11,9 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
-import { ListTodo, Plus, ShoppingBag, Sparkles, Trash2, ArrowRight } from 'lucide-react'
+import { ListTodo, Plus, ShoppingBag, Sparkles, Trash2, ArrowRight, Search, CheckSquare } from 'lucide-react'
 import { List } from '@/types/database'
 
 export default function ListsPage() {
@@ -22,6 +23,8 @@ export default function ListsPage() {
   const [lists, setLists] = useState<List[]>([])
   const [loading, setLoading] = useState(true)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [filterType, setFilterType] = useState<string>('all')
   const [submitting, setSubmitting] = useState(false)
 
   // Form State
@@ -94,9 +97,15 @@ export default function ListsPage() {
     }
   }
 
+  const filteredLists = lists.filter((l) => {
+    const matchesSearch = l.title.toLowerCase().includes(searchQuery.toLowerCase())
+    const matchesType = filterType === 'all' || l.type === filterType
+    return matchesSearch && matchesType
+  })
+
   return (
     <div className="space-y-8">
-      {/* Header Banner */}
+      {/* Header Clay Banner - Parity with Tasks */}
       <div className="clay-card-pink p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
@@ -140,7 +149,7 @@ export default function ListsPage() {
 
               <div className="space-y-1.5">
                 <Label className="text-xs text-slate-300 font-bold">List Category</Label>
-                <Select value={type} onValueChange={(val) => setType(val as any)}>
+                <Select value={type} onValueChange={(val) => val && setType(val as any)}>
                   <SelectTrigger className="bg-slate-950/80 border-slate-800 text-white rounded-xl h-11 font-medium">
                     <SelectValue placeholder="List Type" />
                   </SelectTrigger>
@@ -163,28 +172,49 @@ export default function ListsPage() {
         </Dialog>
       </div>
 
-      {/* Lists Grid */}
+      {/* Toolbar - Parity with Tasks */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="relative w-full sm:w-80">
+          <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+          <Input
+            placeholder="Search lists..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 h-11 bg-slate-900/80 border-slate-800 text-white rounded-2xl focus:border-pink-500 text-xs sm:text-sm font-medium"
+          />
+        </div>
+
+        <Tabs value={filterType} onValueChange={setFilterType} className="w-full sm:w-auto">
+          <TabsList className="bg-slate-900/80 border border-slate-800 p-1 rounded-2xl grid grid-cols-3 w-full sm:w-auto text-xs font-bold">
+            <TabsTrigger value="all" className="rounded-xl data-[state=active]:bg-pink-600 data-[state=active]:text-white">All Lists</TabsTrigger>
+            <TabsTrigger value="shopping" className="rounded-xl data-[state=active]:bg-pink-600 data-[state=active]:text-white">Shopping</TabsTrigger>
+            <TabsTrigger value="custom" className="rounded-xl data-[state=active]:bg-pink-600 data-[state=active]:text-white">Custom</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
+      {/* Lists Grid - Parity with Tasks cards */}
       {loading ? (
         <div className="text-center py-12 text-slate-400 font-medium">Loading lists...</div>
-      ) : lists.length === 0 ? (
+      ) : filteredLists.length === 0 ? (
         <div className="clay-card p-12 text-center text-slate-400 space-y-3">
           <ShoppingBag className="h-12 w-12 mx-auto text-slate-600" />
-          <h3 className="font-extrabold text-lg text-white">No lists created yet</h3>
+          <h3 className="font-extrabold text-lg text-white">No lists found</h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto font-medium">
-            Create a shared grocery or custom list so your family can check off items together in real-time.
+            There are no lists matching your search. Click &quot;Create New List&quot; above to add one.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {lists.map((l) => (
-            <Card key={l.id} className="clay-card p-6 border-slate-800 hover:border-pink-500/50 transition-all space-y-4 flex flex-col justify-between group">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredLists.map((l) => (
+            <Card key={l.id} className="clay-card p-6 border-slate-800 hover:border-pink-500/50 transition-all space-y-5 flex flex-col justify-between group">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="h-10 w-10 rounded-2xl bg-pink-500/20 text-pink-300 flex items-center justify-center clay-pill">
-                    {l.type === 'shopping' ? <ShoppingBag className="h-5 w-5" /> : <ListTodo className="h-5 w-5" />}
+                  <div className="h-11 w-11 rounded-2xl bg-pink-500/20 text-pink-300 flex items-center justify-center clay-pill">
+                    {l.type === 'shopping' ? <ShoppingBag className="h-5.5 w-5.5" /> : <ListTodo className="h-5.5 w-5.5" />}
                   </div>
                   <Badge className="clay-badge text-[10px] uppercase bg-slate-900 text-pink-300 border-pink-500/30 font-bold px-2.5 py-1">
-                    {l.type}
+                    {l.type} List
                   </Badge>
                 </div>
 
@@ -203,7 +233,7 @@ export default function ListsPage() {
                 </Button>
 
                 <Link href={`/lists/${l.id}`}>
-                  <Button size="sm" className="clay-btn-primary bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold rounded-xl text-xs gap-1.5 px-4">
+                  <Button size="sm" className="clay-btn-primary bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold rounded-xl text-xs gap-1.5 px-4 shadow-lg shadow-pink-600/30">
                     Open List <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>

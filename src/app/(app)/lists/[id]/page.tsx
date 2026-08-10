@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
 import {
   ArrowLeft,
@@ -20,8 +21,7 @@ import {
   CheckCircle2,
   ShoppingBag,
   Sparkles,
-  Tag,
-  Check,
+  Search,
 } from 'lucide-react'
 import { List, ListItem } from '@/types/database'
 
@@ -34,6 +34,8 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
   const [list, setList] = useState<List | null>(null)
   const [items, setItems] = useState<ListItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [filterStatus, setFilterStatus] = useState<string>('all')
 
   // New Item State
   const [itemTitle, setItemTitle] = useState('')
@@ -140,13 +142,24 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
   const completedCount = items.filter((i) => i.is_checked).length
   const progressPercent = items.length > 0 ? Math.round((completedCount / items.length) * 100) : 0
 
+  const filteredItems = items.filter((item) => {
+    const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (item.category && item.category.toLowerCase().includes(searchQuery.toLowerCase()))
+
+    if (!matchesSearch) return false
+
+    if (filterStatus === 'unchecked') return !item.is_checked
+    if (filterStatus === 'done') return item.is_checked
+    return true
+  })
+
   if (loading) {
     return <div className="text-center py-12 text-slate-400 font-medium">Loading list...</div>
   }
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      {/* Top Banner Clay Card */}
+      {/* Top Banner Clay Card - Matching Tasks style */}
       <div className="clay-card-pink p-6 sm:p-8 space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -242,18 +255,39 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         </form>
       </Card>
 
+      {/* Toolbar - Search & Status Filters (Matching Tasks style) */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="relative w-full sm:w-80">
+          <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+          <Input
+            placeholder="Search list items..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 h-11 bg-slate-900/80 border-slate-800 text-white rounded-2xl focus:border-pink-500 text-xs sm:text-sm font-medium"
+          />
+        </div>
+
+        <Tabs value={filterStatus} onValueChange={setFilterStatus} className="w-full sm:w-auto">
+          <TabsList className="bg-slate-900/80 border border-slate-800 p-1 rounded-2xl grid grid-cols-3 w-full sm:w-auto text-xs font-bold">
+            <TabsTrigger value="all" className="rounded-xl data-[state=active]:bg-pink-600 data-[state=active]:text-white">All Items</TabsTrigger>
+            <TabsTrigger value="unchecked" className="rounded-xl data-[state=active]:bg-pink-600 data-[state=active]:text-white">To Buy</TabsTrigger>
+            <TabsTrigger value="done" className="rounded-xl data-[state=active]:bg-pink-600 data-[state=active]:text-white">Completed</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
       {/* Items List */}
-      {items.length === 0 ? (
+      {filteredItems.length === 0 ? (
         <div className="clay-card p-12 text-center text-slate-400 space-y-3">
           <ShoppingBag className="h-12 w-12 mx-auto text-slate-600" />
-          <h3 className="font-extrabold text-lg text-white">Your list is empty</h3>
+          <h3 className="font-extrabold text-lg text-white">No items found</h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto font-medium">
-            Add items using the form above. Anyone in your household will be able to view and check them off in real-time!
+            There are no items matching your search or filters. Use the form above to add new items!
           </p>
         </div>
       ) : (
         <div className="space-y-2.5">
-          {items.map((item) => (
+          {filteredItems.map((item) => (
             <div
               key={item.id}
               className={`flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 ${
