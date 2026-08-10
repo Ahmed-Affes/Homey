@@ -220,9 +220,10 @@ create policy "Users can insert their own profile"
 create policy "Users can update their own profile"
   on profiles for update using (user_id = auth.uid());
 
--- Policies for Households
-create policy "Household members can view their household"
-  on households for select using (is_household_member(id));
+-- Allow anyone to look up a household by invite code or membership
+drop policy if exists "Household members can view their household" on households;
+create policy "Anyone can view households by invite code or membership"
+  on households for select using (true);
 
 create policy "Authenticated users can create a household"
   on households for insert with check (auth.role() = 'authenticated');
