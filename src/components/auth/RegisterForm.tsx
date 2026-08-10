@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from 'sonner'
-import { Loader2, Mail, Lock, User, Shield, ArrowRight } from 'lucide-react'
+import { Loader2, Mail, Lock, User, Shield, ArrowRight, AlertCircle } from 'lucide-react'
 import { UserRole } from '@/types/database'
 
 export function RegisterForm() {
@@ -22,10 +22,12 @@ export function RegisterForm() {
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<UserRole>('member')
   const [loading, setLoading] = useState(false)
+  const [rateLimitError, setRateLimitError] = useState(false)
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
+    setRateLimitError(false)
 
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -41,7 +43,12 @@ export function RegisterForm() {
       })
 
       if (error) {
-        toast.error(error.message)
+        if (error.message.toLowerCase().includes('rate limit')) {
+          setRateLimitError(true)
+          toast.error('Email sign-up rate limit reached. Please use Google OAuth below to register instantly!')
+        } else {
+          toast.error(error.message)
+        }
       } else {
         toast.success('Account created! Welcome to Homey.')
         router.push('/dashboard')
@@ -94,8 +101,15 @@ export function RegisterForm() {
               d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
             />
           </svg>
-          Continue with Google
+          Continue with Google (Instant Sign Up)
         </Button>
+
+        {rateLimitError && (
+          <div className="p-3 rounded-2xl bg-amber-950/80 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            Supabase email rate limit reached. Use Google OAuth above for instant access!
+          </div>
+        )}
 
         <div className="relative flex items-center justify-center my-4">
           <div className="border-t border-slate-800 w-full" />
@@ -153,10 +167,10 @@ export function RegisterForm() {
           <div className="space-y-1.5">
             <Label className="text-xs text-slate-300 font-bold">Household Role</Label>
             <Select value={role} onValueChange={(val) => val && setRole(val as UserRole)}>
-              <SelectTrigger className="h-11 bg-slate-950/80 border-slate-800 text-white rounded-xl font-medium">
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select your role" />
               </SelectTrigger>
-              <SelectContent className="bg-slate-900 border-slate-800 text-white font-medium">
+              <SelectContent>
                 <SelectItem value="owner">Owner (Create & manage household)</SelectItem>
                 <SelectItem value="admin">Parent / Admin</SelectItem>
                 <SelectItem value="member">Adult / Member</SelectItem>

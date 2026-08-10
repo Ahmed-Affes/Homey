@@ -49,13 +49,13 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
+  --background: oklch(0.985 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --primary: oklch(0.488 0.243 264.376);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -67,20 +67,7 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
   --radius: 0.75rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
@@ -102,64 +89,45 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.16 0.03 260);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
 }
 
 @layer utilities {
   .clay-card {
-    background: rgba(30, 41, 59, 0.7);
+    background: rgba(255, 255, 255, 0.9);
     backdrop-filter: blur(16px);
+    box-shadow:
+      8px 12px 24px -4px rgba(0, 0, 0, 0.08),
+      inset 1px 1px 2px 0px rgba(255, 255, 255, 1);
+    border-radius: 1.5rem;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+  }
+
+  .dark .clay-card {
+    background: rgba(30, 41, 59, 0.7);
     box-shadow:
       10px 14px 28px -4px rgba(0, 0, 0, 0.5),
       inset 1px 1px 2px 0px rgba(255, 255, 255, 0.2),
       inset -2px -2px 6px 0px rgba(0, 0, 0, 0.6);
-    border-radius: 1.5rem;
     border: 1px solid rgba(255, 255, 255, 0.1);
   }
 
   .clay-card-indigo {
-    background: linear-gradient(135deg, rgba(79, 70, 229, 0.3) 0%, rgba(30, 41, 59, 0.85) 100%);
+    background: linear-gradient(135deg, rgba(238, 242, 255, 0.95) 0%, rgba(224, 231, 255, 0.9) 100%);
     backdrop-filter: blur(16px);
+    box-shadow:
+      10px 14px 28px -4px rgba(79, 70, 229, 0.15),
+      inset 1.5px 1.5px 3px 0px rgba(255, 255, 255, 1);
+    border-radius: 1.5rem;
+    border: 1px solid rgba(199, 210, 254, 0.9);
+  }
+
+  .dark .clay-card-indigo {
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.3) 0%, rgba(30, 41, 59, 0.85) 100%);
     box-shadow:
       12px 16px 32px -4px rgba(79, 70, 229, 0.35),
       inset 1.5px 1.5px 3px 0px rgba(255, 255, 255, 0.35),
       inset -2px -2px 6px 0px rgba(0, 0, 0, 0.5);
-    border-radius: 1.5rem;
     border: 1px solid rgba(129, 140, 248, 0.35);
-  }
-
-  .clay-card-purple {
-    background: linear-gradient(135deg, rgba(147, 51, 234, 0.3) 0%, rgba(30, 41, 59, 0.85) 100%);
-    backdrop-filter: blur(16px);
-    box-shadow:
-      12px 16px 32px -4px rgba(147, 51, 234, 0.35),
-      inset 1.5px 1.5px 3px 0px rgba(255, 255, 255, 0.35),
-      inset -2px -2px 6px 0px rgba(0, 0, 0, 0.5);
-    border-radius: 1.5rem;
-    border: 1px solid rgba(192, 132, 252, 0.35);
-  }
-
-  .clay-card-pink {
-    background: linear-gradient(135deg, rgba(219, 39, 119, 0.3) 0%, rgba(30, 41, 59, 0.85) 100%);
-    backdrop-filter: blur(16px);
-    box-shadow:
-      12px 16px 32px -4px rgba(219, 39, 119, 0.35),
-      inset 1.5px 1.5px 3px 0px rgba(255, 255, 255, 0.35),
-      inset -2px -2px 6px 0px rgba(0, 0, 0, 0.5);
-    border-radius: 1.5rem;
-    border: 1px solid rgba(244, 114, 182, 0.35);
   }
 
   .clay-btn-primary {
@@ -181,21 +149,30 @@
   }
 
   .clay-btn-secondary {
+    background: linear-gradient(135deg, rgba(241, 245, 249, 0.9) 0%, rgba(226, 232, 240, 0.9) 100%);
+    box-shadow:
+      4px 6px 12px -2px rgba(0, 0, 0, 0.08),
+      inset 1px 1px 2px 0px rgba(255, 255, 255, 1);
+    border: 1px solid rgba(203, 213, 225, 0.8);
+    border-radius: 1rem;
+    color: #1e293b;
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .dark .clay-btn-secondary {
     background: linear-gradient(135deg, rgba(51, 65, 85, 0.8) 0%, rgba(30, 41, 59, 0.9) 100%);
     box-shadow:
       4px 6px 12px -2px rgba(0, 0, 0, 0.4),
       inset 1px 1px 2px 0px rgba(255, 255, 255, 0.2),
       inset -2px -2px 4px 0px rgba(0, 0, 0, 0.5);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 1rem;
-    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    color: #f1f5f9;
   }
 
   .clay-badge {
     box-shadow:
-      3px 4px 8px -1px rgba(0, 0, 0, 0.3),
-      inset 1px 1px 1.5px 0px rgba(255, 255, 255, 0.3),
-      inset -1px -1px 2px 0px rgba(0, 0, 0, 0.4);
+      3px 4px 8px -1px rgba(0, 0, 0, 0.15),
+      inset 1px 1px 1.5px 0px rgba(255, 255, 255, 0.4);
     border-radius: 9999px;
   }
 }
