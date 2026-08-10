@@ -1,0 +1,162 @@
+export type UserRole = 'owner' | 'admin' | 'member' | 'child' | 'guest'
+export type TaskPriority = 'low' | 'medium' | 'high'
+export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'approved'
+export type ListType = 'shopping' | 'custom'
+export type MessageType = 'text' | 'image' | 'file'
+export type ConversationType = 'group' | 'private'
+
+export interface Profile {
+  id: string
+  user_id: string
+  full_name: string
+  avatar_url: string | null
+  birthday: string | null
+  role: UserRole
+  household_id: string | null
+  created_at: string
+}
+
+export interface Household {
+  id: string
+  name: string
+  invite_code: string
+  owner_id: string | null
+  created_at: string
+}
+
+export interface HouseholdMember {
+  id: string
+  household_id: string
+  user_id: string
+  role: UserRole
+  joined_at: string
+  profile?: Profile
+}
+
+export interface Conversation {
+  id: string
+  household_id: string
+  type: ConversationType
+  name: string | null
+  created_at: string
+}
+
+export interface ConversationMember {
+  conversation_id: string
+  user_id: string
+}
+
+export interface Message {
+  id: string
+  conversation_id: string
+  sender_id: string | null
+  content: string | null
+  type: MessageType
+  file_url: string | null
+  reply_to: string | null
+  created_at: string
+  sender_profile?: Profile
+}
+
+export interface Task {
+  id: string
+  household_id: string
+  title: string
+  description: string | null
+  created_by: string | null
+  due_date: string | null
+  priority: TaskPriority
+  recurring_rule: string | null
+  status: TaskStatus
+  points: number
+  created_at: string
+  assignees?: TaskAssignee[]
+}
+
+export interface TaskAssignee {
+  task_id: string
+  user_id: string
+  status: TaskStatus
+  completed_at: string | null
+  photo_proof_url: string | null
+  profile?: Profile
+}
+
+export interface Event {
+  id: string
+  household_id: string
+  title: string
+  description: string | null
+  start_time: string
+  end_time: string
+  location: string | null
+  color: string
+  created_by: string | null
+  created_at: string
+  participants?: EventParticipant[]
+}
+
+export interface EventParticipant {
+  event_id: string
+  user_id: string
+  profile?: Profile
+}
+
+export interface List {
+  id: string
+  household_id: string
+  title: string
+  type: ListType
+  created_by: string | null
+  created_at: string
+  items?: ListItem[]
+}
+
+export interface ListItem {
+  id: string
+  list_id: string
+  title: string
+  quantity: string | null
+  is_checked: boolean
+  assigned_to: string | null
+  category: string | null
+  created_at: string
+}
+
+export interface Notification {
+  id: string
+  user_id: string
+  title: string
+  body: string | null
+  link: string | null
+  is_read: boolean
+  created_at: string
+}
+
+export interface PointsTransaction {
+  id: string
+  user_id: string
+  points: number
+  reason: string | null
+  created_at: string
+}
+
+export interface Reward {
+  id: string
+  household_id: string
+  title: string
+  points_cost: number
+  created_by: string | null
+  created_at: string
+}
+
+export interface Document {
+  id: string
+  household_id: string
+  title: string
+  file_url: string
+  folder: string | null
+  expiry_date: string | null
+  uploaded_by: string | null
+  created_at: string
+}
