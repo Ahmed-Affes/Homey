@@ -131,25 +131,44 @@ export default function TasksPage() {
     }
   }
 
-  const handleUpdateStatus = async (taskId: string, newStatus: string, taskPoints: number) => {
+  const handleUpdateStatus = async (taskObj: Task, newStatus: string) => {
     try {
       const { error } = await supabase
         .from('tasks')
         .update({ status: newStatus })
-        .eq('id', taskId)
+        .eq('id', taskObj.id)
 
       if (error) throw error
 
-      if (newStatus === 'approved' && userProfile) {
-        // Award points
-        await supabase.from('points_transactions').insert({
-          user_id: userProfile.user_id,
-          points: taskPoints,
-          reason: `Completed chore task`,
-        })
-        toast.success(`Task approved! +${taskPoints} pts awarded!`)
+      if (newStatus === 'approved') {
+        // Fetch task assignees to award points to assigned members
+        const { data: assignees } = await supabase
+          .from('task_assignees')
+          .select('user_id')
+          .eq('task_id', taskObj.id)
+
+        const recipientUserIds = assignees && assignees.length > 0
+          ? assignees.map((a) => a.user_id)
+          : [userProfile?.user_id].filter(Boolean) as string[]
+
+        if (recipientUserIds.length > 0 && taskObj.points > 0) {
+          const rows = recipientUserIds.map((uId) => ({
+            user_id: uId,
+            points: taskObj.points,
+            reason: `Completed task: ${taskObj.title}`,
+          }))
+
+          const { error: ptsErr } = await supabase.from('points_transactions').insert(rows)
+          if (ptsErr) {
+            console.error('Points transaction error:', ptsErr)
+          }
+
+          toast.success(`Task approved! +${taskObj.points} pts awarded!`)
+        } else {
+          toast.success(`Task approved!`)
+        }
       } else {
-        toast.success(`Task status updated to ${newStatus}`)
+        toast.success(`Task status updated to ${newStatus.replace('_', ' ')}`)
       }
 
       fetchTasks()
@@ -382,7 +401,7 @@ export default function TasksPage() {
                   {t.status === 'pending' && (
                     <Button
                       size="sm"
-                      onClick={() => handleUpdateStatus(t.id, 'in_progress', t.points)}
+                      onClick={() => handleUpdateStatus(t, 'in_progress')}
                       className="h-8 clay-btn-secondary text-xs font-bold px-3"
                     >
                       Start Task
@@ -392,7 +411,7 @@ export default function TasksPage() {
                   {t.status === 'in_progress' && (
                     <Button
                       size="sm"
-                      onClick={() => handleUpdateStatus(t.id, 'completed', t.points)}
+                      onClick={() => handleUpdateStatus(t, 'completed')}
                       className="h-8 clay-btn-primary text-xs font-bold text-white px-3"
                     >
                       Mark Complete
@@ -402,7 +421,7 @@ export default function TasksPage() {
                   {t.status === 'completed' && (
                     <Button
                       size="sm"
-                      onClick={() => handleUpdateStatus(t.id, 'approved', t.points)}
+                      onClick={() => handleUpdateStatus(t, 'approved')}
                       className="h-8 bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white px-3 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center gap-1"
                     >
                       <ShieldCheck className="h-3.5 w-3.5" /> Approve & Award

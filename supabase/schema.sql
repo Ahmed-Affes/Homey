@@ -391,6 +391,13 @@ create policy "System/Users can insert notifications"
 create policy "Users can update own notifications"
   on notifications for update using (user_id = auth.uid());
 
+-- Policies for Points Transactions
+create policy "Authenticated users can view points transactions"
+  on points_transactions for select using (auth.role() = 'authenticated');
+
+create policy "Authenticated users can insert points transactions"
+  on points_transactions for insert with check (auth.role() = 'authenticated');
+
 -- Automatic Profile Creation Trigger on Auth Signup
 create or replace function public.handle_new_user()
 returns trigger as $$
