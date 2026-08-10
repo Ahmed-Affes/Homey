@@ -102,16 +102,16 @@
 
 @layer utilities {
   .studio-panel {
-    background-color: rgba(255, 255, 255, 0.75);
+    background-color: rgba(255, 255, 255, 0.85);
     backdrop-filter: blur(16px);
-    border: 1px solid rgba(226, 232, 240, 0.8);
-    border-radius: 1.25rem;
-    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-radius: 1.5rem;
+    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.03), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .dark .studio-panel {
-    background-color: rgba(15, 23, 42, 0.75);
+    background-color: rgba(15, 23, 42, 0.8);
     border: 1px solid rgba(51, 65, 85, 0.7);
     box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
   }
@@ -128,15 +128,15 @@
 
   .ambient-glow-bg {
     background-image: 
-      radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.15) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.12) 0px, transparent 50%),
-      radial-gradient(at 50% 100%, rgba(168, 85, 247, 0.08) 0px, transparent 50%);
+      radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.12) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.1) 0px, transparent 50%),
+      radial-gradient(at 50% 100%, rgba(20, 184, 166, 0.08) 0px, transparent 50%);
   }
 
   .dark .ambient-glow-bg {
     background-image: 
       radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.22) 0px, transparent 55%),
-      radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.18) 0px, transparent 55%),
+      radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.18) 0px, transparent 55%),
       radial-gradient(at 50% 100%, rgba(20, 184, 166, 0.12) 0px, transparent 55%);
   }
 
@@ -149,7 +149,7 @@
     inset: -1px;
     border-radius: inherit;
     padding: 1px;
-    background: linear-gradient(135deg, rgba(13, 148, 136, 0.6), rgba(99, 102, 241, 0.4), transparent);
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.6), rgba(16, 185, 129, 0.4), transparent);
     mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     mask-composite: exclude;
     pointer-events: none;
@@ -178,18 +178,18 @@
   }
 
   .teal-btn-primary {
-    background-color: #0d9488;
+    background: linear-gradient(135deg, #0d9488 0%, #059669 100%);
     color: #ffffff;
-    font-weight: 700;
-    border-radius: 0.75rem;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 4px 14px 0 rgba(13, 148, 136, 0.35);
+    font-weight: 800;
+    border-radius: 0.875rem;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 16px 0 rgba(13, 148, 136, 0.35);
   }
 
   .teal-btn-primary:hover {
-    background-color: #0f766e;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px 0 rgba(13, 148, 136, 0.45);
+    background: linear-gradient(135deg, #0f766e 0%, #047857 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px 0 rgba(13, 148, 136, 0.45);
   }
 
   .teal-badge {
@@ -206,70 +206,8 @@
     border: 1px solid rgba(13, 148, 136, 0.4);
   }
 
-  /* Universal Linear Card Aliases for App Components */
-  .clay-card,
-  .clay-card-purple,
-  .clay-card-pink,
-  .clay-card-indigo {
-    background-color: var(--surface-card);
-    border: 1px solid var(--surface-border);
-    border-radius: 1.25rem;
-    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
-    transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-  }
-
-  .dark .clay-card,
-  .dark .clay-card-purple,
-  .dark .clay-card-pink,
-  .dark .clay-card-indigo {
-    box-shadow: 0 8px 30px -4px rgba(0, 0, 0, 0.4);
-  }
-
-  .clay-btn-primary {
-    background-color: #0d9488;
-    color: #ffffff;
-    font-weight: 700;
-    border-radius: 0.75rem;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 4px 14px 0 rgba(13, 148, 136, 0.35);
-  }
-
-  .clay-btn-primary:hover {
-    background-color: #0f766e;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px 0 rgba(13, 148, 136, 0.45);
-  }
-
-  .clay-badge,
-  .clay-pill {
-    border-radius: 9999px;
-  }
-
-  .workedin-glow {
-    box-shadow: 0 0 25px -5px rgba(124, 58, 237, 0.4), 0 0 10px -2px rgba(13, 148, 136, 0.3);
-  }
-
-  .workedin-btn-purple {
-    background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
-    color: #ffffff;
-    font-weight: 800;
-    border-radius: 1rem;
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 4px 20px 0 rgba(124, 58, 237, 0.35);
-  }
-
-  .workedin-btn-purple:hover {
-    background: linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px 0 rgba(124, 58, 237, 0.5);
-  }
-
   .animate-fade-in-up {
     animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-
-  .animate-pulse-glow {
-    animation: pulseGlow 2.5s infinite alternate ease-in-out;
   }
 }
 
@@ -281,15 +219,6 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes pulseGlow {
-  0% {
-    box-shadow: 0 0 15px 0 rgba(13, 148, 136, 0.2);
-  }
-  100% {
-    box-shadow: 0 0 30px 5px rgba(124, 58, 237, 0.4);
   }
 }
 

@@ -96,9 +96,9 @@ export default function LandingPage() {
       {/* Structural Grid Mesh */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#0d948810_1px,transparent_1px),linear-gradient(to_bottom,#0d948810_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none" />
 
-      {/* Floating Studio Header */}
-      <header className="sticky top-4 z-50 container mx-auto px-4 max-w-6xl">
-        <div className="studio-panel px-5 py-3 flex items-center justify-between shadow-2xl backdrop-blur-2xl bg-white/70 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800/80 rounded-3xl">
+      {/* Sticky Top Landing Header */}
+      <header className="sticky top-0 z-50 w-full backdrop-blur-xl bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800/80 transition-all py-3.5 shadow-sm">
+        <div className="container mx-auto px-4 max-w-6xl flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white shadow-lg shadow-teal-500/25 shrink-0">
               <Home className="h-5 w-5" />

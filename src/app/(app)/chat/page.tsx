@@ -47,17 +47,17 @@ export default function ChatPage() {
           .from('conversations')
           .select('id')
           .eq('household_id', currentHousehold!.id)
-          .eq('is_group', true)
+          .eq('type', 'group')
           .maybeSingle()
 
         let cId = conv?.id
         if (!cId) {
-          const { data: newConv } = await supabase
+          const { data: newConv, error: createErr } = await supabase
             .from('conversations')
             .insert({
               household_id: currentHousehold!.id,
               name: 'General Family Chat',
-              is_group: true,
+              type: 'group',
             })
             .select('id')
             .single()
@@ -70,7 +70,7 @@ export default function ChatPage() {
           fetchMessages(cId)
         }
       } catch (err) {
-        console.error(err)
+        console.error('Error setting up chat:', err)
       } finally {
         setLoading(false)
       }
@@ -94,7 +94,10 @@ export default function ChatPage() {
         },
         (payload) => {
           const newMsg = payload.new as Message
-          setMessages((prev) => [...prev, newMsg])
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === newMsg.id)) return prev
+            return [...prev, newMsg]
+          })
           scrollToBottom()
         }
       )
@@ -109,14 +112,16 @@ export default function ChatPage() {
     try {
       const { data } = await supabase
         .from('messages')
-        .select('*, sender:profiles!messages_sender_id_fkey(*)')
+        .select('*')
         .eq('conversation_id', cId)
         .order('created_at', { ascending: true })
 
-      if (data) setMessages(data as any)
+      if (data) {
+        setMessages(data as any)
+      }
       scrollToBottom()
     } catch (err) {
-      console.error(err)
+      console.error('Error fetching messages:', err)
     }
   }
 
@@ -132,17 +137,31 @@ export default function ChatPage() {
     if (!conversationId || !userProfile) return
     setSending(true)
 
+    const textToSend = type === 'text' ? content.trim() : mediaUrl || ''
+
     try {
-      const { error } = await supabase.from('messages').insert({
-        conversation_id: conversationId,
-        sender_id: userProfile.user_id,
-        content: type === 'text' ? content.trim() : mediaUrl || '',
-        message_type: type,
-      })
+      const { data: newMsg, error } = await supabase
+        .from('messages')
+        .insert({
+          conversation_id: conversationId,
+          sender_id: userProfile.user_id,
+          content: textToSend,
+          type: type,
+        })
+        .select()
+        .single()
 
       if (error) throw error
 
+      if (newMsg) {
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === newMsg.id)) return prev
+          return [...prev, newMsg as Message]
+        })
+      }
+
       setContent('')
+      scrollToBottom()
     } catch (err: any) {
       toast.error(err.message || 'Failed to send message')
     } finally {
@@ -188,14 +207,20 @@ export default function ChatPage() {
     }
   }
 
+  const getSenderProfile = (senderId: string | null) => {
+    if (!senderId) return null
+    if (senderId === userProfile?.user_id) return userProfile
+    return members.find((m) => m.user_id === senderId || m.id === senderId) || null
+  }
+
   if (loading) {
     return <div className="text-center py-16 text-slate-500 font-medium">Loading family chat...</div>
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4">
+    <div className="max-w-4xl mx-auto space-y-4 animate-fade-in-up">
       {/* Top Banner Studio Panel */}
-      <div className="studio-panel ambient-glow-bg p-4 sm:p-6 flex items-center justify-between gap-4 relative overflow-hidden">
+      <div className="studio-panel ambient-glow-bg p-4 sm:p-6 flex items-center justify-between gap-4 relative overflow-hidden bg-white/80 dark:bg-slate-900/80 border-slate-200/80 dark:border-slate-800/80">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
             <MessageSquare className="h-5 w-5" />
@@ -212,7 +237,7 @@ export default function ChatPage() {
       </div>
 
       {/* Main Chat Interface */}
-      <Card className="studio-panel p-0 border-slate-200/80 dark:border-slate-800/80 flex flex-col h-[600px] overflow-hidden rounded-3xl shadow-2xl">
+      <Card className="studio-panel p-0 border-slate-200/80 dark:border-slate-800/80 flex flex-col h-[600px] overflow-hidden rounded-3xl shadow-2xl bg-white/80 dark:bg-slate-900/80">
         {/* Messages Scroll Area */}
         <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 bg-slate-50/50 dark:bg-slate-950/50">
           {messages.length === 0 ? (
@@ -223,13 +248,15 @@ export default function ChatPage() {
           ) : (
             messages.map((msg) => {
               const isMe = msg.sender_id === userProfile?.user_id
+              const sender = getSenderProfile(msg.sender_id)
+
               return (
                 <div key={msg.id} className={`flex items-end gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}`}>
                   {!isMe && (
                     <Avatar className="h-8 w-8 shrink-0 ring-2 ring-teal-500/20">
-                      <AvatarImage src={msg.sender?.avatar_url || ''} />
+                      <AvatarImage src={sender?.avatar_url || ''} />
                       <AvatarFallback className="bg-teal-600 text-white text-[10px] font-bold">
-                        {msg.sender?.full_name?.slice(0, 2).toUpperCase() || 'FM'}
+                        {sender?.full_name?.slice(0, 2).toUpperCase() || 'FM'}
                       </AvatarFallback>
                     </Avatar>
                   )}
@@ -237,7 +264,7 @@ export default function ChatPage() {
                   <div className={`space-y-1 max-w-[80%] sm:max-w-[70%]`}>
                     {!isMe && (
                       <span className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 pl-1 block">
-                        {msg.sender?.full_name || 'Member'}
+                        {sender?.full_name || 'Family Member'}
                       </span>
                     )}
 
@@ -248,7 +275,7 @@ export default function ChatPage() {
                           : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-bl-none'
                       }`}
                     >
-                      {msg.message_type === 'audio' ? (
+                      {msg.type === 'audio' || msg.message_type === 'audio' ? (
                         <div className="flex items-center gap-2">
                           <Mic className="h-4 w-4 text-amber-300 animate-pulse" />
                           <audio controls src={msg.content || undefined} className="h-7 w-48 max-w-full" />
