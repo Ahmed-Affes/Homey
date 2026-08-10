@@ -103,46 +103,65 @@ export default function DashboardPage() {
   const handleCreateHousehold = async () => {
     if (!newHouseholdName.trim()) return
     try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
+      const { data: { user }, error: userErr } = await supabase.auth.getUser()
+      if (userErr || !user) {
         toast.error('You must be signed in to create a household')
         return
       }
 
-      // Ensure profile exists
-      let profile = userProfile
-      if (!profile) {
+      // Ensure profile row exists in public.profiles table
+      let profileId = userProfile?.id
+      if (!profileId) {
         const { data: prof } = await supabase.from('profiles').select('*').eq('user_id', user.id).single()
         if (prof) {
-          profile = prof
+          profileId = prof.id
           setUserProfile(prof)
+        } else {
+          // Upsert profile
+          const { data: newProf, error: profErr } = await supabase
+            .from('profiles')
+            .upsert({
+              user_id: user.id,
+              full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Owner',
+              role: 'owner',
+            }, { onConflict: 'user_id' })
+            .select()
+            .single()
+
+          if (newProf) {
+            profileId = newProf.id
+            setUserProfile(newProf)
+          }
         }
       }
 
+      // Insert Household
       const { data: house, error: houseErr } = await supabase
         .from('households')
         .insert({
           name: newHouseholdName.trim(),
-          owner_id: profile?.id || null,
+          owner_id: profileId || null,
         })
         .select()
         .single()
 
       if (houseErr) {
-        if (houseErr.message.includes('row-level security')) {
-          toast.error('Supabase RLS Policy block: Please run the provided SQL script in your Supabase SQL Editor.')
-        } else {
-          toast.error(houseErr.message)
-        }
+        toast.error(`Household error: ${houseErr.message}`)
         return
       }
 
-      await supabase.from('household_members').insert({
+      // Add to household_members as owner
+      const { error: memberErr } = await supabase.from('household_members').insert({
         household_id: house.id,
         user_id: user.id,
         role: 'owner',
       })
 
+      if (memberErr && !memberErr.message.includes('unique')) {
+        console.warn('Member insert warning:', memberErr.message)
+      }
+
+      // Update user profile household_id
       await supabase
         .from('profiles')
         .update({ household_id: house.id, role: 'owner' })
