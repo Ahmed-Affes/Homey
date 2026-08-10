@@ -11,13 +11,9 @@ import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import {
   Send,
-  Image as ImageIcon,
   Mic,
-  Smile,
   MessageSquare,
-  Users,
-  Paperclip,
-  CheckCheck,
+  Sparkles,
   StopCircle,
 } from 'lucide-react'
 import { Message, Profile } from '@/types/database'
@@ -31,8 +27,6 @@ export default function ChatPage() {
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
-  const [activeTab, setActiveTab] = useState<'group' | 'dm'>('group')
-  const [selectedDmMember, setSelectedDmMember] = useState<Profile | null>(null)
 
   // Voice recording state
   const [recording, setRecording] = useState(false)
@@ -195,15 +189,15 @@ export default function ChatPage() {
   }
 
   if (loading) {
-    return <div className="text-center py-12 text-slate-500 font-medium">Loading family chat...</div>
+    return <div className="text-center py-16 text-slate-500 font-medium">Loading family chat...</div>
   }
 
   return (
     <div className="max-w-4xl mx-auto space-y-4">
-      {/* Top Banner Linear Card */}
-      <div className="linear-card p-4 sm:p-6 flex items-center justify-between gap-4">
+      {/* Top Banner Studio Panel */}
+      <div className="studio-panel ambient-glow-bg p-4 sm:p-6 flex items-center justify-between gap-4 relative overflow-hidden">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+          <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
             <MessageSquare className="h-5 w-5" />
           </div>
           <div>
@@ -212,13 +206,13 @@ export default function ChatPage() {
           </div>
         </div>
 
-        <Badge className="teal-badge text-xs px-3 py-1 font-bold">
-          ● Live Sync
-        </Badge>
+        <span className="teal-badge text-xs px-3 py-1 font-extrabold flex items-center gap-1">
+          <Sparkles className="h-3.5 w-3.5 animate-pulse" /> Live Sync
+        </span>
       </div>
 
       {/* Main Chat Interface */}
-      <Card className="linear-card p-0 border-slate-200 dark:border-slate-800 flex flex-col h-[600px] overflow-hidden">
+      <Card className="studio-panel p-0 border-slate-200/80 dark:border-slate-800/80 flex flex-col h-[600px] overflow-hidden rounded-3xl shadow-2xl">
         {/* Messages Scroll Area */}
         <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 bg-slate-50/50 dark:bg-slate-950/50">
           {messages.length === 0 ? (
@@ -232,7 +226,7 @@ export default function ChatPage() {
               return (
                 <div key={msg.id} className={`flex items-end gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}`}>
                   {!isMe && (
-                    <Avatar className="h-8 w-8 shrink-0">
+                    <Avatar className="h-8 w-8 shrink-0 ring-2 ring-teal-500/20">
                       <AvatarImage src={msg.sender?.avatar_url || ''} />
                       <AvatarFallback className="bg-teal-600 text-white text-[10px] font-bold">
                         {msg.sender?.full_name?.slice(0, 2).toUpperCase() || 'FM'}
@@ -242,13 +236,13 @@ export default function ChatPage() {
 
                   <div className={`space-y-1 max-w-[80%] sm:max-w-[70%]`}>
                     {!isMe && (
-                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 pl-1 block">
+                      <span className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 pl-1 block">
                         {msg.sender?.full_name || 'Member'}
                       </span>
                     )}
 
                     <div
-                      className={`p-3 rounded-2xl text-xs font-medium leading-relaxed shadow-sm ${
+                      className={`p-3.5 rounded-2xl text-xs font-medium leading-relaxed shadow-sm ${
                         isMe
                           ? 'teal-btn-primary text-white rounded-br-none'
                           : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-bl-none'
@@ -276,13 +270,13 @@ export default function ChatPage() {
         </div>
 
         {/* Quick Emoji Bar */}
-        <div className="px-4 py-2 bg-slate-100 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 overflow-x-auto text-sm">
+        <div className="px-4 py-2 bg-slate-100/80 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 overflow-x-auto text-sm">
           {['❤️', '👍', '👏', '😂', '🔥', '🎉', '🍕', '🏆'].map((emoji) => (
             <button
               key={emoji}
               type="button"
               onClick={() => addEmoji(emoji)}
-              className="hover:scale-125 transition-transform px-1 py-0.5"
+              className="hover:scale-125 transition-transform px-1.5 py-0.5"
             >
               {emoji}
             </button>
@@ -296,7 +290,7 @@ export default function ChatPage() {
             variant="ghost"
             size="icon"
             onClick={recording ? stopVoiceRecording : startVoiceRecording}
-            className={`h-10 w-10 rounded-xl shrink-0 ${recording ? 'text-rose-500 animate-pulse' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
+            className={`h-11 w-11 rounded-2xl shrink-0 ${recording ? 'text-rose-500 animate-pulse' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
           >
             {recording ? <StopCircle className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
           </Button>
@@ -306,13 +300,13 @@ export default function ChatPage() {
             value={content}
             disabled={recording}
             onChange={(e) => setContent(e.target.value)}
-            className="flex-1 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 text-xs sm:text-sm font-medium focus:border-teal-500"
+            className="flex-1 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl h-11 text-xs sm:text-sm font-medium focus:border-teal-500"
           />
 
           <Button
             type="submit"
             disabled={sending || (!content.trim() && !recording)}
-            className="h-11 px-4 teal-btn-primary font-bold rounded-xl gap-1.5 shrink-0 text-xs sm:text-sm"
+            className="h-11 px-5 teal-btn-primary font-extrabold rounded-2xl gap-1.5 shrink-0 text-xs sm:text-sm shadow-md"
           >
             <Send className="h-4 w-4" /> Send
           </Button>

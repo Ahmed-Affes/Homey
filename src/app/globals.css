@@ -101,6 +101,60 @@
 }
 
 @layer utilities {
+  .studio-panel {
+    background-color: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    border-radius: 1.25rem;
+    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .dark .studio-panel {
+    background-color: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(51, 65, 85, 0.7);
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  }
+
+  .studio-panel-hover:hover {
+    transform: translateY(-2px);
+    border-color: rgba(13, 148, 136, 0.4);
+    box-shadow: 0 16px 36px -6px rgba(13, 148, 136, 0.15);
+  }
+
+  .dark .studio-panel-hover:hover {
+    box-shadow: 0 20px 45px -8px rgba(13, 148, 136, 0.25);
+  }
+
+  .ambient-glow-bg {
+    background-image: 
+      radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.15) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.12) 0px, transparent 50%),
+      radial-gradient(at 50% 100%, rgba(168, 85, 247, 0.08) 0px, transparent 50%);
+  }
+
+  .dark .ambient-glow-bg {
+    background-image: 
+      radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.22) 0px, transparent 55%),
+      radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.18) 0px, transparent 55%),
+      radial-gradient(at 50% 100%, rgba(20, 184, 166, 0.12) 0px, transparent 55%);
+  }
+
+  .glow-border-teal {
+    position: relative;
+  }
+  .glow-border-teal::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.6), rgba(99, 102, 241, 0.4), transparent);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
   .linear-card {
     background-color: var(--surface-card);
     border: 1px solid var(--surface-border);

@@ -48,19 +48,14 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith(route)
   )
 
-  // Only enforce strict redirect if Supabase credentials are truly configured
-  const isSupabaseConfigured =
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    !process.env.NEXT_PUBLIC_SUPABASE_URL.includes('your-supabase-project')
-
-  if (isSupabaseConfigured && isProtectedRoute && !user) {
+  if (isProtectedRoute && !user) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.searchParams.set('redirectTo', pathname)
     return NextResponse.redirect(url)
   }
 
-  if (isSupabaseConfigured && user && (pathname === '/login' || pathname === '/register')) {
+  if (user && (pathname === '/login' || pathname === '/register')) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)

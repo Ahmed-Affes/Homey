@@ -122,6 +122,7 @@ export interface ListItem {
   is_checked: boolean
   assigned_to: string | null
   category: string | null
+  priority?: TaskPriority | null
   created_at: string
 }
 

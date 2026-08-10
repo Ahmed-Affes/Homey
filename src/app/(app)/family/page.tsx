@@ -9,27 +9,18 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import {
   Users,
-  UserPlus,
-  Copy,
   Key,
-  MessageSquare,
-  Shield,
-  Award,
   Crown,
   Sparkles,
-  Trash2,
-  Mail,
-  QrCode,
   Share2,
 } from 'lucide-react'
 
 export default function FamilyPage() {
   const supabase = createClient()
-  const { currentHousehold, members, userProfile, setMembers } = useHouseholdStore()
+  const { currentHousehold, members } = useHouseholdStore()
   const [copyingCode, setCopyingCode] = useState(false)
   const [copyingLink, setCopyingLink] = useState(false)
 
@@ -54,16 +45,16 @@ export default function FamilyPage() {
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
-      {/* Top Banner Linear Card */}
-      <div className="linear-card p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Top Banner Studio Panel */}
+      <div className="studio-panel ambient-glow-bg p-6 sm:p-8 space-y-6 relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Badge className="teal-badge text-[10px] uppercase font-bold">
-                Household Roster
-              </Badge>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="teal-badge text-[10px] uppercase tracking-wider px-3 py-0.5 font-extrabold flex items-center gap-1">
+                <Sparkles className="h-3 w-3 animate-pulse" /> Household Roster
+              </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Family Members</h1>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">Family Members</h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Manage members, assign roles, and share invite parameters</p>
           </div>
 
@@ -71,13 +62,13 @@ export default function FamilyPage() {
             <Button
               onClick={handleCopyCode}
               variant="outline"
-              className="border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold rounded-xl gap-2 text-xs"
+              className="border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 font-extrabold rounded-2xl gap-2 text-xs shadow-sm"
             >
               <Key className="h-4 w-4 text-teal-600 dark:text-teal-400" /> Copy Code ({currentHousehold?.invite_code})
             </Button>
             <Button
               onClick={handleCopyLink}
-              className="teal-btn-primary font-bold rounded-xl gap-2 text-xs"
+              className="teal-btn-primary font-extrabold rounded-2xl gap-2 text-xs shadow-md"
             >
               <Share2 className="h-4 w-4" /> Copy Invite Link
             </Button>
@@ -85,14 +76,14 @@ export default function FamilyPage() {
         </div>
 
         {/* Quick Invite Box */}
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="space-y-1 text-center sm:text-left">
-            <h4 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Invite Link URL</h4>
+            <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Invite Link URL</h4>
             <p className="text-xs font-mono text-teal-600 dark:text-teal-400 truncate max-w-md">
               {typeof window !== 'undefined' ? `${window.location.origin}/invite/${currentHousehold?.invite_code}` : ''}
             </p>
           </div>
-          <Button onClick={handleCopyLink} size="sm" className="teal-btn-primary font-bold rounded-lg text-xs shrink-0">
+          <Button onClick={handleCopyLink} size="sm" className="teal-btn-primary font-extrabold rounded-xl text-xs shrink-0 shadow-sm">
             Copy Link
           </Button>
         </div>
@@ -100,7 +91,7 @@ export default function FamilyPage() {
 
       {/* Roster Cards Grid */}
       <div className="space-y-4">
-        <h3 className="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+        <h3 className="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
           <Users className="h-5 w-5 text-teal-600 dark:text-teal-400" /> Current Members ({members.length})
         </h3>
 
@@ -108,8 +99,8 @@ export default function FamilyPage() {
           {members.map((member) => {
             const isOwner = member.role === 'owner'
             return (
-              <Card key={member.id} className="linear-card linear-card-hover p-6 border-slate-200 dark:border-slate-800 text-center space-y-4 relative overflow-hidden">
-                <Avatar className="h-20 w-20 mx-auto shadow-md">
+              <Card key={member.id} className="studio-panel studio-panel-hover p-6 border-slate-200/80 dark:border-slate-800/80 text-center space-y-4 relative overflow-hidden">
+                <Avatar className="h-20 w-20 mx-auto shadow-md ring-4 ring-teal-500/20">
                   <AvatarImage src={member.avatar_url || ''} />
                   <AvatarFallback className="bg-teal-600 text-white font-extrabold text-xl">
                     {member.full_name?.slice(0, 2).toUpperCase() || 'FM'}
@@ -121,14 +112,14 @@ export default function FamilyPage() {
                     <h4 className="font-extrabold text-lg text-slate-900 dark:text-white">{member.full_name}</h4>
                     {isOwner && <Crown className="h-4 w-4 text-amber-500" />}
                   </div>
-                  <Badge className="teal-badge text-[10px] uppercase font-bold px-2.5 py-0.5">
+                  <Badge className="teal-badge text-[10px] uppercase font-extrabold px-2.5 py-0.5">
                     {member.role}
                   </Badge>
                 </div>
 
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-center gap-2">
+                <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-center gap-2">
                   <Link href={`/profile/${member.user_id}`} className="w-full">
-                    <Button variant="outline" size="sm" className="w-full border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold rounded-lg text-xs">
+                    <Button variant="outline" size="sm" className="w-full border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 font-extrabold rounded-xl text-xs shadow-sm">
                       View Profile
                     </Button>
                   </Link>

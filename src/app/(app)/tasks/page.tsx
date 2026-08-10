@@ -183,29 +183,29 @@ export default function TasksPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Banner Linear Card */}
-      <div className="linear-card p-6 sm:p-8 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Top Banner Studio Panel */}
+      <div className="studio-panel ambient-glow-bg p-6 sm:p-8 space-y-4 relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Badge className="teal-badge text-[10px] uppercase font-bold">
-                Household Operations
-              </Badge>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="teal-badge text-[10px] uppercase tracking-wider px-3 py-0.5 font-extrabold flex items-center gap-1">
+                <Sparkles className="h-3 w-3 animate-pulse" /> Household Operations
+              </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Chores & Tasks</h1>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">Chores & Tasks</h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Assign tasks, track progress, and award family points</p>
           </div>
 
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger>
-              <div className="teal-btn-primary px-5 py-3 text-white font-extrabold rounded-xl flex items-center gap-2 text-sm cursor-pointer">
+              <div className="teal-btn-primary px-5 py-3 text-white font-extrabold rounded-2xl flex items-center gap-2 text-sm cursor-pointer shadow-lg hover:scale-[1.02] transition-transform">
                 <Plus className="h-5 w-5" /> Add New Task
               </div>
             </DialogTrigger>
-            <DialogContent className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-2xl p-6 shadow-2xl">
+            <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl">
               <DialogHeader>
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
                     <CheckSquare className="h-5 w-5" />
                   </div>
                   <div>
@@ -309,7 +309,7 @@ export default function TasksPage() {
                 <Button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-12 teal-btn-primary text-white font-bold rounded-xl shadow-lg mt-2"
+                  className="w-full h-12 teal-btn-primary text-white font-bold rounded-2xl shadow-lg mt-2"
                 >
                   {submitting ? 'Saving Task...' : 'Save Household Task'}
                 </Button>
@@ -327,26 +327,26 @@ export default function TasksPage() {
             placeholder="Search tasks..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl focus:border-teal-500 text-xs sm:text-sm font-medium"
+            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-teal-500 text-xs sm:text-sm font-medium shadow-sm"
           />
         </div>
 
         <Tabs value={filterStatus} onValueChange={setFilterStatus} className="w-full sm:w-auto">
-          <TabsList className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1.5 rounded-xl flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto text-xs font-bold h-auto">
-            <TabsTrigger value="all" className="rounded-lg px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">All</TabsTrigger>
-            <TabsTrigger value="pending" className="rounded-lg px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Pending</TabsTrigger>
-            <TabsTrigger value="in_progress" className="rounded-lg px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">In Progress</TabsTrigger>
-            <TabsTrigger value="completed" className="rounded-lg px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Done</TabsTrigger>
-            <TabsTrigger value="approved" className="rounded-lg px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Approved</TabsTrigger>
+          <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex flex-wrap sm:flex-nowrap items-center gap-1.5 w-full sm:w-auto text-xs font-bold h-auto shadow-sm">
+            <TabsTrigger value="all" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">All</TabsTrigger>
+            <TabsTrigger value="pending" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Pending</TabsTrigger>
+            <TabsTrigger value="in_progress" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">In Progress</TabsTrigger>
+            <TabsTrigger value="completed" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Done</TabsTrigger>
+            <TabsTrigger value="approved" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Approved</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
 
       {/* Tasks List Cards */}
       {loading ? (
-        <div className="text-center py-12 text-slate-500 font-medium">Loading tasks...</div>
+        <div className="text-center py-16 text-slate-500 font-medium">Loading tasks...</div>
       ) : filteredTasks.length === 0 ? (
-        <div className="linear-card p-12 text-center text-slate-500 space-y-3">
+        <div className="studio-panel p-12 text-center text-slate-500 space-y-3">
           <CheckSquare className="h-12 w-12 mx-auto text-slate-400 dark:text-slate-600" />
           <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">No tasks found</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto font-medium">
@@ -356,7 +356,7 @@ export default function TasksPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredTasks.map((t) => (
-            <Card key={t.id} className="linear-card linear-card-hover p-5 border-slate-200 dark:border-slate-800 space-y-4">
+            <Card key={t.id} className="studio-panel studio-panel-hover p-5 border-slate-200/80 dark:border-slate-800/80 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">

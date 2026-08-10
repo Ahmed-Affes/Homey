@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter, usePathname } from 'next/navigation'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Header } from '@/components/layout/Header'
 import { BottomNav } from '@/components/layout/BottomNav'
@@ -9,6 +10,8 @@ import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Loader2 } from 'lucide-react'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter()
+  const pathname = usePathname()
   const supabase = createClient()
   const { setUserProfile, setCurrentHousehold, setMembers } = useHouseholdStore()
   const [loading, setLoading] = useState(true)
@@ -18,7 +21,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       try {
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) {
-          setLoading(false)
+          router.replace(`/login?redirectTo=${encodeURIComponent(pathname)}`)
           return
         }
 

@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
 import {
   Calendar as CalendarIcon,
@@ -23,7 +23,11 @@ import {
   Check,
   Search,
   Trash2,
-  Tag,
+  Edit2,
+  CalendarDays,
+  ListFilter,
+  ExternalLink,
+  Eye,
 } from 'lucide-react'
 import { Event } from '@/types/database'
 
@@ -43,11 +47,21 @@ export default function CalendarPage() {
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
+
+  // Edit Event State
+  const [isEditOpen, setIsEditOpen] = useState(false)
+  const [editingEvent, setEditingEvent] = useState<Event | null>(null)
+
+  // Detail View State
+  const [isDetailOpen, setIsDetailOpen] = useState(false)
+  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null)
+
   const [searchQuery, setSearchQuery] = useState('')
   const [filterPeriod, setFilterPeriod] = useState<string>('all')
+  const [viewMode, setViewMode] = useState<'agenda' | 'week' | 'month'>('agenda')
   const [submitting, setSubmitting] = useState(false)
 
-  // Form State
+  // Form State (Create & Edit)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [startTime, setStartTime] = useState('')
@@ -120,12 +134,7 @@ export default function CalendarPage() {
       }
 
       toast.success('Event added to calendar!')
-      setTitle('')
-      setDescription('')
-      setStartTime('')
-      setEndTime('')
-      setLocation('')
-      setSelectedParticipants([])
+      resetForm()
       setIsCreateOpen(false)
       fetchEvents()
     } catch (err: any) {
@@ -135,15 +144,74 @@ export default function CalendarPage() {
     }
   }
 
+  const handleOpenEdit = (evt: Event) => {
+    setEditingEvent(evt)
+    setTitle(evt.title)
+    setDescription(evt.description || '')
+    setStartTime(evt.start_time ? new Date(evt.start_time).toISOString().slice(0, 16) : '')
+    setEndTime(evt.end_time ? new Date(evt.end_time).toISOString().slice(0, 16) : '')
+    setLocation(evt.location || '')
+    setColor(evt.color || '#0d9488')
+    setIsEditOpen(true)
+  }
+
+  const handleUpdateEvent = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingEvent || !title.trim() || !startTime) return
+    setSubmitting(true)
+
+    try {
+      const { error } = await supabase
+        .from('events')
+        .update({
+          title: title.trim(),
+          description: description.trim() || null,
+          start_time: new Date(startTime).toISOString(),
+          end_time: endTime ? new Date(endTime).toISOString() : null,
+          location: location.trim() || null,
+          color,
+        })
+        .eq('id', editingEvent.id)
+
+      if (error) throw error
+
+      toast.success('Event updated successfully!')
+      resetForm()
+      setIsEditOpen(false)
+      fetchEvents()
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to update event')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleOpenDetail = (evt: Event) => {
+    setSelectedEvent(evt)
+    setIsDetailOpen(true)
+  }
+
   const handleDeleteEvent = async (eventId: string) => {
     try {
       const { error } = await supabase.from('events').delete().eq('id', eventId)
       if (error) throw error
       setEvents((prev) => prev.filter((e) => e.id !== eventId))
+      if (selectedEvent?.id === eventId) setIsDetailOpen(false)
       toast.success('Event deleted')
     } catch (err: any) {
       toast.error(err.message || 'Failed to delete event')
     }
+  }
+
+  const resetForm = () => {
+    setTitle('')
+    setDescription('')
+    setStartTime('')
+    setEndTime('')
+    setLocation('')
+    setColor('#0d9488')
+    setSelectedParticipants([])
+    setEditingEvent(null)
   }
 
   const filteredEvents = events.filter((evt) => {
@@ -163,29 +231,29 @@ export default function CalendarPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Banner Linear Card */}
-      <div className="linear-card p-6 sm:p-8 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Top Banner Studio Panel */}
+      <div className="studio-panel ambient-glow-bg p-6 sm:p-8 space-y-4 relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Badge className="teal-badge text-[10px] uppercase font-bold">
-                Family Schedule
-              </Badge>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="teal-badge text-[10px] uppercase tracking-wider px-3 py-0.5 font-extrabold flex items-center gap-1">
+                <Sparkles className="h-3 w-3 animate-pulse" /> Live Family Schedule
+              </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Shared Calendar</h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Keep everyone aligned on appointments, trips, and events</p>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">Shared Calendar</h1>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Keep everyone aligned on appointments, trips, and events in real time</p>
           </div>
 
-          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); if (!open) resetForm() }}>
             <DialogTrigger>
-              <div className="teal-btn-primary px-5 py-3 text-white font-extrabold rounded-xl flex items-center gap-2 text-sm cursor-pointer">
+              <div className="teal-btn-primary px-5 py-3 text-white font-extrabold rounded-2xl flex items-center gap-2 text-sm cursor-pointer shadow-lg hover:scale-[1.02] transition-transform">
                 <Plus className="h-5 w-5" /> Add Event
               </div>
             </DialogTrigger>
-            <DialogContent className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-2xl p-6 shadow-2xl">
+            <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl">
               <DialogHeader>
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
                     <CalendarIcon className="h-5 w-5" />
                   </div>
                   <div>
@@ -241,6 +309,16 @@ export default function CalendarPage() {
                 </div>
 
                 <div className="space-y-1.5">
+                  <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Description / Notes</Label>
+                  <Textarea
+                    placeholder="Add details, packing notes, or instructions..."
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl font-medium text-xs sm:text-sm min-h-[80px]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
                   <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Color Category</Label>
                   <div className="flex items-center gap-2">
                     {COLOR_OPTIONS.map((c) => (
@@ -289,7 +367,7 @@ export default function CalendarPage() {
                 <Button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-12 teal-btn-primary text-white font-bold rounded-xl shadow-lg mt-2"
+                  className="w-full h-12 teal-btn-primary text-white font-bold rounded-2xl shadow-lg mt-2"
                 >
                   {submitting ? 'Saving Event...' : 'Save Calendar Event'}
                 </Button>
@@ -299,32 +377,192 @@ export default function CalendarPage() {
         </div>
       </div>
 
+      {/* Edit Event Dialog */}
+      <Dialog open={isEditOpen} onOpenChange={(open) => { setIsEditOpen(open); if (!open) resetForm() }}>
+        <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl">
+          <DialogHeader>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                <Edit2 className="h-5 w-5" />
+              </div>
+              <div>
+                <DialogTitle className="text-xl font-extrabold text-slate-900 dark:text-white">Edit Event</DialogTitle>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Update title, time, location, or notes</p>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <form onSubmit={handleUpdateEvent} className="space-y-4 pt-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Event Title</Label>
+              <Input
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs sm:text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Start Date & Time</Label>
+                <Input
+                  required
+                  type="datetime-local"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">End Date & Time</Label>
+                <Input
+                  type="datetime-local"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Location</Label>
+              <Input
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs sm:text-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Description / Notes</Label>
+              <Textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl font-medium text-xs sm:text-sm min-h-[80px]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Color Category</Label>
+              <div className="flex items-center gap-2">
+                {COLOR_OPTIONS.map((c) => (
+                  <div
+                    key={c.value}
+                    onClick={() => setColor(c.value)}
+                    className={`h-7 w-7 rounded-full cursor-pointer transition-transform border-2 ${
+                      color === c.value ? 'scale-110 border-slate-900 dark:border-white shadow-md' : 'border-transparent hover:scale-105'
+                    }`}
+                    style={{ backgroundColor: c.value }}
+                    title={c.name}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <Button
+              type="submit"
+              disabled={submitting}
+              className="w-full h-12 teal-btn-primary text-white font-bold rounded-2xl shadow-lg mt-2"
+            >
+              {submitting ? 'Updating Event...' : 'Save Event Changes'}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Detail View Dialog */}
+      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
+        <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-md rounded-3xl p-6 shadow-2xl">
+          {selectedEvent && (
+            <div className="space-y-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-4 w-4 rounded-full" style={{ backgroundColor: selectedEvent.color || '#0d9488' }} />
+                  <Badge className="teal-badge text-[10px] uppercase font-bold">Event Details</Badge>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => { setIsDetailOpen(false); handleOpenEdit(selectedEvent); }}
+                    className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 rounded-lg"
+                  >
+                    <Edit2 className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleDeleteEvent(selectedEvent.id)}
+                    className="h-8 w-8 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white leading-snug">{selectedEvent.title}</h2>
+
+              {selectedEvent.description && (
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-950 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 font-medium">
+                  {selectedEvent.description}
+                </p>
+              )}
+
+              <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300 font-medium">
+                <div className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0" />
+                  <span>
+                    {new Date(selectedEvent.start_time).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })}
+                  </span>
+                </div>
+
+                {selectedEvent.location && (
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0" />
+                    <a
+                      href={`https://maps.google.com/?q=${encodeURIComponent(selectedEvent.location)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-teal-600 dark:text-teal-400 font-bold hover:underline flex items-center gap-1"
+                    >
+                      {selectedEvent.location} <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* Filter and Search Toolbar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
           <Input
-            placeholder="Search calendar..."
+            placeholder="Search calendar events..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl focus:border-teal-500 text-xs sm:text-sm font-medium"
+            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-teal-500 text-xs sm:text-sm font-medium shadow-sm"
           />
         </div>
 
         <Tabs value={filterPeriod} onValueChange={setFilterPeriod} className="w-full sm:w-auto">
-          <TabsList className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1.5 rounded-xl flex items-center gap-2 w-full sm:w-auto text-xs font-bold h-auto">
-            <TabsTrigger value="all" className="rounded-lg px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">All Events</TabsTrigger>
-            <TabsTrigger value="upcoming" className="rounded-lg px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Upcoming</TabsTrigger>
-            <TabsTrigger value="today" className="rounded-lg px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Today</TabsTrigger>
+          <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5 w-full sm:w-auto text-xs font-bold h-auto shadow-sm">
+            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">All Events</TabsTrigger>
+            <TabsTrigger value="upcoming" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Upcoming</TabsTrigger>
+            <TabsTrigger value="today" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Today</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
 
       {/* Events Grid */}
       {loading ? (
-        <div className="text-center py-12 text-slate-500 font-medium">Loading events...</div>
+        <div className="text-center py-16 text-slate-500 font-medium">Loading events...</div>
       ) : filteredEvents.length === 0 ? (
-        <div className="linear-card p-12 text-center text-slate-500 space-y-3">
+        <div className="studio-panel p-12 text-center text-slate-500 space-y-3">
           <CalendarIcon className="h-12 w-12 mx-auto text-slate-400 dark:text-slate-600" />
           <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">No events scheduled</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto font-medium">
@@ -332,37 +570,60 @@ export default function CalendarPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filteredEvents.map((evt) => (
-            <Card key={evt.id} className="linear-card linear-card-hover p-5 border-slate-200 dark:border-slate-800 space-y-3">
+            <Card key={evt.id} className="studio-panel studio-panel-hover p-6 border-slate-200/80 dark:border-slate-800/80 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="h-4 w-4 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: evt.color || '#0d9488' }} />
-                  <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">{evt.title}</h3>
+                  <h3 className="font-extrabold text-xl text-slate-900 dark:text-white leading-snug">{evt.title}</h3>
                 </div>
 
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => handleDeleteEvent(evt.id)}
-                  className="h-8 w-8 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg shrink-0"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleOpenDetail(evt)}
+                    className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                    title="View Details"
+                  >
+                    <Eye className="h-4 w-4" />
+                  </Button>
+
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleOpenEdit(evt)}
+                    className="h-8 w-8 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                    title="Edit Event"
+                  >
+                    <Edit2 className="h-4 w-4" />
+                  </Button>
+
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleDeleteEvent(evt.id)}
+                    className="h-8 w-8 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg"
+                    title="Delete Event"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
 
-              {evt.description && <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pl-7">{evt.description}</p>}
+              {evt.description && <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pl-7 font-normal">{evt.description}</p>}
 
-              <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400 font-medium pl-7">
+              <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 font-medium pl-7">
                 <span className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+                  <Clock className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
                   {new Date(evt.start_time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
                 </span>
 
                 {evt.location && (
-                  <span className="flex items-center gap-1.5 text-teal-600 dark:text-teal-400 font-semibold">
-                    <MapPin className="h-3.5 w-3.5" />
-                    {evt.location}
+                  <span className="flex items-center gap-1.5 text-teal-600 dark:text-teal-400 font-semibold truncate max-w-[200px]">
+                    <MapPin className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{evt.location}</span>
                   </span>
                 )}
               </div>
