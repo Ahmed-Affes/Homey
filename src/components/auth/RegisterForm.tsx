@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from 'sonner'
-import { Loader2, Mail, Lock, User, Shield, ArrowRight, AlertCircle } from 'lucide-react'
+import { Loader2, Mail, Lock, User, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react'
 import { UserRole } from '@/types/database'
 
 export function RegisterForm() {
@@ -22,6 +22,7 @@ export function RegisterForm() {
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<UserRole>('member')
   const [loading, setLoading] = useState(false)
+  const [emailSent, setEmailSent] = useState(false)
   const [rateLimitError, setRateLimitError] = useState(false)
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -38,21 +39,28 @@ export function RegisterForm() {
             full_name: fullName,
             role,
           },
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
         },
       })
 
       if (error) {
         if (error.message.toLowerCase().includes('rate limit')) {
           setRateLimitError(true)
-          toast.error('Email sign-up rate limit reached. Please use Google OAuth above to register instantly!')
+          toast.error('Supabase hourly email limit reached (3 per hour). Please try Google OAuth or wait a bit.')
         } else {
           toast.error(error.message)
         }
-      } else {
-        toast.success('Account created! Welcome to Homey.')
-        router.push('/dashboard')
-        router.refresh()
+      } else if (data.user) {
+        if (data.session) {
+          // Auto confirmed
+          toast.success('Account created! Welcome to Homey.')
+          router.push('/dashboard')
+          router.refresh()
+        } else {
+          // Confirmation email sent
+          setEmailSent(true)
+          toast.success('Verification email sent! Check your inbox.')
+        }
       }
     } catch (err: any) {
       toast.error(err.message || 'Registration failed')
@@ -73,6 +81,33 @@ export function RegisterForm() {
     } catch (err: any) {
       toast.error(err.message || 'Google OAuth failed')
     }
+  }
+
+  if (emailSent) {
+    return (
+      <Card className="w-full clay-card text-slate-100 shadow-2xl rounded-3xl p-6 text-center space-y-4">
+        <div className="mx-auto h-16 w-16 rounded-3xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center clay-pill">
+          <CheckCircle2 className="h-8 w-8" />
+        </div>
+        <div className="space-y-2">
+          <h3 className="text-xl font-extrabold text-white">Check Your Email</h3>
+          <p className="text-xs text-slate-300 leading-relaxed max-w-sm mx-auto">
+            We sent a verification link to <strong className="text-indigo-300 font-mono">{email}</strong>.
+            Please click the link in your email to confirm your account and access Homey.
+          </p>
+        </div>
+        <div className="pt-2 space-y-2">
+          <Link href="/login">
+            <Button className="w-full h-11 clay-btn-primary text-white font-bold rounded-2xl text-xs sm:text-sm">
+              Return to Sign In
+            </Button>
+          </Link>
+          <p className="text-[11px] text-slate-500 font-medium">
+            Didn&apos;t receive an email? Check your spam folder.
+          </p>
+        </div>
+      </Card>
+    )
   }
 
   return (
@@ -107,7 +142,7 @@ export function RegisterForm() {
         {rateLimitError && (
           <div className="p-3 rounded-2xl bg-amber-950/80 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
-            <span>Supabase email rate limit reached. Use Google OAuth above for instant access!</span>
+            <span>Supabase hourly email limit reached (3/hr). Use Google OAuth above for instant access!</span>
           </div>
         )}
 
