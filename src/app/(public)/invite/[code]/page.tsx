@@ -6,8 +6,9 @@ import { createClient } from '@/lib/supabase/client'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import { Home, Loader2, UserPlus, CheckCircle2 } from 'lucide-react'
+import { Home, Loader2, UserPlus, Users, ArrowRight } from 'lucide-react'
 import { Household } from '@/types/database'
+import { AuthLayout } from '@/components/auth/AuthLayout'
 
 export default function InvitePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params)
@@ -42,14 +43,13 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
     try {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
-        toast.info('Please sign in or register first')
+        toast.info('Please sign in or register to join this household')
         router.push(`/login?redirectTo=/invite/${code}`)
         return
       }
 
       if (!household) return
 
-      // Insert into household_members
       const { error: memberError } = await supabase
         .from('household_members')
         .insert({
@@ -63,7 +63,6 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
         return
       }
 
-      // Update profile household_id
       await supabase
         .from('profiles')
         .update({ household_id: household.id })
@@ -82,49 +81,49 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-        <div className="flex items-center gap-2 text-slate-400">
-          <Loader2 className="h-5 w-5 animate-spin" /> Verifying invite code...
+        <div className="flex items-center gap-2 text-slate-400 font-medium">
+          <Loader2 className="h-5 w-5 animate-spin text-indigo-400" /> Verifying household invitation...
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md bg-slate-900/90 border-slate-800 text-slate-100 shadow-2xl backdrop-blur-xl rounded-2xl text-center">
-        <CardHeader className="space-y-2">
-          <div className="mx-auto h-12 w-12 rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-            <Home className="h-6 w-6 text-white" />
-          </div>
-          <CardTitle className="text-2xl font-extrabold text-white">
-            {household ? `Join "${household.name}"` : 'Invalid Invite Code'}
-          </CardTitle>
-          <CardDescription className="text-slate-400 text-xs">
-            {household
-              ? `You've been invited to join ${household.name} on Homey!`
-              : 'This invitation code is expired or invalid.'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {household ? (
+    <AuthLayout
+      title={household ? `You're Invited!` : 'Invalid Invitation'}
+      subtitle={household ? `Join "${household.name}" on Homey Family OS` : 'This invite code is invalid or expired.'}
+    >
+      <Card className="w-full clay-card text-slate-100 shadow-2xl rounded-3xl p-6 text-center space-y-6">
+        <div className="mx-auto h-16 w-16 rounded-3xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center clay-badge shadow-indigo-500/40">
+          <Users className="h-8 w-8 text-white" />
+        </div>
+
+        {household ? (
+          <div className="space-y-4">
+            <div className="clay-card-indigo p-4 rounded-2xl space-y-1">
+              <span className="text-[10px] uppercase font-bold text-indigo-300">Target Household</span>
+              <h3 className="text-xl font-extrabold text-white">{household.name}</h3>
+              <span className="text-xs font-mono text-slate-300">Invite Code: {household.invite_code}</span>
+            </div>
+
             <Button
               onClick={handleJoin}
               disabled={joining}
-              className="w-full h-11 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/30 gap-2"
+              className="w-full h-12 clay-btn-primary text-white font-bold rounded-2xl shadow-xl shadow-indigo-600/30 gap-2 text-base"
             >
-              {joining ? <Loader2 className="h-5 w-5 animate-spin" /> : <><UserPlus className="h-5 w-5" /> Accept & Join Household</>}
+              {joining ? <Loader2 className="h-5 w-5 animate-spin" /> : <><UserPlus className="h-5 w-5" /> Accept & Join Household <ArrowRight className="h-5 w-5" /></>}
             </Button>
-          ) : (
-            <Button
-              onClick={() => router.push('/dashboard')}
-              variant="outline"
-              className="w-full h-11 border-slate-700 bg-slate-800 text-slate-200"
-            >
-              Go to Dashboard
-            </Button>
-          )}
-        </CardContent>
+          </div>
+        ) : (
+          <Button
+            onClick={() => router.push('/dashboard')}
+            variant="outline"
+            className="w-full h-12 clay-btn-secondary text-slate-200 font-bold rounded-2xl"
+          >
+            Go to Dashboard
+          </Button>
+        )}
       </Card>
-    </div>
+    </AuthLayout>
   )
 }

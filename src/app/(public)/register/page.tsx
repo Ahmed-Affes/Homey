@@ -1,17 +1,21 @@
 import { Suspense } from 'react'
 import { RegisterForm } from '@/components/auth/RegisterForm'
+import { AuthLayout } from '@/components/auth/AuthLayout'
 import { Loader2 } from 'lucide-react'
 
 export default function RegisterPage() {
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+    <AuthLayout
+      title="Join Your Family Hub"
+      subtitle="Create a account to start or join a household"
+    >
       <Suspense fallback={
-        <div className="flex items-center gap-2 text-slate-400">
-          <Loader2 className="h-5 w-5 animate-spin" /> Loading registration...
+        <div className="flex items-center justify-center p-8 text-slate-400 gap-2 font-medium">
+          <Loader2 className="h-5 w-5 animate-spin text-indigo-400" /> Loading registration...
         </div>
       }>
         <RegisterForm />
       </Suspense>
-    </div>
+    </AuthLayout>
   )
 }
