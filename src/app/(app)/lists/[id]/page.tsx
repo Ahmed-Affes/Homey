@@ -509,11 +509,10 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
             return (
               <div
                 key={item.id}
-                className={`flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 ${
-                  item.is_checked
-                    ? 'bg-slate-100/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 opacity-60'
-                    : 'studio-panel border-slate-200/80 dark:border-slate-800/80 hover:border-teal-500/40'
-                }`}
+                className={`flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 ${item.is_checked
+                  ? 'bg-slate-100/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 opacity-60'
+                  : 'studio-panel border-slate-200/80 dark:border-slate-800/80 hover:border-teal-500/40'
+                  }`}
               >
                 <div className="flex items-center gap-3.5 flex-1 min-w-0">
                   <Checkbox
@@ -524,9 +523,8 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
                   <div className="flex items-center gap-2 flex-1 min-w-0 truncate flex-wrap">
                     <span
-                      className={`text-sm font-bold truncate ${
-                        item.is_checked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
-                      }`}
+                      className={`text-sm font-bold truncate ${item.is_checked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
+                        }`}
                     >
                       {item.title}
                     </span>

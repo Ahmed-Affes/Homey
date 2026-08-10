@@ -26,6 +26,9 @@ import {
   CheckCircle2,
   Clock,
   CheckSquare,
+  ChevronRight,
+  TrendingUp,
+  Layers,
 } from 'lucide-react'
 import { List } from '@/types/database'
 
@@ -74,7 +77,6 @@ export default function ListsPage() {
         .order('created_at', { ascending: false })
 
       if (listsData) {
-        // Fetch items count stats for each list
         const listIds = listsData.map((l) => l.id)
         if (listIds.length > 0) {
           const { data: itemsData } = await supabase
@@ -178,7 +180,6 @@ export default function ListsPage() {
   const handleDuplicateList = async (l: ListWithStats) => {
     if (!currentHousehold || !userProfile) return
     try {
-      // 1. Create duplicate list
       const { data: newList, error: listErr } = await supabase
         .from('lists')
         .insert({
@@ -192,7 +193,6 @@ export default function ListsPage() {
 
       if (listErr || !newList) throw listErr
 
-      // 2. Fetch original items and copy them over
       const { data: items } = await supabase
         .from('list_items')
         .select('*')
@@ -234,31 +234,42 @@ export default function ListsPage() {
     return matchesSearch && matchesType
   })
 
+  // Summary Metrics
+  const totalListsCount = lists.length
+  const totalAllItems = lists.reduce((acc, l) => acc + (l.totalItems || 0), 0)
+  const totalDoneItems = lists.reduce((acc, l) => acc + (l.completedItems || 0), 0)
+  const overallPercent = totalAllItems > 0 ? Math.round((totalDoneItems / totalAllItems) * 100) : 0
+
   return (
-    <div className="space-y-6">
-      {/* Top Banner Studio Panel */}
-      <div className="studio-panel ambient-glow-bg p-6 sm:p-8 space-y-4 relative overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-          <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="teal-badge text-[10px] uppercase tracking-wider px-3 py-0.5 font-extrabold flex items-center gap-1">
-                <Sparkles className="h-3 w-3 animate-pulse" /> Live Shared Checklists
+    <div className="space-y-8 animate-fade-in-up">
+      {/* WorkedIn Style Top Banner (Dark container for 100% crisp visibility) */}
+      <div className="bg-slate-950 text-white border border-slate-800 p-6 md:p-8 rounded-3xl shadow-2xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-purple-400 animate-pulse" />
+              <span className="text-xs font-black uppercase tracking-widest text-purple-400">
+                LIVE HOUSEHOLD CHECKLISTS
               </span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">Household Lists</h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Shared grocery, shopping, and custom checklists synced in real time</p>
+            <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">Household Lists</h1>
+            <p className="text-slate-400 text-xs md:text-sm font-medium">
+              Real-time synchronized grocery, packing, and custom checklists
+            </p>
           </div>
 
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger>
-              <div className="teal-btn-primary px-5 py-3 text-white font-extrabold rounded-2xl flex items-center gap-2 text-sm cursor-pointer shadow-lg hover:scale-[1.02] transition-transform">
+              <div className="workedin-btn-purple px-6 py-3 text-white font-black text-xs md:text-sm cursor-pointer rounded-2xl flex items-center gap-2 shadow-xl hover:scale-[1.02] transition-transform">
                 <Plus className="h-5 w-5" /> Create New List
               </div>
             </DialogTrigger>
             <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl">
               <DialogHeader>
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-2xl bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center">
                     <ListTodo className="h-5 w-5" />
                   </div>
                   <div>
@@ -297,7 +308,7 @@ export default function ListsPage() {
                 <Button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-12 teal-btn-primary text-white font-bold rounded-2xl shadow-lg mt-2"
+                  className="w-full h-12 workedin-btn-purple text-white font-extrabold rounded-2xl shadow-lg mt-2"
                 >
                   {submitting ? 'Creating List...' : 'Create Household List'}
                 </Button>
@@ -307,24 +318,51 @@ export default function ListsPage() {
         </div>
       </div>
 
+      {/* 4 Metric Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-5 rounded-2xl bg-gradient-to-br from-purple-950/40 via-slate-900/90 to-slate-900 border border-purple-500/40 text-slate-900 dark:text-white shadow-xl space-y-1">
+          <span className="text-[11px] font-black text-purple-400 uppercase tracking-wider block">ACTIVE LISTS</span>
+          <div className="text-3xl font-black text-white font-mono">{totalListsCount}</div>
+          <span className="text-[10px] text-purple-300 font-medium block">Total active checklists</span>
+        </div>
+
+        <div className="studio-panel studio-panel-hover p-5 space-y-1">
+          <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">TOTAL ITEMS</span>
+          <div className="text-3xl font-black text-slate-900 dark:text-white font-mono">{totalAllItems}</div>
+          <span className="text-[10px] text-slate-400 font-medium block">Across all lists</span>
+        </div>
+
+        <div className="studio-panel studio-panel-hover p-5 space-y-1">
+          <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">CHECKED OFF</span>
+          <div className="text-3xl font-black text-emerald-500 font-mono">{totalDoneItems}</div>
+          <span className="text-[10px] text-slate-400 font-medium block">Items completed</span>
+        </div>
+
+        <div className="studio-panel studio-panel-hover p-5 space-y-1">
+          <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">COMPLETION RATE</span>
+          <div className="text-3xl font-black text-purple-500 font-mono">{overallPercent}%</div>
+          <span className="text-[10px] text-slate-400 font-medium block">Overall progress</span>
+        </div>
+      </div>
+
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
           <Input
-            placeholder="Search lists by title..."
+            placeholder="Search lists..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-teal-500 text-xs sm:text-sm font-medium shadow-sm"
+            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-purple-500 text-xs sm:text-sm font-medium shadow-sm"
           />
         </div>
 
         <Tabs value={filterType} onValueChange={setFilterType} className="w-full sm:w-auto">
           <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5 w-full sm:w-auto text-xs font-bold h-auto shadow-sm">
-            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">All Lists</TabsTrigger>
-            <TabsTrigger value="shopping" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Shopping</TabsTrigger>
-            <TabsTrigger value="todo" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">To-Do</TabsTrigger>
-            <TabsTrigger value="custom" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Custom</TabsTrigger>
+            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-purple-600 data-[state=active]:text-white font-extrabold">All Lists</TabsTrigger>
+            <TabsTrigger value="shopping" className="rounded-xl px-4 py-2 data-[state=active]:bg-purple-600 data-[state=active]:text-white font-extrabold">Shopping</TabsTrigger>
+            <TabsTrigger value="todo" className="rounded-xl px-4 py-2 data-[state=active]:bg-purple-600 data-[state=active]:text-white font-extrabold">To-Do</TabsTrigger>
+            <TabsTrigger value="custom" className="rounded-xl px-4 py-2 data-[state=active]:bg-purple-600 data-[state=active]:text-white font-extrabold">Custom</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -334,7 +372,7 @@ export default function ListsPage() {
         <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl">
           <DialogHeader>
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+              <div className="h-10 w-10 rounded-2xl bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center">
                 <Edit2 className="h-5 w-5" />
               </div>
               <div>
@@ -372,7 +410,7 @@ export default function ListsPage() {
             <Button
               type="submit"
               disabled={submitting}
-              className="w-full h-12 teal-btn-primary text-white font-bold rounded-2xl shadow-lg mt-2"
+              className="w-full h-12 workedin-btn-purple text-white font-extrabold rounded-2xl shadow-lg mt-2"
             >
               {submitting ? 'Saving Changes...' : 'Save List Changes'}
             </Button>
@@ -402,7 +440,7 @@ export default function ListsPage() {
               <Card key={l.id} className="studio-panel studio-panel-hover p-6 flex flex-col justify-between space-y-5 border-slate-200/80 dark:border-slate-800/80">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <Badge className="teal-badge text-[10px] uppercase font-extrabold px-3 py-0.5">
+                    <Badge className="bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-300 border border-purple-300 dark:border-purple-800 text-[10px] uppercase font-black px-3 py-0.5">
                       {l.type}
                     </Badge>
 
@@ -411,7 +449,7 @@ export default function ListsPage() {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleOpenEdit(l)}
-                        className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                        className="h-8 w-8 text-slate-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                         title="Edit List"
                       >
                         <Edit2 className="h-4 w-4" />
@@ -450,11 +488,11 @@ export default function ListsPage() {
                   <div className="space-y-1.5 pt-1">
                     <div className="flex justify-between text-[11px] font-bold text-slate-600 dark:text-slate-400">
                       <span>{done} of {total} completed</span>
-                      <span className="text-teal-600 dark:text-teal-400 font-mono">{percent}%</span>
+                      <span className="text-purple-500 font-mono">{percent}%</span>
                     </div>
                     <div className="h-2 w-full bg-slate-100 dark:bg-slate-950 rounded-full overflow-hidden border border-slate-200 dark:border-slate-800">
                       <div
-                        className="h-full bg-gradient-to-r from-teal-500 to-emerald-500 rounded-full transition-all duration-300"
+                        className="h-full bg-gradient-to-r from-purple-600 to-indigo-500 rounded-full transition-all duration-300"
                         style={{ width: `${percent}%` }}
                       />
                     </div>
@@ -462,7 +500,7 @@ export default function ListsPage() {
                 </div>
 
                 <Link href={`/lists/${l.id}`}>
-                  <Button className="w-full teal-btn-primary h-11 text-xs font-extrabold gap-2 rounded-2xl shadow-md">
+                  <Button className="w-full workedin-btn-purple h-11 text-xs font-black gap-2 rounded-2xl shadow-md">
                     Open Checklist <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>

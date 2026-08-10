@@ -28,13 +28,14 @@ import {
   ListFilter,
   ExternalLink,
   Eye,
+  TrendingUp,
 } from 'lucide-react'
 import { Event } from '@/types/database'
 
 const COLOR_OPTIONS = [
+  { name: 'Purple', value: '#7c3aed' },
   { name: 'Teal', value: '#0d9488' },
   { name: 'Indigo', value: '#6366f1' },
-  { name: 'Purple', value: '#a855f7' },
   { name: 'Pink', value: '#ec4899' },
   { name: 'Emerald', value: '#10b981' },
   { name: 'Amber', value: '#f59e0b' },
@@ -58,7 +59,6 @@ export default function CalendarPage() {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [filterPeriod, setFilterPeriod] = useState<string>('all')
-  const [viewMode, setViewMode] = useState<'agenda' | 'week' | 'month'>('agenda')
   const [submitting, setSubmitting] = useState(false)
 
   // Form State (Create & Edit)
@@ -67,7 +67,7 @@ export default function CalendarPage() {
   const [startTime, setStartTime] = useState('')
   const [endTime, setEndTime] = useState('')
   const [location, setLocation] = useState('')
-  const [color, setColor] = useState('#0d9488')
+  const [color, setColor] = useState('#7c3aed')
   const [selectedParticipants, setSelectedParticipants] = useState<string[]>([])
 
   useEffect(() => {
@@ -151,7 +151,7 @@ export default function CalendarPage() {
     setStartTime(evt.start_time ? new Date(evt.start_time).toISOString().slice(0, 16) : '')
     setEndTime(evt.end_time ? new Date(evt.end_time).toISOString().slice(0, 16) : '')
     setLocation(evt.location || '')
-    setColor(evt.color || '#0d9488')
+    setColor(evt.color || '#7c3aed')
     setIsEditOpen(true)
   }
 
@@ -209,10 +209,14 @@ export default function CalendarPage() {
     setStartTime('')
     setEndTime('')
     setLocation('')
-    setColor('#0d9488')
+    setColor('#7c3aed')
     setSelectedParticipants([])
     setEditingEvent(null)
   }
+
+  const now = new Date()
+  const todayCount = events.filter((e) => new Date(e.start_time).toDateString() === now.toDateString()).length
+  const upcomingCount = events.filter((e) => new Date(e.start_time) >= now).length
 
   const filteredEvents = events.filter((evt) => {
     const matchesSearch = evt.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -221,7 +225,6 @@ export default function CalendarPage() {
 
     if (!matchesSearch) return false
 
-    const now = new Date()
     const evtDate = new Date(evt.start_time)
 
     if (filterPeriod === 'upcoming') return evtDate >= now
@@ -230,30 +233,35 @@ export default function CalendarPage() {
   })
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner Studio Panel */}
-      <div className="studio-panel ambient-glow-bg p-6 sm:p-8 space-y-4 relative overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-          <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="teal-badge text-[10px] uppercase tracking-wider px-3 py-0.5 font-extrabold flex items-center gap-1">
-                <Sparkles className="h-3 w-3 animate-pulse" /> Live Family Schedule
+    <div className="space-y-8 animate-fade-in-up">
+      {/* WorkedIn Style Top Banner (Dark container for 100% crisp visibility) */}
+      <div className="bg-slate-950 text-white border border-slate-800 p-6 md:p-8 rounded-3xl shadow-2xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-purple-400 animate-pulse" />
+              <span className="text-xs font-black uppercase tracking-widest text-purple-400">
+                LIVE HOUSEHOLD SCHEDULE
               </span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">Shared Calendar</h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Keep everyone aligned on appointments, trips, and events in real time</p>
+            <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">Shared Calendar</h1>
+            <p className="text-slate-400 text-xs md:text-sm font-medium">
+              Keep everyone aligned on appointments, trips, and events in real time
+            </p>
           </div>
 
           <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); if (!open) resetForm() }}>
             <DialogTrigger>
-              <div className="teal-btn-primary px-5 py-3 text-white font-extrabold rounded-2xl flex items-center gap-2 text-sm cursor-pointer shadow-lg hover:scale-[1.02] transition-transform">
+              <div className="workedin-btn-purple px-6 py-3 text-white font-black text-xs md:text-sm cursor-pointer rounded-2xl flex items-center gap-2 shadow-xl hover:scale-[1.02] transition-transform">
                 <Plus className="h-5 w-5" /> Add Event
               </div>
             </DialogTrigger>
             <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl">
               <DialogHeader>
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-2xl bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center">
                     <CalendarIcon className="h-5 w-5" />
                   </div>
                   <div>
@@ -346,18 +354,18 @@ export default function CalendarPage() {
                           onClick={() => toggleParticipant(m.user_id)}
                           className={`flex items-center gap-2.5 p-2 rounded-xl cursor-pointer transition-all border ${
                             selected
-                              ? 'bg-teal-100 dark:bg-teal-950 border-teal-500 text-teal-900 dark:text-white font-bold'
+                              ? 'bg-purple-100 dark:bg-purple-950 border-purple-500 text-purple-900 dark:text-white font-bold'
                               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                           }`}
                         >
                           <Avatar className="h-7 w-7 shrink-0">
                             <AvatarImage src={m.avatar_url || ''} />
-                            <AvatarFallback className="bg-teal-600 text-white text-[10px] font-bold">
+                            <AvatarFallback className="bg-purple-600 text-white text-[10px] font-bold">
                               {m.full_name?.slice(0, 2).toUpperCase() || 'FM'}
                             </AvatarFallback>
                           </Avatar>
                           <span className="text-xs truncate">{m.full_name}</span>
-                          {selected && <Check className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400 ml-auto shrink-0" />}
+                          {selected && <Check className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400 ml-auto shrink-0" />}
                         </div>
                       )
                     })}
@@ -367,7 +375,7 @@ export default function CalendarPage() {
                 <Button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-12 teal-btn-primary text-white font-bold rounded-2xl shadow-lg mt-2"
+                  className="w-full h-12 workedin-btn-purple text-white font-extrabold rounded-2xl shadow-lg mt-2"
                 >
                   {submitting ? 'Saving Event...' : 'Save Calendar Event'}
                 </Button>
@@ -377,12 +385,39 @@ export default function CalendarPage() {
         </div>
       </div>
 
+      {/* 4 Metric Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-5 rounded-2xl bg-gradient-to-br from-purple-950/40 via-slate-900/90 to-slate-900 border border-purple-500/40 text-slate-900 dark:text-white shadow-xl space-y-1">
+          <span className="text-[11px] font-black text-purple-400 uppercase tracking-wider block">TOTAL EVENTS</span>
+          <div className="text-3xl font-black text-white font-mono">{events.length}</div>
+          <span className="text-[10px] text-purple-300 font-medium block font-mono">Scheduled in database</span>
+        </div>
+
+        <div className="studio-panel studio-panel-hover p-5 space-y-1">
+          <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">EVENTS TODAY</span>
+          <div className="text-3xl font-black text-purple-500 font-mono">{todayCount}</div>
+          <span className="text-[10px] text-slate-400 font-medium block">Happen today</span>
+        </div>
+
+        <div className="studio-panel studio-panel-hover p-5 space-y-1">
+          <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">UPCOMING</span>
+          <div className="text-3xl font-black text-slate-900 dark:text-white font-mono">{upcomingCount}</div>
+          <span className="text-[10px] text-slate-400 font-medium block">Future appointments</span>
+        </div>
+
+        <div className="studio-panel studio-panel-hover p-5 space-y-1">
+          <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">ATTENDEES</span>
+          <div className="text-3xl font-black text-teal-500 font-mono">{members.length}</div>
+          <span className="text-[10px] text-slate-400 font-medium block">Family participants</span>
+        </div>
+      </div>
+
       {/* Edit Event Dialog */}
       <Dialog open={isEditOpen} onOpenChange={(open) => { setIsEditOpen(open); if (!open) resetForm() }}>
         <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl">
           <DialogHeader>
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+              <div className="h-10 w-10 rounded-2xl bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center">
                 <Edit2 className="h-5 w-5" />
               </div>
               <div>
@@ -464,7 +499,7 @@ export default function CalendarPage() {
             <Button
               type="submit"
               disabled={submitting}
-              className="w-full h-12 teal-btn-primary text-white font-bold rounded-2xl shadow-lg mt-2"
+              className="w-full h-12 workedin-btn-purple text-white font-extrabold rounded-2xl shadow-lg mt-2"
             >
               {submitting ? 'Updating Event...' : 'Save Event Changes'}
             </Button>
@@ -479,15 +514,15 @@ export default function CalendarPage() {
             <div className="space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-4 w-4 rounded-full" style={{ backgroundColor: selectedEvent.color || '#0d9488' }} />
-                  <Badge className="teal-badge text-[10px] uppercase font-bold">Event Details</Badge>
+                  <div className="h-4 w-4 rounded-full" style={{ backgroundColor: selectedEvent.color || '#7c3aed' }} />
+                  <Badge className="bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-300 border border-purple-300 dark:border-purple-800 text-[10px] uppercase font-black">Event Details</Badge>
                 </div>
                 <div className="flex items-center gap-1">
                   <Button
                     variant="ghost"
                     size="icon"
                     onClick={() => { setIsDetailOpen(false); handleOpenEdit(selectedEvent); }}
-                    className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 rounded-lg"
+                    className="h-8 w-8 text-slate-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg"
                   >
                     <Edit2 className="h-4 w-4" />
                   </Button>
@@ -512,7 +547,7 @@ export default function CalendarPage() {
 
               <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300 font-medium">
                 <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0" />
+                  <Clock className="h-4 w-4 text-purple-500 shrink-0" />
                   <span>
                     {new Date(selectedEvent.start_time).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })}
                   </span>
@@ -520,12 +555,12 @@ export default function CalendarPage() {
 
                 {selectedEvent.location && (
                   <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0" />
+                    <MapPin className="h-4 w-4 text-purple-500 shrink-0" />
                     <a
                       href={`https://maps.google.com/?q=${encodeURIComponent(selectedEvent.location)}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-teal-600 dark:text-teal-400 font-bold hover:underline flex items-center gap-1"
+                      className="text-purple-600 dark:text-purple-400 font-bold hover:underline flex items-center gap-1"
                     >
                       {selectedEvent.location} <ExternalLink className="h-3 w-3" />
                     </a>
@@ -542,18 +577,18 @@ export default function CalendarPage() {
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
           <Input
-            placeholder="Search calendar events..."
+            placeholder="Search events..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-teal-500 text-xs sm:text-sm font-medium shadow-sm"
+            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-purple-500 text-xs sm:text-sm font-medium shadow-sm"
           />
         </div>
 
         <Tabs value={filterPeriod} onValueChange={setFilterPeriod} className="w-full sm:w-auto">
           <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5 w-full sm:w-auto text-xs font-bold h-auto shadow-sm">
-            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">All Events</TabsTrigger>
-            <TabsTrigger value="upcoming" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Upcoming</TabsTrigger>
-            <TabsTrigger value="today" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Today</TabsTrigger>
+            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-purple-600 data-[state=active]:text-white font-extrabold">All Events</TabsTrigger>
+            <TabsTrigger value="upcoming" className="rounded-xl px-4 py-2 data-[state=active]:bg-purple-600 data-[state=active]:text-white font-extrabold">Upcoming</TabsTrigger>
+            <TabsTrigger value="today" className="rounded-xl px-4 py-2 data-[state=active]:bg-purple-600 data-[state=active]:text-white font-extrabold">Today</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -575,7 +610,7 @@ export default function CalendarPage() {
             <Card key={evt.id} className="studio-panel studio-panel-hover p-6 border-slate-200/80 dark:border-slate-800/80 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="h-4 w-4 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: evt.color || '#0d9488' }} />
+                  <div className="h-4 w-4 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: evt.color || '#7c3aed' }} />
                   <h3 className="font-extrabold text-xl text-slate-900 dark:text-white leading-snug">{evt.title}</h3>
                 </div>
 
@@ -584,7 +619,7 @@ export default function CalendarPage() {
                     variant="ghost"
                     size="icon"
                     onClick={() => handleOpenDetail(evt)}
-                    className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                    className="h-8 w-8 text-slate-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                     title="View Details"
                   >
                     <Eye className="h-4 w-4" />
@@ -616,12 +651,12 @@ export default function CalendarPage() {
 
               <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 font-medium pl-7">
                 <span className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                  <Clock className="h-3.5 w-3.5 text-purple-500 shrink-0" />
                   {new Date(evt.start_time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
                 </span>
 
                 {evt.location && (
-                  <span className="flex items-center gap-1.5 text-teal-600 dark:text-teal-400 font-semibold truncate max-w-[200px]">
+                  <span className="flex items-center gap-1.5 text-purple-600 dark:text-purple-400 font-semibold truncate max-w-[200px]">
                     <MapPin className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{evt.location}</span>
                   </span>
