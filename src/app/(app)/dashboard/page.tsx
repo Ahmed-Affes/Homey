@@ -28,9 +28,18 @@ import {
   ArrowRight,
   ShieldCheck,
   TrendingUp,
-  UserCheck,
+  Activity,
+  Loader2,
 } from 'lucide-react'
 import { Task, Event, List } from '@/types/database'
+
+interface ActivityItem {
+  id: string
+  title: string
+  time: string
+  type: 'task' | 'event' | 'point'
+  actorName: string
+}
 
 export default function DashboardPage() {
   const supabase = createClient()
@@ -40,13 +49,20 @@ export default function DashboardPage() {
   const [events, setEvents] = useState<Event[]>([])
   const [lists, setLists] = useState<List[]>([])
   const [loading, setLoading] = useState(true)
-  const [userPoints, setUserPoints] = useState(0)
+  const [userPoints, setUserPoints] = useState<number | null>(null)
+  const [tasksDueTodayCount, setTasksDueTodayCount] = useState<number | null>(null)
+  const [upcomingEventsCount, setUpcomingEventsCount] = useState<number | null>(null)
+  const [recentActivities, setRecentActivities] = useState<ActivityItem[]>([])
 
   // Create / Join household state
   const [newHouseholdName, setNewHouseholdName] = useState('')
   const [joinCode, setJoinCode] = useState('')
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isJoinOpen, setIsJoinOpen] = useState(false)
+
+  // Dynamic greeting based on current time
+  const currentHour = new Date().getHours()
+  const greetingTime = currentHour < 12 ? 'Good morning' : currentHour < 18 ? 'Good afternoon' : 'Good evening'
 
   useEffect(() => {
     if (!currentHousehold) {
@@ -56,41 +72,103 @@ export default function DashboardPage() {
 
     async function loadDashboardData() {
       try {
-        const { data: taskData } = await supabase
-          .from('tasks')
-          .select('*')
-          .eq('household_id', currentHousehold!.id)
-          .order('created_at', { ascending: false })
-          .limit(5)
+        const todayStart = new Date()
+        todayStart.setHours(0, 0, 0, 0)
+        const todayEnd = new Date()
+        todayEnd.setHours(23, 59, 59, 999)
+
+        const [
+          { data: taskData },
+          { data: eventData },
+          { data: listData },
+          { count: dueTodayCount },
+          { count: futureEvtCount },
+        ] = await Promise.all([
+          supabase
+            .from('tasks')
+            .select('*')
+            .eq('household_id', currentHousehold!.id)
+            .order('created_at', { ascending: false })
+            .limit(5),
+
+          supabase
+            .from('events')
+            .select('*')
+            .eq('household_id', currentHousehold!.id)
+            .gte('start_time', new Date().toISOString())
+            .order('start_time', { ascending: true })
+            .limit(4),
+
+          supabase
+            .from('lists')
+            .select('*')
+            .eq('household_id', currentHousehold!.id)
+            .limit(4),
+
+          supabase
+            .from('tasks')
+            .select('*', { count: 'exact', head: true })
+            .eq('household_id', currentHousehold!.id)
+            .gte('due_date', todayStart.toISOString())
+            .lte('due_date', todayEnd.toISOString()),
+
+          supabase
+            .from('events')
+            .select('*', { count: 'exact', head: true })
+            .eq('household_id', currentHousehold!.id)
+            .gte('start_time', new Date().toISOString()),
+        ])
 
         if (taskData) setTasks(taskData)
-
-        const { data: eventData } = await supabase
-          .from('events')
-          .select('*')
-          .eq('household_id', currentHousehold!.id)
-          .order('start_time', { ascending: true })
-          .limit(4)
-
         if (eventData) setEvents(eventData)
-
-        const { data: listData } = await supabase
-          .from('lists')
-          .select('*')
-          .eq('household_id', currentHousehold!.id)
-          .limit(4)
-
         if (listData) setLists(listData)
+        setTasksDueTodayCount(dueTodayCount !== null ? dueTodayCount : 0)
+        setUpcomingEventsCount(futureEvtCount !== null ? futureEvtCount : 0)
 
+        // Query user's real total points
         if (userProfile) {
           const { data: pts } = await supabase
             .from('points_transactions')
             .select('points')
             .eq('user_id', userProfile.user_id)
+
           if (pts) {
             setUserPoints(pts.reduce((acc, curr) => acc + curr.points, 0))
+          } else {
+            setUserPoints(0)
           }
         }
+
+        // Build recent activities feed from real DB queries
+        const activities: ActivityItem[] = []
+
+        if (taskData) {
+          taskData.forEach((t) => {
+            activities.push({
+              id: `t_${t.id}`,
+              title: `Task "${t.title}" (${t.status.replace('_', ' ')})`,
+              time: t.created_at,
+              type: 'task',
+              actorName: 'Household Member',
+            })
+          })
+        }
+
+        if (eventData) {
+          eventData.forEach((e) => {
+            activities.push({
+              id: `e_${e.id}`,
+              title: `Event "${e.title}" scheduled`,
+              time: e.created_at,
+              type: 'event',
+              actorName: 'Household Admin',
+            })
+          })
+        }
+
+        activities.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
+        setRecentActivities(activities.slice(0, 6))
+
       } catch (err) {
         console.error(err)
       } finally {
@@ -336,10 +414,10 @@ export default function DashboardPage() {
               </span>
             </div>
             <h1 className="text-3xl md:text-4xl font-extrabold text-white">
-              Hello, {userProfile?.full_name?.split(' ')[0] || 'Family'}!
+              {greetingTime}, {userProfile?.full_name?.split(' ')[0] || 'Family'}! 👋
             </h1>
             <p className="text-teal-100/80 text-sm font-medium">
-              Here is your family operating system overview for today.
+              Here is your live household status and stats overview for today.
             </p>
           </div>
 
@@ -348,7 +426,7 @@ export default function DashboardPage() {
               <div className="flex flex-col">
                 <span className="text-[10px] text-slate-400 uppercase font-bold">Earned Points</span>
                 <span className="text-sm font-extrabold text-amber-400 flex items-center gap-1">
-                  <Award className="h-4 w-4" /> {userPoints} pts
+                  <Award className="h-4 w-4" /> {userPoints !== null ? `${userPoints} pts` : '...'}
                 </span>
               </div>
             </div>
@@ -366,57 +444,38 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* New User Getting Started Onboarding Banner */}
-      <div className="linear-card p-6 border-teal-500/30">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-teal-600 dark:text-teal-400" />
-            <h3 className="font-extrabold text-base text-slate-900 dark:text-white">Quick Start Checklist for New Users</h3>
-          </div>
-          <Badge className="teal-badge text-[10px] uppercase font-bold">
-            Step-by-Step
-          </Badge>
+      {/* 4 Stat Cards Grid (Real Supabase Database Queries) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="linear-card p-5 space-y-1">
+          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Tasks Due Today</span>
+          {tasksDueTodayCount === null ? (
+            <Loader2 className="h-5 w-5 animate-spin text-teal-600" />
+          ) : (
+            <div className="text-2xl font-extrabold text-slate-900 dark:text-white font-mono">{tasksDueTodayCount}</div>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-emerald-500/40 flex items-center gap-3">
-            <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
-            <div className="flex flex-col">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">1. Join Household</span>
-              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">Completed</span>
-            </div>
-          </div>
+        <div className="linear-card p-5 space-y-1">
+          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Points This Week</span>
+          {userPoints === null ? (
+            <Loader2 className="h-5 w-5 animate-spin text-teal-600" />
+          ) : (
+            <div className="text-2xl font-extrabold text-amber-500 font-mono">+{userPoints} pts</div>
+          )}
+        </div>
 
-          <div
-            onClick={handleCopyInviteLink}
-            className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-teal-500/50 cursor-pointer flex items-center gap-3 transition-all group"
-          >
-            <Users className="h-5 w-5 text-teal-600 dark:text-teal-400 shrink-0 group-hover:scale-110 transition-transform" />
-            <div className="flex flex-col">
-              <span className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-300">2. Invite Family</span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Click to copy link</span>
-            </div>
-          </div>
+        <div className="linear-card p-5 space-y-1">
+          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Family Members</span>
+          <div className="text-2xl font-extrabold text-slate-900 dark:text-white font-mono">{members.length}</div>
+        </div>
 
-          <Link href="/tasks">
-            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-teal-500/50 cursor-pointer flex items-center gap-3 transition-all group">
-              <CheckSquare className="h-5 w-5 text-teal-600 dark:text-teal-400 shrink-0 group-hover:scale-110 transition-transform" />
-              <div className="flex flex-col">
-                <span className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-300">3. Add Chores</span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Assign tasks & points</span>
-              </div>
-            </div>
-          </Link>
-
-          <Link href="/calendar">
-            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-teal-500/50 cursor-pointer flex items-center gap-3 transition-all group">
-              <CalendarIcon className="h-5 w-5 text-teal-600 dark:text-teal-400 shrink-0 group-hover:scale-110 transition-transform" />
-              <div className="flex flex-col">
-                <span className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-300">4. Schedule Events</span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Add calendar events</span>
-              </div>
-            </div>
-          </Link>
+        <div className="linear-card p-5 space-y-1">
+          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Upcoming Events</span>
+          {upcomingEventsCount === null ? (
+            <Loader2 className="h-5 w-5 animate-spin text-teal-600" />
+          ) : (
+            <div className="text-2xl font-extrabold text-teal-600 dark:text-teal-400 font-mono">{upcomingEventsCount}</div>
+          )}
         </div>
       </div>
 
@@ -523,40 +582,24 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* Upcoming Events */}
-          <div className="linear-card p-6 space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
-                  <CalendarIcon className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">Upcoming Events</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Family schedule</p>
-                </div>
-              </div>
-              <Link href="/calendar">
-                <Button variant="ghost" size="sm" className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-700 font-bold">
-                  Full Calendar
-                </Button>
-              </Link>
+          {/* Real Recent Activity Feed */}
+          <div className="linear-card p-6 space-y-4">
+            <div className="flex items-center gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
+              <Activity className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+              <h3 className="font-extrabold text-base text-slate-900 dark:text-white">Recent Household Activity</h3>
             </div>
 
-            {events.length === 0 ? (
-              <div className="py-8 text-center text-slate-500">
-                <p className="text-sm font-medium">No upcoming calendar events.</p>
-              </div>
+            {recentActivities.length === 0 ? (
+              <p className="text-xs text-slate-500 text-center py-4">No recent household activities logged.</p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {events.map((evt) => (
-                  <div key={evt.id} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white truncate">{evt.title}</span>
-                      <div className="h-3 w-3 rounded-full" style={{ backgroundColor: evt.color || '#0d9488' }} />
+              <div className="space-y-3">
+                {recentActivities.map((act) => (
+                  <div key={act.id} className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-2 w-2 rounded-full bg-teal-500" />
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">{act.title}</span>
                     </div>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block">
-                      {new Date(evt.start_time).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
-                    </span>
+                    <span className="text-[10px] text-slate-400 font-mono">{new Date(act.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                   </div>
                 ))}
               </div>

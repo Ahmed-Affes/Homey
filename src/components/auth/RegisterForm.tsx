@@ -56,12 +56,10 @@ export function RegisterForm() {
         }
       } else if (data.user) {
         if (data.session) {
-          // Auto confirmed
           toast.success('Account created! Welcome to Homey.')
           router.push('/dashboard')
           router.refresh()
         } else {
-          // Confirmation email sent
           setEmailSent(true)
           toast.success('Verification email sent! Please check your inbox.')
         }
@@ -111,33 +109,33 @@ export function RegisterForm() {
 
   if (emailSent) {
     return (
-      <Card className="w-full clay-card text-slate-100 shadow-2xl rounded-3xl p-6 text-center space-y-6 border-slate-800/80">
+      <Card className="w-full linear-card p-6 text-center space-y-6 border-slate-200 dark:border-slate-800">
         <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
-          <div className="absolute inset-0 bg-indigo-500/20 rounded-full animate-ping pointer-events-none" />
-          <div className="h-16 w-16 rounded-3xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center clay-badge shadow-xl shadow-indigo-500/30 text-white relative z-10">
+          <div className="absolute inset-0 bg-teal-500/20 rounded-full animate-ping pointer-events-none" />
+          <div className="h-16 w-16 rounded-2xl bg-teal-600 flex items-center justify-center text-white relative z-10 shadow-lg">
             <Mail className="h-8 w-8 animate-bounce" />
           </div>
         </div>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full clay-card bg-indigo-950/80 text-indigo-300 text-[10px] font-extrabold uppercase tracking-widest">
-            <Sparkles className="h-3 w-3 text-indigo-400" /> Awaiting Email Verification
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full teal-badge text-[10px] font-extrabold uppercase tracking-widest">
+            <Sparkles className="h-3 w-3 text-teal-600 dark:text-teal-400" /> Awaiting Email Verification
           </div>
-          <h3 className="text-2xl font-extrabold text-white">Check Your Inbox</h3>
-          <p className="text-xs text-slate-300 leading-relaxed max-w-sm mx-auto font-medium">
-            We sent a secure confirmation link to <span className="text-indigo-300 font-mono font-bold">{email}</span>. Please click the link to activate your account.
+          <h3 className="text-2xl font-extrabold text-slate-900 dark:text-white">Check Your Inbox</h3>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm mx-auto font-medium">
+            We sent a secure confirmation link to <span className="text-teal-600 dark:text-teal-400 font-mono font-bold">{email}</span>. Please click the link to activate your account.
           </p>
         </div>
 
-        <div className="clay-card-indigo p-4 rounded-2xl text-left space-y-2 text-xs">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-300 block">Next Steps:</span>
-          <div className="space-y-1.5 text-slate-200">
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left space-y-2 text-xs">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400 block">Next Steps:</span>
+          <div className="space-y-1.5 text-slate-700 dark:text-slate-200">
             <div className="flex items-center gap-2">
-              <span className="h-5 w-5 rounded-full bg-indigo-500/30 text-indigo-300 text-[11px] font-bold flex items-center justify-center">1</span>
+              <span className="h-5 w-5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 text-[11px] font-bold flex items-center justify-center">1</span>
               <span>Open your email client and locate the email from Homey</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="h-5 w-5 rounded-full bg-indigo-500/30 text-indigo-300 text-[11px] font-bold flex items-center justify-center">2</span>
+              <span className="h-5 w-5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 text-[11px] font-bold flex items-center justify-center">2</span>
               <span>Click <strong>Confirm Your Account</strong> to log in automatically</span>
             </div>
           </div>
@@ -148,13 +146,13 @@ export function RegisterForm() {
             onClick={handleResendEmail}
             disabled={resending}
             variant="outline"
-            className="w-full h-11 border-slate-800 bg-slate-950/80 hover:bg-slate-900 text-slate-200 font-bold rounded-2xl text-xs gap-2"
+            className="w-full h-11 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-bold rounded-xl text-xs gap-2"
           >
-            {resending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><RefreshCw className="h-4 w-4 text-indigo-400" /> Resend Confirmation Email</>}
+            {resending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><RefreshCw className="h-4 w-4 text-teal-600 dark:text-teal-400" /> Resend Confirmation Email</>}
           </Button>
 
           <Link href="/login" className="block">
-            <Button className="w-full h-11 clay-btn-primary text-white font-bold rounded-2xl text-xs">
+            <Button className="w-full h-11 teal-btn-primary text-white font-bold rounded-xl text-xs">
               Go to Sign In Page
             </Button>
           </Link>
@@ -164,12 +162,12 @@ export function RegisterForm() {
   }
 
   return (
-    <Card className="w-full clay-card text-slate-100 shadow-2xl rounded-3xl p-1 border-slate-800/80">
+    <Card className="w-full linear-card border-slate-200 dark:border-slate-800 p-1">
       <CardContent className="space-y-4 pt-5 pb-4 px-5">
         <Button
           variant="outline"
           onClick={handleGoogleSignUp}
-          className="w-full border-slate-800 bg-slate-950/80 hover:bg-slate-900 text-white h-11 rounded-2xl font-bold flex items-center justify-center gap-3 clay-pill transition-all text-xs sm:text-sm"
+          className="w-full border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-white h-11 rounded-xl font-bold flex items-center justify-center gap-3 transition-all text-xs sm:text-sm"
         >
           <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
             <path
@@ -193,55 +191,55 @@ export function RegisterForm() {
         </Button>
 
         {rateLimitError && (
-          <div className="p-3 rounded-2xl bg-amber-950/80 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />
             <span>Supabase hourly email limit reached. Use Google OAuth above for instant access!</span>
           </div>
         )}
 
         <div className="relative flex items-center justify-center my-3">
-          <div className="border-t border-slate-800 w-full" />
-          <span className="bg-slate-900 px-3 text-[10px] uppercase font-extrabold tracking-widest text-slate-500 rounded-full whitespace-nowrap shrink-0">
+          <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
+          <span className="bg-white dark:bg-slate-900 px-3 text-[10px] uppercase font-extrabold tracking-widest text-slate-400 rounded-full whitespace-nowrap shrink-0">
             OR EMAIL
           </span>
-          <div className="border-t border-slate-800 w-full" />
+          <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
         </div>
 
         <form onSubmit={handleRegister} className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs text-slate-300 font-bold">Full Name</Label>
+            <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Full Name</Label>
             <div className="relative">
-              <User className="absolute left-3.5 top-3 h-4 w-4 text-indigo-400" />
+              <User className="absolute left-3.5 top-3.5 h-4 w-4 text-teal-600 dark:text-teal-400" />
               <Input
                 type="text"
                 required
                 placeholder="Alex Morgan"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="pl-10 h-10 bg-slate-950/80 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 rounded-xl font-medium text-xs sm:text-sm"
+                className="pl-10 h-11 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-teal-500 rounded-xl font-medium text-xs sm:text-sm"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs text-slate-300 font-bold">Email Address</Label>
+            <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Email Address</Label>
             <div className="relative">
-              <Mail className="absolute left-3.5 top-3 h-4 w-4 text-purple-400" />
+              <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-teal-600 dark:text-teal-400" />
               <Input
                 type="email"
                 required
                 placeholder="alex@family.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-10 h-10 bg-slate-950/80 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 rounded-xl font-medium text-xs sm:text-sm"
+                className="pl-10 h-11 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-teal-500 rounded-xl font-medium text-xs sm:text-sm"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs text-slate-300 font-bold">Password</Label>
+            <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Password</Label>
             <div className="relative">
-              <Lock className="absolute left-3.5 top-3 h-4 w-4 text-pink-400" />
+              <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-teal-600 dark:text-teal-400" />
               <Input
                 type="password"
                 required
@@ -249,15 +247,15 @@ export function RegisterForm() {
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-10 h-10 bg-slate-950/80 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 rounded-xl font-medium text-xs sm:text-sm"
+                className="pl-10 h-11 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-teal-500 rounded-xl font-medium text-xs sm:text-sm"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs text-slate-300 font-bold">Household Role</Label>
+            <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Household Role</Label>
             <Select value={role} onValueChange={(val) => val && setRole(val as UserRole)}>
-              <SelectTrigger className="w-full h-10">
+              <SelectTrigger className="w-full h-11 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl">
                 <SelectValue placeholder="Select your role" />
               </SelectTrigger>
               <SelectContent>
@@ -272,17 +270,17 @@ export function RegisterForm() {
           <Button
             type="submit"
             disabled={loading}
-            className="w-full h-11 clay-btn-primary text-white font-bold rounded-2xl shadow-xl shadow-indigo-600/30 gap-2 mt-2 text-xs sm:text-sm"
+            className="w-full h-11 teal-btn-primary text-white font-bold rounded-xl shadow-lg gap-2 mt-2 text-xs sm:text-sm"
           >
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Create Account <ArrowRight className="h-4 w-4" /></>}
           </Button>
         </form>
       </CardContent>
 
-      <CardFooter className="justify-center border-t border-slate-800/80 py-3 text-xs text-slate-400 font-medium">
+      <CardFooter className="justify-center border-t border-slate-200 dark:border-slate-800 py-3 text-xs text-slate-500 dark:text-slate-400 font-medium">
         Already have an account?{' '}
-        <Link href="/login" className="text-indigo-400 font-extrabold hover:underline ml-1">
-          Sign In
+        <Link href="/login" className="text-teal-600 dark:text-teal-400 font-extrabold hover:underline ml-1">
+          Sign In →
         </Link>
       </CardFooter>
     </Card>
