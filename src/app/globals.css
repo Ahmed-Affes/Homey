@@ -151,6 +151,45 @@
     color: #2dd4bf;
     border: 1px solid rgba(13, 148, 136, 0.4);
   }
+
+  /* Universal Linear Card Aliases for App Components */
+  .clay-card,
+  .clay-card-purple,
+  .clay-card-pink,
+  .clay-card-indigo {
+    background-color: var(--surface-card);
+    border: 1px solid var(--surface-border);
+    border-radius: 1.25rem;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+    transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .dark .clay-card,
+  .dark .clay-card-purple,
+  .dark .clay-card-pink,
+  .dark .clay-card-indigo {
+    box-shadow: 0 8px 30px -4px rgba(0, 0, 0, 0.4);
+  }
+
+  .clay-btn-primary {
+    background-color: #0d9488;
+    color: #ffffff;
+    font-weight: 700;
+    border-radius: 0.75rem;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 14px 0 rgba(13, 148, 136, 0.35);
+  }
+
+  .clay-btn-primary:hover {
+    background-color: #0f766e;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px 0 rgba(13, 148, 136, 0.45);
+  }
+
+  .clay-badge,
+  .clay-pill {
+    border-radius: 9999px;
+  }
 }
 
 @layer base {

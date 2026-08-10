@@ -51,11 +51,13 @@ export interface Message {
   conversation_id: string
   sender_id: string | null
   content: string | null
-  type: MessageType
+  type?: MessageType
+  message_type?: MessageType
   file_url: string | null
   reply_to: string | null
   created_at: string
   sender_profile?: Profile
+  sender?: Profile
 }
 
 export interface Task {

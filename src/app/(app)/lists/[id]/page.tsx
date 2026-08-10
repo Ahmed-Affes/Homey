@@ -181,17 +181,17 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
   })
 
   if (loading) {
-    return <div className="text-center py-12 text-slate-400 font-medium">Loading list...</div>
+    return <div className="text-center py-12 text-slate-500 font-medium">Loading list...</div>
   }
 
   if (!list) {
     return (
       <div className="max-w-xl mx-auto py-12 text-center space-y-4">
-        <ShoppingBag className="h-12 w-12 mx-auto text-slate-600" />
-        <h2 className="text-xl font-extrabold text-white">List Not Found</h2>
-        <p className="text-xs text-slate-400">This list does not exist or you do not have permission to view it.</p>
+        <ShoppingBag className="h-12 w-12 mx-auto text-slate-400 dark:text-slate-600" />
+        <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">List Not Found</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">This list does not exist or you do not have permission to view it.</p>
         <Link href="/lists">
-          <Button className="clay-btn-primary text-white font-bold rounded-xl text-xs px-4">
+          <Button className="teal-btn-primary text-white font-bold rounded-xl text-xs px-4">
             Return to Lists
           </Button>
         </Link>
@@ -201,22 +201,22 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      {/* Top Banner Clay Card - Matching Tasks style */}
-      <div className="clay-card-pink p-6 sm:p-8 space-y-4">
+      {/* Top Banner Linear Card */}
+      <div className="linear-card p-6 sm:p-8 space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link href="/lists">
-              <Button size="icon" variant="ghost" className="h-10 w-10 text-slate-200 hover:bg-slate-800/60 rounded-xl">
+              <Button size="icon" variant="ghost" className="h-10 w-10 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
             </Link>
             <div>
-              <div className="flex items-center gap-2">
-                <Badge className="clay-badge bg-pink-950 text-pink-300 border-pink-500/40 text-[10px] uppercase font-bold">
+              <div className="flex items-center gap-2 mb-0.5">
+                <Badge className="teal-badge text-[10px] uppercase font-bold">
                   {list?.type || 'Shopping'} List
                 </Badge>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white">{list?.title || 'Shared List'}</h1>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">{list?.title || 'Shared List'}</h1>
             </div>
           </div>
 
@@ -225,7 +225,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
               onClick={handleClearCompleted}
               variant="outline"
               size="sm"
-              className="border-slate-700 bg-slate-900/80 text-rose-400 hover:bg-rose-950/40 font-bold rounded-xl text-xs gap-1.5"
+              className="border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold rounded-xl text-xs gap-1.5"
             >
               <Trash2 className="h-4 w-4" /> Clear Done ({completedCount})
             </Button>
@@ -234,13 +234,13 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
         {/* Real-time Progress Bar */}
         <div className="space-y-1.5 pt-2">
-          <div className="flex justify-between text-xs font-bold text-slate-200">
+          <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
             <span>Progress ({completedCount} of {items.length} completed)</span>
-            <span className="text-pink-300 font-mono">{progressPercent}%</span>
+            <span className="text-teal-600 dark:text-teal-400 font-mono">{progressPercent}%</span>
           </div>
-          <div className="h-3 w-full bg-slate-950/60 rounded-full overflow-hidden p-0.5 border border-slate-800">
+          <div className="h-3 w-full bg-slate-100 dark:bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-slate-800">
             <div
-              className="h-full bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 rounded-full transition-all duration-300"
+              className="h-full bg-teal-600 rounded-full transition-all duration-300"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -248,7 +248,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
       </div>
 
       {/* Add New Item Form */}
-      <Card className="clay-card p-4 sm:p-5 border-slate-800">
+      <Card className="linear-card p-4 sm:p-5 border-slate-200 dark:border-slate-800">
         <form onSubmit={handleAddItem} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
           <div className="sm:col-span-5">
             <Input
@@ -256,7 +256,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
               placeholder="Add item (e.g. Milk, Eggs, Trash bags)..."
               value={itemTitle}
               onChange={(e) => setItemTitle(e.target.value)}
-              className="bg-slate-950/80 border-slate-800 text-white rounded-xl h-11 focus:border-pink-500 font-medium text-xs sm:text-sm"
+              className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 focus:border-teal-500 font-medium text-xs sm:text-sm"
             />
           </div>
 
@@ -265,13 +265,13 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
               placeholder="Qty (e.g. 2L / 1 pack)"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
-              className="bg-slate-950/80 border-slate-800 text-white rounded-xl h-11 focus:border-pink-500 font-medium text-xs sm:text-sm"
+              className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 focus:border-teal-500 font-medium text-xs sm:text-sm"
             />
           </div>
 
           <div className="sm:col-span-2">
             <Select value={category} onValueChange={(val) => val && setCategory(val)}>
-              <SelectTrigger className="bg-slate-950/80 border-slate-800 text-white rounded-xl h-11 font-medium text-xs">
+              <SelectTrigger className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs">
                 <SelectValue placeholder="Category" />
               </SelectTrigger>
               <SelectContent>
@@ -289,7 +289,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
             <Button
               type="submit"
               disabled={adding}
-              className="w-full h-11 clay-btn-primary bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold rounded-xl gap-1 text-xs sm:text-sm"
+              className="w-full h-11 teal-btn-primary text-white font-bold rounded-xl gap-1 text-xs sm:text-sm"
             >
               <Plus className="h-4 w-4" /> Add
             </Button>
@@ -297,7 +297,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         </form>
       </Card>
 
-      {/* Toolbar - Search & Status Filters (Matching Tasks style) */}
+      {/* Toolbar - Search & Status Filters */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
@@ -305,25 +305,25 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
             placeholder="Search list items..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-11 bg-slate-900/80 border-slate-800 text-white rounded-2xl focus:border-pink-500 text-xs sm:text-sm font-medium"
+            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl focus:border-teal-500 text-xs sm:text-sm font-medium"
           />
         </div>
 
         <Tabs value={filterStatus} onValueChange={setFilterStatus} className="w-full sm:w-auto">
-          <TabsList className="bg-slate-900/80 border border-slate-800 p-1.5 rounded-2xl flex items-center gap-2 w-full sm:w-auto text-xs font-bold h-auto">
-            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-pink-600 data-[state=active]:text-white">All Items</TabsTrigger>
-            <TabsTrigger value="unchecked" className="rounded-xl px-4 py-2 data-[state=active]:bg-pink-600 data-[state=active]:text-white">To Buy</TabsTrigger>
-            <TabsTrigger value="done" className="rounded-xl px-4 py-2 data-[state=active]:bg-pink-600 data-[state=active]:text-white">Completed</TabsTrigger>
+          <TabsList className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1.5 rounded-xl flex items-center gap-2 w-full sm:w-auto text-xs font-bold h-auto">
+            <TabsTrigger value="all" className="rounded-lg px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">All Items</TabsTrigger>
+            <TabsTrigger value="unchecked" className="rounded-lg px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">To Buy</TabsTrigger>
+            <TabsTrigger value="done" className="rounded-lg px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Completed</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
 
       {/* Items List */}
       {filteredItems.length === 0 ? (
-        <div className="clay-card p-12 text-center text-slate-400 space-y-3">
-          <ShoppingBag className="h-12 w-12 mx-auto text-slate-600" />
-          <h3 className="font-extrabold text-lg text-white">No items found</h3>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto font-medium">
+        <div className="linear-card p-12 text-center text-slate-500 space-y-3">
+          <ShoppingBag className="h-12 w-12 mx-auto text-slate-400 dark:text-slate-600" />
+          <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">No items found</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto font-medium">
             There are no items matching your search or filters. Use the form above to add new items!
           </p>
         </div>
@@ -332,36 +332,36 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
           {filteredItems.map((item) => (
             <div
               key={item.id}
-              className={`flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 ${
+              className={`flex items-center justify-between p-3.5 sm:p-4 rounded-xl border transition-all duration-200 ${
                 item.is_checked
-                  ? 'bg-slate-950/40 border-slate-800/60 opacity-60'
-                  : 'clay-card border-slate-800 hover:border-pink-500/40'
+                  ? 'bg-slate-100/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 opacity-60'
+                  : 'linear-card border-slate-200 dark:border-slate-800 hover:border-teal-500/40'
               }`}
             >
               <div className="flex items-center gap-3.5 flex-1 min-w-0">
                 <Checkbox
                   checked={item.is_checked}
                   onCheckedChange={() => handleToggleItem(item.id, item.is_checked)}
-                  className="h-5 w-5 rounded-lg border-pink-500/60 data-[state=checked]:bg-pink-500 data-[state=checked]:text-white shrink-0"
+                  className="h-5 w-5 rounded-md border-teal-500 data-[state=checked]:bg-teal-600 data-[state=checked]:text-white shrink-0"
                 />
 
                 <div className="flex items-center gap-2 flex-1 min-w-0 truncate">
                   <span
                     className={`text-sm font-bold truncate ${
-                      item.is_checked ? 'line-through text-slate-500' : 'text-slate-100'
+                      item.is_checked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
                     }`}
                   >
                     {item.title}
                   </span>
 
                   {item.quantity && (
-                    <Badge variant="outline" className="text-[10px] font-mono border-slate-700 text-slate-300 shrink-0">
+                    <Badge variant="outline" className="text-[10px] font-mono border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
                       {item.quantity}
                     </Badge>
                   )}
 
                   {item.category && (
-                    <Badge className="clay-badge text-[9px] uppercase px-2 py-0.5 bg-slate-900 text-pink-300 border-pink-500/30 font-bold shrink-0">
+                    <Badge className="teal-badge text-[9px] uppercase px-2 py-0.5 font-bold shrink-0">
                       {item.category}
                     </Badge>
                   )}
@@ -372,7 +372,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
                 variant="ghost"
                 size="icon"
                 onClick={() => handleDeleteItem(item.id)}
-                className="h-8 w-8 text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 rounded-xl shrink-0 ml-2"
+                className="h-8 w-8 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg shrink-0 ml-2"
                 title="Delete item"
               >
                 <Trash2 className="h-4 w-4" />

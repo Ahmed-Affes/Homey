@@ -67,19 +67,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-100">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-slate-900 dark:text-slate-100 transition-colors">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 animate-pulse">
+          <div className="h-12 w-12 rounded-2xl bg-teal-600 flex items-center justify-center shadow-lg shadow-teal-600/30 animate-pulse">
             <Loader2 className="h-6 w-6 text-white animate-spin" />
           </div>
-          <span className="text-sm font-medium text-slate-400">Loading Homey...</span>
+          <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Loading Homey...</span>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col md:flex-row transition-colors">
       <Sidebar />
       <div className="flex-1 md:pl-64 flex flex-col min-h-screen pb-24 md:pb-0">
         <Header />

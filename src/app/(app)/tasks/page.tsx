@@ -106,19 +106,17 @@ export default function TasksPage() {
 
       if (taskErr) throw taskErr
 
-      if (selectedAssignees.length > 0) {
+      if (task && selectedAssignees.length > 0) {
         const assigneeRows = selectedAssignees.map((uId) => ({
           task_id: task.id,
           user_id: uId,
-          status: 'pending',
         }))
         await supabase.from('task_assignees').insert(assigneeRows)
       }
 
-      toast.success('Household task created successfully!')
+      toast.success('Task created successfully!')
       setTitle('')
       setDescription('')
-      setPriority('medium')
       setPoints(10)
       setDueDate('')
       setSelectedAssignees([])
@@ -141,7 +139,6 @@ export default function TasksPage() {
       if (error) throw error
 
       if (newStatus === 'approved') {
-        // Fetch task assignees to award points to assigned members
         const { data: assignees } = await supabase
           .from('task_assignees')
           .select('user_id')
@@ -185,138 +182,141 @@ export default function TasksPage() {
   })
 
   return (
-    <div className="space-y-8">
-      {/* Header Banner */}
-      <div className="clay-card-indigo p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-indigo-300 animate-pulse" />
-            <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-300">Household Operations</span>
-          </div>
-          <h1 className="text-3xl font-extrabold text-white">Chores & Tasks</h1>
-          <p className="text-slate-300 text-sm font-medium">Assign tasks, track progress, and award family points</p>
-        </div>
-
-        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          <DialogTrigger>
-            <div className="clay-btn-primary px-5 py-3 text-white font-extrabold rounded-2xl flex items-center gap-2 shadow-xl shadow-indigo-600/30 text-sm cursor-pointer">
-              <Plus className="h-5 w-5" /> Add New Task
+    <div className="space-y-6">
+      {/* Top Banner Linear Card */}
+      <div className="linear-card p-6 sm:p-8 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Badge className="teal-badge text-[10px] uppercase font-bold">
+                Household Operations
+              </Badge>
             </div>
-          </DialogTrigger>
-          <DialogContent className="clay-card bg-slate-900/95 border-slate-800 text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl backdrop-blur-2xl">
-            <DialogHeader>
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center clay-badge">
-                  <CheckSquare className="h-5 w-5" />
-                </div>
-                <div>
-                  <DialogTitle className="text-xl font-extrabold text-white">Add Household Task</DialogTitle>
-                  <p className="text-xs text-slate-400 font-medium">Create a chore and assign it to family members</p>
-                </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Chores & Tasks</h1>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Assign tasks, track progress, and award family points</p>
+          </div>
+
+          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+            <DialogTrigger>
+              <div className="teal-btn-primary px-5 py-3 text-white font-extrabold rounded-xl flex items-center gap-2 text-sm cursor-pointer">
+                <Plus className="h-5 w-5" /> Add New Task
               </div>
-            </DialogHeader>
-
-            <form onSubmit={handleCreateTask} className="space-y-4 pt-3">
-              <div className="space-y-1.5">
-                <Label className="text-xs text-slate-300 font-bold">Task Title</Label>
-                <Input
-                  required
-                  placeholder="e.g. Take out recycling & trash"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="bg-slate-950/80 border-slate-800 text-white rounded-xl h-11 focus:border-indigo-500 font-medium text-xs sm:text-sm"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs text-slate-300 font-bold">Description (Optional)</Label>
-                <Textarea
-                  placeholder="e.g. Put blue bins by driveway on Tuesday night"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="bg-slate-950/80 border-slate-800 text-white rounded-xl focus:border-indigo-500 font-medium text-xs sm:text-sm min-h-20"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label className="text-xs text-slate-300 font-bold">Priority</Label>
-                  <Select value={priority} onValueChange={(val) => setPriority(val as any)}>
-                    <SelectTrigger className="bg-slate-950/80 border-slate-800 text-white rounded-xl h-11 font-medium">
-                      <SelectValue placeholder="Priority" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="low">Low Priority</SelectItem>
-                      <SelectItem value="medium">Medium Priority</SelectItem>
-                      <SelectItem value="high">High Priority</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-xs text-slate-300 font-bold">Reward Points</Label>
-                  <div className="relative">
-                    <Award className="absolute left-3.5 top-3.5 h-4 w-4 text-amber-400" />
-                    <Input
-                      type="number"
-                      min={0}
-                      value={points}
-                      onChange={(e) => setPoints(Number(e.target.value))}
-                      className="pl-10 bg-slate-950/80 border-slate-800 text-white rounded-xl h-11 focus:border-indigo-500 font-extrabold text-amber-400 text-xs sm:text-sm"
-                    />
+            </DialogTrigger>
+            <DialogContent className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-2xl p-6 shadow-2xl">
+              <DialogHeader>
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                    <CheckSquare className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <DialogTitle className="text-xl font-extrabold text-slate-900 dark:text-white">Add Household Task</DialogTitle>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Create a chore and assign it to family members</p>
                   </div>
                 </div>
-              </div>
+              </DialogHeader>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs text-slate-300 font-bold">Due Date</Label>
-                <Input
-                  type="date"
-                  value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
-                  className="bg-slate-950/80 border-slate-800 text-white rounded-xl h-11 focus:border-indigo-500 font-medium text-xs sm:text-sm"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-xs text-slate-300 font-bold">Assign To Members</Label>
-                <div className="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto p-1.5 bg-slate-950/60 border border-slate-800 rounded-2xl">
-                  {members.map((m) => {
-                    const selected = selectedAssignees.includes(m.user_id)
-                    return (
-                      <div
-                        key={m.id}
-                        onClick={() => toggleAssignee(m.user_id)}
-                        className={`flex items-center gap-2.5 p-2 rounded-xl cursor-pointer transition-all border ${
-                          selected
-                            ? 'bg-indigo-600/30 border-indigo-500 text-white font-bold'
-                            : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700'
-                        }`}
-                      >
-                        <Avatar className="h-7 w-7 clay-pill shrink-0">
-                          <AvatarImage src={m.avatar_url || ''} />
-                          <AvatarFallback className="bg-indigo-600 text-white text-[10px] font-bold">
-                            {m.full_name?.slice(0, 2).toUpperCase() || 'FM'}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="text-xs truncate">{m.full_name}</span>
-                        {selected && <Check className="h-3.5 w-3.5 text-indigo-400 ml-auto shrink-0" />}
-                      </div>
-                    )
-                  })}
+              <form onSubmit={handleCreateTask} className="space-y-4 pt-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Task Title</Label>
+                  <Input
+                    required
+                    placeholder="e.g. Take out recycling & trash"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs sm:text-sm"
+                  />
                 </div>
-              </div>
 
-              <Button
-                type="submit"
-                disabled={submitting}
-                className="w-full h-12 clay-btn-primary text-white font-bold rounded-2xl shadow-xl shadow-indigo-600/30 mt-2"
-              >
-                {submitting ? 'Saving Task...' : 'Save Household Task'}
-              </Button>
-            </form>
-          </DialogContent>
-        </Dialog>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Description (Optional)</Label>
+                  <Textarea
+                    placeholder="e.g. Put blue bins by driveway on Tuesday night"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl font-medium text-xs sm:text-sm min-h-20"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Priority</Label>
+                    <Select value={priority} onValueChange={(val) => setPriority(val as any)}>
+                      <SelectTrigger className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium">
+                        <SelectValue placeholder="Priority" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="low">Low Priority</SelectItem>
+                        <SelectItem value="medium">Medium Priority</SelectItem>
+                        <SelectItem value="high">High Priority</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Reward Points</Label>
+                    <div className="relative">
+                      <Award className="absolute left-3.5 top-3.5 h-4 w-4 text-amber-500" />
+                      <Input
+                        type="number"
+                        min={0}
+                        value={points}
+                        onChange={(e) => setPoints(Number(e.target.value))}
+                        className="pl-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-extrabold text-amber-500 text-xs sm:text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Due Date</Label>
+                  <Input
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs sm:text-sm"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Assign To Members</Label>
+                  <div className="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto p-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl">
+                    {members.map((m) => {
+                      const selected = selectedAssignees.includes(m.user_id)
+                      return (
+                        <div
+                          key={m.id}
+                          onClick={() => toggleAssignee(m.user_id)}
+                          className={`flex items-center gap-2.5 p-2 rounded-xl cursor-pointer transition-all border ${
+                            selected
+                              ? 'bg-teal-100 dark:bg-teal-950 border-teal-500 text-teal-900 dark:text-white font-bold'
+                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                          }`}
+                        >
+                          <Avatar className="h-7 w-7 shrink-0">
+                            <AvatarImage src={m.avatar_url || ''} />
+                            <AvatarFallback className="bg-teal-600 text-white text-[10px] font-bold">
+                              {m.full_name?.slice(0, 2).toUpperCase() || 'FM'}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="text-xs truncate">{m.full_name}</span>
+                          {selected && <Check className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400 ml-auto shrink-0" />}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full h-12 teal-btn-primary text-white font-bold rounded-xl shadow-lg mt-2"
+                >
+                  {submitting ? 'Saving Task...' : 'Save Household Task'}
+                </Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       {/* Filter and Search Bar */}
@@ -327,71 +327,71 @@ export default function TasksPage() {
             placeholder="Search tasks..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-11 bg-slate-900/80 border-slate-800 text-white rounded-2xl focus:border-indigo-500 text-xs sm:text-sm font-medium"
+            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl focus:border-teal-500 text-xs sm:text-sm font-medium"
           />
         </div>
 
         <Tabs value={filterStatus} onValueChange={setFilterStatus} className="w-full sm:w-auto">
-          <TabsList className="bg-slate-900/80 border border-slate-800 p-1.5 rounded-2xl flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto text-xs font-bold h-auto">
-            <TabsTrigger value="all" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white">All</TabsTrigger>
-            <TabsTrigger value="pending" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white">Pending</TabsTrigger>
-            <TabsTrigger value="in_progress" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white">In Progress</TabsTrigger>
-            <TabsTrigger value="completed" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white">Done</TabsTrigger>
-            <TabsTrigger value="approved" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white">Approved</TabsTrigger>
+          <TabsList className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1.5 rounded-xl flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto text-xs font-bold h-auto">
+            <TabsTrigger value="all" className="rounded-lg px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">All</TabsTrigger>
+            <TabsTrigger value="pending" className="rounded-lg px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Pending</TabsTrigger>
+            <TabsTrigger value="in_progress" className="rounded-lg px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">In Progress</TabsTrigger>
+            <TabsTrigger value="completed" className="rounded-lg px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Done</TabsTrigger>
+            <TabsTrigger value="approved" className="rounded-lg px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Approved</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
 
       {/* Tasks List Cards */}
       {loading ? (
-        <div className="text-center py-12 text-slate-400 font-medium">Loading tasks...</div>
+        <div className="text-center py-12 text-slate-500 font-medium">Loading tasks...</div>
       ) : filteredTasks.length === 0 ? (
-        <div className="clay-card p-12 text-center text-slate-400 space-y-3">
-          <CheckSquare className="h-12 w-12 mx-auto text-slate-600" />
-          <h3 className="font-extrabold text-lg text-white">No tasks found</h3>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto font-medium">
+        <div className="linear-card p-12 text-center text-slate-500 space-y-3">
+          <CheckSquare className="h-12 w-12 mx-auto text-slate-400 dark:text-slate-600" />
+          <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">No tasks found</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto font-medium">
             There are no tasks matching your filters. Click &quot;Add New Task&quot; above to create one.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredTasks.map((t) => (
-            <Card key={t.id} className="clay-card p-5 border-slate-800 hover:border-indigo-500/40 transition-all space-y-4">
+            <Card key={t.id} className="linear-card linear-card-hover p-5 border-slate-200 dark:border-slate-800 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <Badge
-                      className={`clay-badge text-[10px] uppercase px-2.5 py-0.5 font-bold ${
+                      className={`text-[10px] uppercase px-2.5 py-0.5 font-bold ${
                         t.priority === 'high'
-                          ? 'bg-rose-950 text-rose-300 border-rose-500/40'
+                          ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800'
                           : t.priority === 'medium'
-                          ? 'bg-indigo-950 text-indigo-300 border-indigo-500/40'
-                          : 'bg-slate-800 text-slate-300'
+                          ? 'teal-badge'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       {t.priority}
                     </Badge>
 
-                    <Badge className="clay-badge text-[10px] capitalize bg-slate-900 text-slate-300 border-slate-700 font-bold">
+                    <Badge className="teal-badge text-[10px] capitalize font-bold">
                       {t.status.replace('_', ' ')}
                     </Badge>
                   </div>
 
-                  <h3 className="font-extrabold text-lg text-white">{t.title}</h3>
-                  {t.description && <p className="text-xs text-slate-300 leading-relaxed">{t.description}</p>}
+                  <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">{t.title}</h3>
+                  {t.description && <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{t.description}</p>}
                 </div>
 
-                <div className="clay-badge px-3 py-1.5 bg-amber-950/60 border-amber-500/40 text-amber-400 text-xs font-extrabold flex items-center gap-1 shrink-0">
+                <div className="teal-badge px-3 py-1.5 text-amber-600 dark:text-amber-400 text-xs font-extrabold flex items-center gap-1 shrink-0">
                   <Award className="h-4 w-4" /> +{t.points} pts
                 </div>
               </div>
 
               {/* Footer Meta */}
-              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   {t.due_date && (
-                    <span className="text-xs text-slate-400 flex items-center gap-1 font-medium">
-                      <Clock className="h-3.5 w-3.5 text-indigo-400" /> {new Date(t.due_date).toLocaleDateString()}
+                    <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 font-medium">
+                      <Clock className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" /> {new Date(t.due_date).toLocaleDateString()}
                     </span>
                   )}
                 </div>
@@ -402,7 +402,7 @@ export default function TasksPage() {
                     <Button
                       size="sm"
                       onClick={() => handleUpdateStatus(t, 'in_progress')}
-                      className="h-8 clay-btn-secondary text-xs font-bold px-3"
+                      className="h-8 border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold px-3 rounded-lg"
                     >
                       Start Task
                     </Button>
@@ -412,7 +412,7 @@ export default function TasksPage() {
                     <Button
                       size="sm"
                       onClick={() => handleUpdateStatus(t, 'completed')}
-                      className="h-8 clay-btn-primary text-xs font-bold text-white px-3"
+                      className="h-8 teal-btn-primary text-xs font-bold text-white px-3 rounded-lg"
                     >
                       Mark Complete
                     </Button>
@@ -422,15 +422,15 @@ export default function TasksPage() {
                     <Button
                       size="sm"
                       onClick={() => handleUpdateStatus(t, 'approved')}
-                      className="h-8 bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white px-3 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center gap-1"
+                      className="h-8 bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white px-3 rounded-xl shadow-md flex items-center gap-1"
                     >
                       <ShieldCheck className="h-3.5 w-3.5" /> Approve & Award
                     </Button>
                   )}
 
                   {t.status === 'approved' && (
-                    <Badge className="clay-badge bg-emerald-950 text-emerald-300 border-emerald-500/40 text-[10px] uppercase font-bold gap-1 px-2.5 py-1">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Points Awarded
+                    <Badge className="bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 text-[10px] uppercase font-bold gap-1 px-2.5 py-1 rounded-lg">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> Points Awarded
                     </Badge>
                   )}
                 </div>
