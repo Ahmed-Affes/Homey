@@ -6,58 +6,91 @@ import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { toast } from 'sonner'
-import { Calendar as CalendarIcon, Plus, Clock, MapPin, Trash2 } from 'lucide-react'
+import {
+  Calendar as CalendarIcon,
+  Plus,
+  Clock,
+  MapPin,
+  Sparkles,
+  Users,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Trash2,
+} from 'lucide-react'
 import { Event } from '@/types/database'
+
+const COLOR_OPTIONS = [
+  { name: 'Indigo', value: '#6366f1' },
+  { name: 'Purple', value: '#a855f7' },
+  { name: 'Pink', value: '#ec4899' },
+  { name: 'Emerald', value: '#10b981' },
+  { name: 'Amber', value: '#f59e0b' },
+  { name: 'Cyan', value: '#06b6d4' },
+]
 
 export default function CalendarPage() {
   const supabase = createClient()
-  const { currentHousehold, userProfile } = useHouseholdStore()
+  const { currentHousehold, userProfile, members } = useHouseholdStore()
 
   const [events, setEvents] = useState<Event[]>([])
-  const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
-  // Event form
+  // Form State
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [startTime, setStartTime] = useState('')
   const [endTime, setEndTime] = useState('')
   const [location, setLocation] = useState('')
   const [color, setColor] = useState('#6366f1')
+  const [selectedParticipants, setSelectedParticipants] = useState<string[]>([])
 
   useEffect(() => {
-    if (!currentHousehold) return
-
-    async function loadEvents() {
-      try {
-        const { data } = await supabase
-          .from('events')
-          .select('*')
-          .eq('household_id', currentHousehold!.id)
-          .order('start_time', { ascending: true })
-
-        if (data) setEvents(data)
-      } catch (err) {
-        console.error(err)
-      } finally {
-        setLoading(false)
-      }
+    if (!currentHousehold) {
+      setLoading(false)
+      return
     }
 
-    loadEvents()
+    fetchEvents()
   }, [currentHousehold])
+
+  async function fetchEvents() {
+    try {
+      const { data, error } = await supabase
+        .from('events')
+        .select('*')
+        .eq('household_id', currentHousehold!.id)
+        .order('start_time', { ascending: true })
+
+      if (data) setEvents(data)
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const toggleParticipant = (userId: string) => {
+    setSelectedParticipants((prev) =>
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
+    )
+  }
 
   const handleCreateEvent = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !startTime || !endTime || !currentHousehold || !userProfile) return
+    setSubmitting(true)
 
     try {
-      const { data, error } = await supabase
+      const { data: evt, error } = await supabase
         .from('events')
         .insert({
           household_id: currentHousehold.id,
@@ -74,173 +107,249 @@ export default function CalendarPage() {
 
       if (error) throw error
 
-      toast.success('Event added to calendar!')
-      setIsCreateOpen(false)
+      if (selectedParticipants.length > 0 && evt) {
+        const rows = selectedParticipants.map((uId) => ({
+          event_id: evt.id,
+          user_id: uId,
+        }))
+        await supabase.from('event_participants').insert(rows)
+      }
+
+      toast.success('Calendar event added!')
       setTitle('')
       setDescription('')
+      setStartTime('')
+      setEndTime('')
       setLocation('')
-
-      setEvents((prev) => [...prev, data].sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime()))
+      setColor('#6366f1')
+      setSelectedParticipants([])
+      setIsCreateOpen(false)
+      fetchEvents()
     } catch (err: any) {
       toast.error(err.message || 'Failed to create event')
+    } finally {
+      setSubmitting(false)
     }
   }
 
-  const handleDeleteEvent = async (id: string) => {
+  const handleDeleteEvent = async (eventId: string) => {
     try {
-      await supabase.from('events').delete().eq('id', id)
+      setEvents((prev) => prev.filter((e) => e.id !== eventId))
+      await supabase.from('events').delete().eq('id', eventId)
       toast.success('Event deleted')
-      setEvents((prev) => prev.filter((e) => e.id !== id))
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to delete event')
+    } catch (err) {
+      toast.error('Failed to delete event')
     }
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-white flex items-center gap-2">
-            <CalendarIcon className="h-6 w-6 text-purple-400" /> Family Calendar
-          </h1>
-          <p className="text-xs text-slate-400">Coordinate events, appointments, and family gatherings</p>
+    <div className="space-y-8">
+      {/* Header Clay Banner */}
+      <div className="clay-card-purple p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-purple-300 animate-pulse" />
+            <span className="text-xs font-extrabold uppercase tracking-wider text-purple-300">Family Schedule</span>
+          </div>
+          <h1 className="text-3xl font-extrabold text-white">Shared Calendar</h1>
+          <p className="text-slate-300 text-sm font-medium">Keep everyone aligned on appointments, trips, and events</p>
         </div>
 
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger>
-            <div className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-semibold rounded-xl gap-2 shadow-lg shadow-purple-600/30 px-4 py-2 flex items-center cursor-pointer text-sm">
-              <Plus className="h-4 w-4" /> Add Event
+            <div className="clay-btn-primary bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-3 text-white font-extrabold rounded-2xl flex items-center gap-2 shadow-xl shadow-purple-600/30 text-sm cursor-pointer">
+              <Plus className="h-5 w-5" /> Schedule Event
             </div>
           </DialogTrigger>
-          <DialogContent className="bg-slate-900 border-slate-800 text-white max-w-lg rounded-2xl">
+          <DialogContent className="clay-card bg-slate-900/95 border-slate-800 text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl backdrop-blur-2xl">
             <DialogHeader>
-              <DialogTitle>Add Family Event</DialogTitle>
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-2xl bg-purple-500/20 text-purple-300 flex items-center justify-center clay-badge">
+                  <CalendarIcon className="h-5 w-5" />
+                </div>
+                <div>
+                  <DialogTitle className="text-xl font-extrabold text-white">Add Calendar Event</DialogTitle>
+                  <p className="text-xs text-slate-400 font-medium">Create an event for your household schedule</p>
+                </div>
+              </div>
             </DialogHeader>
-            <form onSubmit={handleCreateEvent} className="space-y-4 py-2">
-              <div className="space-y-1">
-                <Label className="text-xs text-slate-300">Event Title</Label>
+
+            <form onSubmit={handleCreateEvent} className="space-y-4 pt-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs text-slate-300 font-bold">Event Title</Label>
                 <Input
                   required
-                  placeholder="Dentist Appointment / Sunday Lunch"
+                  placeholder="e.g. Family Dinner & Game Night"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="bg-slate-950 border-slate-800 text-white rounded-xl"
+                  className="bg-slate-950/80 border-slate-800 text-white rounded-xl h-11 focus:border-purple-500 font-medium text-xs sm:text-sm"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs text-slate-300">Start Time</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs text-slate-300 font-bold">Description (Optional)</Label>
+                <Textarea
+                  placeholder="e.g. Bring your favorite board games!"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="bg-slate-950/80 border-slate-800 text-white rounded-xl focus:border-purple-500 font-medium text-xs sm:text-sm min-h-16"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-slate-300 font-bold">Start Time</Label>
                   <Input
                     type="datetime-local"
                     required
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
-                    className="bg-slate-950 border-slate-800 text-white rounded-xl"
+                    className="bg-slate-950/80 border-slate-800 text-white rounded-xl h-11 focus:border-purple-500 font-medium text-xs"
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-xs text-slate-300">End Time</Label>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-slate-300 font-bold">End Time</Label>
                   <Input
                     type="datetime-local"
                     required
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
-                    className="bg-slate-950 border-slate-800 text-white rounded-xl"
+                    className="bg-slate-950/80 border-slate-800 text-white rounded-xl h-11 focus:border-purple-500 font-medium text-xs"
                   />
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs text-slate-300">Location (Optional)</Label>
-                <Input
-                  placeholder="Central Park / Home"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className="bg-slate-950 border-slate-800 text-white rounded-xl"
-                />
+              <div className="space-y-1.5">
+                <Label className="text-xs text-slate-300 font-bold">Location (Optional)</Label>
+                <div className="relative">
+                  <MapPin className="absolute left-3.5 top-3.5 h-4 w-4 text-purple-400" />
+                  <Input
+                    placeholder="e.g. Living Room / Local Restaurant"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    className="pl-10 bg-slate-950/80 border-slate-800 text-white rounded-xl h-11 focus:border-purple-500 font-medium text-xs sm:text-sm"
+                  />
+                </div>
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs text-slate-300">Color Badge</Label>
-                <div className="flex items-center gap-3">
-                  {['#6366f1', '#a855f7', '#ec4899', '#10b981', '#f59e0b'].map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setColor(c)}
-                      className={`h-8 w-8 rounded-full border-2 transition-all ${
-                        color === c ? 'border-white scale-110 shadow-lg' : 'border-transparent opacity-70'
+              <div className="space-y-1.5">
+                <Label className="text-xs text-slate-300 font-bold">Event Color Theme</Label>
+                <div className="flex items-center gap-2 pt-1">
+                  {COLOR_OPTIONS.map((c) => (
+                    <div
+                      key={c.value}
+                      onClick={() => setColor(c.value)}
+                      className={`h-8 w-8 rounded-xl cursor-pointer transition-all flex items-center justify-center ${
+                        color === c.value ? 'ring-2 ring-white scale-110 clay-badge' : 'opacity-70 hover:opacity-100'
                       }`}
-                      style={{ backgroundColor: c }}
-                    />
+                      style={{ backgroundColor: c.value }}
+                      title={c.name}
+                    >
+                      {color === c.value && <Check className="h-4 w-4 text-white" />}
+                    </div>
                   ))}
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs text-slate-300">Description</Label>
-                <Textarea
-                  placeholder="Details about the event..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="bg-slate-950 border-slate-800 text-white rounded-xl"
-                />
+              <div className="space-y-2">
+                <Label className="text-xs text-slate-300 font-bold">Participants</Label>
+                <div className="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto p-1.5 bg-slate-950/60 border border-slate-800 rounded-2xl">
+                  {members.map((m) => {
+                    const selected = selectedParticipants.includes(m.user_id)
+                    return (
+                      <div
+                        key={m.id}
+                        onClick={() => toggleParticipant(m.user_id)}
+                        className={`flex items-center gap-2.5 p-2 rounded-xl cursor-pointer transition-all border ${
+                          selected
+                            ? 'bg-purple-600/30 border-purple-500 text-white font-bold'
+                            : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700'
+                        }`}
+                      >
+                        <Avatar className="h-7 w-7 clay-pill shrink-0">
+                          <AvatarImage src={m.avatar_url || ''} />
+                          <AvatarFallback className="bg-purple-600 text-white text-[10px] font-bold">
+                            {m.full_name?.slice(0, 2).toUpperCase() || 'FM'}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="text-xs truncate">{m.full_name}</span>
+                        {selected && <Check className="h-3.5 w-3.5 text-purple-400 ml-auto shrink-0" />}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
 
-              <Button type="submit" className="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl">
-                Save Event
+              <Button
+                type="submit"
+                disabled={submitting}
+                className="w-full h-12 clay-btn-primary bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold rounded-2xl shadow-xl shadow-purple-600/30 mt-2"
+              >
+                {submitting ? 'Scheduling...' : 'Add Event to Calendar'}
               </Button>
             </form>
           </DialogContent>
         </Dialog>
       </div>
 
-      {/* Events List */}
-      <div className="space-y-4">
-        {events.length === 0 ? (
-          <Card className="p-12 text-center bg-slate-900/60 border-slate-800 text-slate-400 rounded-2xl">
-            <CalendarIcon className="h-10 w-10 mx-auto mb-2 text-slate-600" />
-            <p className="text-sm font-medium">No upcoming events scheduled.</p>
-          </Card>
-        ) : (
-          events.map((evt) => (
-            <Card
-              key={evt.id}
-              className="p-5 bg-slate-900/90 border-slate-800 hover:border-slate-700 transition-all rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4"
-            >
-              <div className="flex items-start gap-4">
-                <div className="h-12 w-2 rounded-full" style={{ backgroundColor: evt.color || '#6366f1' }} />
+      {/* Events Agenda Cards */}
+      {loading ? (
+        <div className="text-center py-12 text-slate-400 font-medium">Loading events...</div>
+      ) : events.length === 0 ? (
+        <div className="clay-card p-12 text-center text-slate-400 space-y-3">
+          <CalendarIcon className="h-12 w-12 mx-auto text-slate-600" />
+          <h3 className="font-extrabold text-lg text-white">No scheduled events</h3>
+          <p className="text-xs text-slate-400 max-w-sm mx-auto font-medium">
+            Your family calendar is currently clear. Click &quot;Schedule Event&quot; above to add your first event.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {events.map((evt) => (
+            <Card key={evt.id} className="clay-card p-5 border-slate-800 hover:border-purple-500/40 transition-all space-y-4">
+              <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <h3 className="font-bold text-lg text-white">{evt.title}</h3>
-                  {evt.description && <p className="text-xs text-slate-400">{evt.description}</p>}
-                  <div className="flex items-center gap-4 text-xs text-slate-400 pt-1">
-                    <span className="flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-purple-400" />
-                      {new Date(evt.start_time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                  <div className="flex items-center gap-2">
+                    <div className="h-3.5 w-3.5 rounded-full clay-badge shrink-0" style={{ backgroundColor: evt.color || '#a855f7' }} />
+                    <span className="text-xs font-bold text-slate-300">
+                      {new Date(evt.start_time).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
                     </span>
-                    {evt.location && (
-                      <span className="flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 text-pink-400" /> {evt.location}
-                      </span>
-                    )}
                   </div>
+                  <h3 className="font-extrabold text-lg text-white">{evt.title}</h3>
+                  {evt.description && <p className="text-xs text-slate-300 leading-relaxed">{evt.description}</p>}
                 </div>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => handleDeleteEvent(evt.id)}
+                  className="h-8 w-8 text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 rounded-xl shrink-0"
+                  title="Delete event"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </div>
 
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => handleDeleteEvent(evt.id)}
-                className="text-slate-500 hover:text-rose-400 hover:bg-slate-800 self-end md:self-center"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-400">
+                <div className="flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-purple-400" />
+                  <span>
+                    {new Date(evt.start_time).toLocaleTimeString([], { timeStyle: 'short' })} - {new Date(evt.end_time).toLocaleTimeString([], { timeStyle: 'short' })}
+                  </span>
+                </div>
+
+                {evt.location && (
+                  <div className="flex items-center gap-1.5 text-indigo-300 font-semibold">
+                    <MapPin className="h-3.5 w-3.5 text-indigo-400" />
+                    <span>{evt.location}</span>
+                  </div>
+                )}
+              </div>
             </Card>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
