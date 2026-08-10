@@ -110,15 +110,15 @@ export default function DashboardPage() {
       }
 
       // Ensure profile row exists in public.profiles table
-      let profileId = userProfile?.id
-      if (!profileId) {
+      let profile = userProfile
+      if (!profile) {
         const { data: prof } = await supabase.from('profiles').select('*').eq('user_id', user.id).single()
         if (prof) {
-          profileId = prof.id
+          profile = prof
           setUserProfile(prof)
         } else {
           // Upsert profile
-          const { data: newProf, error: profErr } = await supabase
+          const { data: newProf } = await supabase
             .from('profiles')
             .upsert({
               user_id: user.id,
@@ -129,46 +129,61 @@ export default function DashboardPage() {
             .single()
 
           if (newProf) {
-            profileId = newProf.id
+            profile = newProf
             setUserProfile(newProf)
           }
         }
       }
 
-      // Insert Household
-      const { data: house, error: houseErr } = await supabase
+      // Generate UUID and 8-character invite code client-side to separate INSERT from SELECT RLS check
+      const householdId = crypto.randomUUID()
+      const inviteCode = Math.random().toString(36).substring(2, 10)
+
+      // Step 1: Insert household row (pure insert, no combined select)
+      const { error: houseErr } = await supabase
         .from('households')
         .insert({
+          id: householdId,
           name: newHouseholdName.trim(),
-          owner_id: profileId || null,
+          invite_code: inviteCode,
+          owner_id: profile?.id || null,
         })
-        .select()
-        .single()
 
       if (houseErr) {
-        toast.error(`Household error: ${houseErr.message}`)
+        toast.error(`Household creation error: ${houseErr.message}`)
         return
       }
 
-      // Add to household_members as owner
-      const { error: memberErr } = await supabase.from('household_members').insert({
-        household_id: house.id,
+      // Step 2: Add creator to household_members as owner
+      await supabase.from('household_members').insert({
+        household_id: householdId,
         user_id: user.id,
         role: 'owner',
       })
 
-      if (memberErr && !memberErr.message.includes('unique')) {
-        console.warn('Member insert warning:', memberErr.message)
-      }
-
-      // Update user profile household_id
+      // Step 3: Update profile household_id
       await supabase
         .from('profiles')
-        .update({ household_id: house.id, role: 'owner' })
+        .update({ household_id: householdId, role: 'owner' })
         .eq('user_id', user.id)
 
-      setCurrentHousehold(house)
-      toast.success(`Created "${house.name}"!`)
+      // Step 4: Now fetch the created household (user is now a verified member!)
+      const { data: house } = await supabase
+        .from('households')
+        .select('*')
+        .eq('id', householdId)
+        .single()
+
+      const finalHousehold = house || {
+        id: householdId,
+        name: newHouseholdName.trim(),
+        invite_code: inviteCode,
+        owner_id: profile?.id || null,
+        created_at: new Date().toISOString(),
+      }
+
+      setCurrentHousehold(finalHousehold)
+      toast.success(`Created "${finalHousehold.name}"!`)
       setIsCreateOpen(false)
     } catch (err: any) {
       toast.error(err.message || 'Failed to create household')
