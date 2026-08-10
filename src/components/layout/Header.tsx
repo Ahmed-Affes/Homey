@@ -14,8 +14,7 @@ import {
   Moon,
   Sun,
   Settings,
-  Users,
-  CheckCircle2,
+  Circle,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -115,10 +114,10 @@ export function Header() {
           )}
         </Button>
 
-        {/* User Profile Pill Dropdown (Screenshot-inspired Studio Design) */}
+        {/* Unique Homey Studio Quick Profile Dropdown Menu (Original Layout) */}
         <DropdownMenu>
           <DropdownMenuTrigger>
-            <div className="flex items-center gap-2.5 p-1.5 pr-3 rounded-2xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 hover:border-teal-500/50 transition-all cursor-pointer group shadow-sm">
+            <div className="flex items-center gap-2.5 p-1.5 pr-3.5 rounded-2xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 hover:border-teal-500/50 transition-all cursor-pointer group shadow-sm">
               <div className="relative">
                 <Avatar className="h-8 w-8 ring-2 ring-teal-500/40">
                   <AvatarImage src={userProfile?.avatar_url || ''} />
@@ -130,7 +129,7 @@ export function Header() {
               </div>
 
               <div className="hidden sm:flex flex-col text-left leading-none">
-                <span className="text-xs font-black text-slate-900 dark:text-white truncate max-w-[100px]">
+                <span className="text-xs font-black text-slate-900 dark:text-white truncate max-w-[110px]">
                   {userProfile?.full_name?.split(' ')[0] || 'User'}
                 </span>
                 <span className="text-[9px] font-black uppercase text-teal-600 dark:text-teal-400 mt-0.5 tracking-wider">
@@ -142,91 +141,76 @@ export function Header() {
             </div>
           </DropdownMenuTrigger>
 
-          <DropdownMenuContent align="end" className="w-72 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 p-3 z-50 rounded-3xl shadow-2xl space-y-2">
-            {/* Header User Card */}
-            <div className="flex items-center gap-3 p-2 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800">
-              <Avatar className="h-12 w-12 ring-2 ring-teal-500/30">
+          <DropdownMenuContent align="end" className="w-80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 p-4 z-50 rounded-3xl shadow-2xl space-y-3">
+            {/* Header Identity Row */}
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <Avatar className="h-12 w-12 ring-2 ring-teal-500/30 shrink-0">
                 <AvatarImage src={userProfile?.avatar_url || ''} />
                 <AvatarFallback className="bg-teal-600 text-white font-extrabold text-sm">
                   {userProfile?.full_name?.slice(0, 2).toUpperCase() || 'ME'}
                 </AvatarFallback>
               </Avatar>
+
               <div className="flex flex-col overflow-hidden">
-                <span className="text-sm font-black text-slate-900 dark:text-white truncate">
-                  {userProfile?.full_name || 'User'}
-                </span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                  {userProfile?.user_id?.slice(0, 16)}...
-                </span>
-                <Badge className="teal-badge text-[9px] uppercase font-black px-2 py-0.2 mt-1 w-fit">
-                  {userProfile?.role || 'Member'}
-                </Badge>
-              </div>
-            </div>
-
-            {/* Active Household Info */}
-            {currentHousehold && (
-              <div className="p-2.5 bg-teal-500/10 dark:bg-teal-950/40 border border-teal-500/30 rounded-2xl flex items-center justify-between text-xs">
-                <div className="flex flex-col">
-                  <span className="text-[10px] uppercase font-black text-teal-600 dark:text-teal-400">ACTIVE HOUSEHOLD</span>
-                  <span className="font-extrabold text-slate-900 dark:text-white">{currentHousehold.name}</span>
+                <div className="flex items-center gap-2">
+                  <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">{userProfile?.full_name || 'User'}</h4>
+                  <Badge className="teal-badge text-[9px] uppercase font-black px-2 py-0.2">
+                    {userProfile?.role || 'Member'}
+                  </Badge>
                 </div>
-                <span className="font-mono text-[10px] font-extrabold text-teal-600 dark:text-teal-300 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-teal-500/20">
-                  {currentHousehold.invite_code}
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
+                  {currentHousehold ? currentHousehold.name : 'No active household'}
                 </span>
               </div>
-            )}
+            </div>
 
-            <DropdownMenuSeparator className="bg-slate-200 dark:bg-slate-800" />
-
-            {/* Online Status Toggle */}
-            <div className="flex items-center justify-between p-2 text-xs font-bold text-slate-700 dark:text-slate-300">
-              <span className="flex items-center gap-2">
-                <div className={`h-2.5 w-2.5 rounded-full ${onlineStatus ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                Status: {onlineStatus ? 'Online' : 'Away'}
-              </span>
-              <button
-                type="button"
+            {/* Side-by-Side Quick Action Cards (Original Studio Layout) */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div
                 onClick={() => setOnlineStatus((prev) => !prev)}
-                className={`w-9 h-5 flex items-center rounded-full p-1 cursor-pointer transition-colors ${onlineStatus ? 'bg-emerald-500' : 'bg-slate-400'}`}
+                className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between cursor-pointer hover:border-teal-500/40 transition-all"
               >
-                <div className={`bg-white w-3.5 h-3.5 rounded-full shadow-md transform transition-transform ${onlineStatus ? 'translate-x-4' : 'translate-x-0'}`} />
-              </button>
-            </div>
+                <span className="text-[10px] uppercase font-black text-slate-400">Status</span>
+                <div className="flex items-center gap-1.5 mt-1 text-xs font-bold">
+                  <div className={`h-2.5 w-2.5 rounded-full ${onlineStatus ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                  <span className={onlineStatus ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-slate-500'}>
+                    {onlineStatus ? 'Online' : 'Away'}
+                  </span>
+                </div>
+              </div>
 
-            {/* Dark Mode Toggle */}
-            <div className="flex items-center justify-between p-2 text-xs font-bold text-slate-700 dark:text-slate-300">
-              <span className="flex items-center gap-2">
-                {theme === 'dark' ? <Moon className="h-4 w-4 text-teal-400" /> : <Sun className="h-4 w-4 text-amber-500" />}
-                Theme: {theme === 'dark' ? 'Dark' : 'Light'}
-              </span>
-              <button
-                type="button"
+              <div
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className={`w-9 h-5 flex items-center rounded-full p-1 cursor-pointer transition-colors ${theme === 'dark' ? 'bg-teal-600' : 'bg-slate-300'}`}
+                className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between cursor-pointer hover:border-teal-500/40 transition-all"
               >
-                <div className={`bg-white w-3.5 h-3.5 rounded-full shadow-md transform transition-transform ${theme === 'dark' ? 'translate-x-4' : 'translate-x-0'}`} />
-              </button>
+                <span className="text-[10px] uppercase font-black text-slate-400">Theme</span>
+                <div className="flex items-center gap-1.5 mt-1 text-xs font-bold text-slate-800 dark:text-slate-200">
+                  {theme === 'dark' ? <Moon className="h-3.5 w-3.5 text-teal-400" /> : <Sun className="h-3.5 w-3.5 text-amber-500" />}
+                  <span className="font-extrabold capitalize">{theme || 'Dark'}</span>
+                </div>
+              </div>
             </div>
 
             <DropdownMenuSeparator className="bg-slate-200 dark:bg-slate-800" />
 
-            {/* Links */}
-            <DropdownMenuItem onClick={navigateToProfile} className="cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold rounded-2xl p-2">
-              <User className="mr-2.5 h-4 w-4 text-teal-600 dark:text-teal-400" /> View Profile
-            </DropdownMenuItem>
+            {/* Navigation Options (Removed Household Roster as requested) */}
+            <div className="space-y-1">
+              <DropdownMenuItem onClick={navigateToProfile} className="cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold rounded-2xl p-2.5 flex items-center justify-between">
+                <span className="flex items-center gap-2.5">
+                  <User className="h-4 w-4 text-teal-600 dark:text-teal-400" /> My Profile
+                </span>
+              </DropdownMenuItem>
 
-            <DropdownMenuItem onClick={() => router.push('/settings/household')} className="cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold rounded-2xl p-2">
-              <Users className="mr-2.5 h-4 w-4 text-teal-600 dark:text-teal-400" /> Household Roster
-            </DropdownMenuItem>
-
-            <DropdownMenuItem onClick={() => router.push('/settings')} className="cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold rounded-2xl p-2">
-              <Settings className="mr-2.5 h-4 w-4 text-teal-600 dark:text-teal-400" /> Settings
-            </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push('/settings')} className="cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold rounded-2xl p-2.5 flex items-center justify-between">
+                <span className="flex items-center gap-2.5">
+                  <Settings className="h-4 w-4 text-teal-600 dark:text-teal-400" /> Account Settings
+                </span>
+              </DropdownMenuItem>
+            </div>
 
             <DropdownMenuSeparator className="bg-slate-200 dark:bg-slate-800" />
 
-            <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-bold rounded-2xl p-2">
+            <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-bold rounded-2xl p-2.5">
               <LogOut className="mr-2.5 h-4 w-4" /> Sign Out
             </DropdownMenuItem>
           </DropdownMenuContent>

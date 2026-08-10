@@ -128,18 +128,18 @@ export default function UserProfilePage({ params }: { params: Promise<{ userId: 
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      {/* Profile Header Studio Panel */}
-      <div className="studio-panel ambient-glow-bg p-6 sm:p-8 text-center space-y-5 relative overflow-hidden bg-slate-900 text-white border-slate-800 rounded-3xl shadow-2xl">
+    <div className="max-w-4xl mx-auto space-y-8 animate-fade-in-up">
+      {/* Profile Header Studio Panel (100% Crisp Visibility in Light Mode & Dark Mode) */}
+      <div className="studio-panel ambient-glow-bg p-6 sm:p-8 text-center space-y-5 relative overflow-hidden bg-white/80 dark:bg-slate-900/80 text-slate-900 dark:text-white border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-xl">
         <div className="relative inline-block">
           <Avatar className="h-28 w-28 mx-auto ring-4 ring-teal-500/40 shadow-2xl">
             <AvatarImage src={profile?.avatar_url || ''} />
-            <AvatarFallback className="bg-teal-600 text-white font-extrabold text-3xl">
+            <AvatarFallback className="bg-gradient-to-br from-teal-600 to-emerald-600 text-white font-extrabold text-3xl">
               {profile?.full_name?.slice(0, 2).toUpperCase() || 'FM'}
             </AvatarFallback>
           </Avatar>
           {userRank === 1 && (
-            <div className="absolute -top-2 -right-2 h-9 w-9 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-lg border-2 border-slate-900">
+            <div className="absolute -top-2 -right-2 h-9 w-9 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-lg border-2 border-white dark:border-slate-900">
               <Crown className="h-5 w-5 text-amber-100" />
             </div>
           )}
@@ -147,47 +147,47 @@ export default function UserProfilePage({ params }: { params: Promise<{ userId: 
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-center gap-2">
-            <h1 className="text-3xl font-black text-white">{profile?.full_name || 'Family Member'}</h1>
+            <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">{profile?.full_name || 'Family Member'}</h1>
             {userRank && (
-              <Badge className="bg-amber-950 text-amber-300 border-amber-500/40 text-xs font-extrabold px-2.5 py-0.5 flex items-center gap-1 rounded-full">
-                <Trophy className="h-3.5 w-3.5 text-amber-400" /> Rank #{userRank}
+              <Badge className="bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800 text-xs font-extrabold px-2.5 py-0.5 flex items-center gap-1 rounded-full">
+                <Trophy className="h-3.5 w-3.5 text-amber-500" /> Rank #{userRank}
               </Badge>
             )}
           </div>
 
           <div className="flex items-center justify-center gap-2">
-            <Badge className="bg-teal-950 text-teal-300 border-teal-500/40 text-xs uppercase px-3 py-1 font-extrabold rounded-full">
+            <Badge className="teal-badge text-xs uppercase px-3 py-1 font-extrabold rounded-full">
               Role: {profile?.role || 'Member'}
             </Badge>
           </div>
         </div>
 
-        {/* Quick Stats Banner */}
-        <div className="pt-6 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl mx-auto">
-          <div className="flex flex-col items-center p-3 rounded-2xl bg-slate-950/60 border border-slate-800">
-            <span className="text-[9px] text-slate-400 font-black uppercase tracking-wider">Total Points</span>
-            <span className="text-xl font-black text-amber-400 flex items-center gap-1 mt-1 font-mono">
+        {/* Quick Stats Banner (Clean Studio Cards in Light & Dark Mode) */}
+        <div className="pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl mx-auto">
+          <div className="flex flex-col items-center p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <span className="text-[9px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-wider">Total Points</span>
+            <span className="text-xl font-black text-amber-600 dark:text-amber-400 flex items-center gap-1 mt-1 font-mono">
               <Award className="h-5 w-5" /> {totalPoints} pts
             </span>
           </div>
 
-          <div className="flex flex-col items-center p-3 rounded-2xl bg-slate-950/60 border border-slate-800">
-            <span className="text-[9px] text-slate-400 font-black uppercase tracking-wider">Done Chores</span>
-            <span className="text-xl font-black text-emerald-400 flex items-center gap-1 mt-1 font-mono">
+          <div className="flex flex-col items-center p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <span className="text-[9px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-wider">Done Chores</span>
+            <span className="text-xl font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mt-1 font-mono">
               <CheckSquare className="h-5 w-5" /> {completedTasksCount}
             </span>
           </div>
 
-          <div className="flex flex-col items-center p-3 rounded-2xl bg-slate-950/60 border border-slate-800">
-            <span className="text-[9px] text-slate-400 font-black uppercase tracking-wider">Pending</span>
-            <span className="text-xl font-black text-teal-300 flex items-center gap-1 mt-1 font-mono">
+          <div className="flex flex-col items-center p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <span className="text-[9px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-wider">Pending</span>
+            <span className="text-xl font-black text-teal-600 dark:text-teal-400 flex items-center gap-1 mt-1 font-mono">
               <Clock className="h-5 w-5" /> {pendingTasksCount}
             </span>
           </div>
 
-          <div className="flex flex-col items-center p-3 rounded-2xl bg-slate-950/60 border border-slate-800">
-            <span className="text-[9px] text-slate-400 font-black uppercase tracking-wider">Completion</span>
-            <span className="text-xl font-black text-teal-300 flex items-center gap-1 mt-1 font-mono">
+          <div className="flex flex-col items-center p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <span className="text-[9px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-wider">Completion</span>
+            <span className="text-xl font-black text-teal-600 dark:text-teal-400 flex items-center gap-1 mt-1 font-mono">
               <TrendingUp className="h-5 w-5" /> {completionRate}%
             </span>
           </div>
