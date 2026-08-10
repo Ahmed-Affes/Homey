@@ -66,14 +66,14 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="w-full clay-card text-slate-100 shadow-2xl rounded-3xl p-2 border-slate-800/80">
-      <CardContent className="space-y-5 pt-6">
+    <Card className="w-full clay-card text-slate-100 shadow-2xl rounded-3xl p-1 border-slate-800/80">
+      <CardContent className="space-y-4 pt-5 pb-4 px-5">
         <Button
           variant="outline"
           onClick={handleGoogleLogin}
-          className="w-full border-slate-800 bg-slate-950/80 hover:bg-slate-900 text-white h-12 rounded-2xl font-bold flex items-center justify-center gap-3 clay-pill transition-all"
+          className="w-full border-slate-800 bg-slate-950/80 hover:bg-slate-900 text-white h-11 rounded-2xl font-bold flex items-center justify-center gap-3 clay-pill transition-all text-xs sm:text-sm"
         >
-          <svg className="h-5 w-5" viewBox="0 0 24 24">
+          <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
             <path
               fill="#EA4335"
               d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
@@ -94,41 +94,43 @@ export function LoginForm() {
           Continue with Google
         </Button>
 
-        <div className="relative flex items-center justify-center my-4">
+        <div className="relative flex items-center justify-center my-3">
           <div className="border-t border-slate-800 w-full" />
-          <span className="bg-slate-900 px-3 text-[11px] uppercase font-extrabold tracking-wider text-slate-500 rounded-full">Or email</span>
+          <span className="bg-slate-900 px-3 text-[10px] uppercase font-extrabold tracking-widest text-slate-500 rounded-full whitespace-nowrap shrink-0">
+            OR EMAIL
+          </span>
           <div className="border-t border-slate-800 w-full" />
         </div>
 
-        <form onSubmit={handleEmailLogin} className="space-y-4">
-          <div className="space-y-1.5">
+        <form onSubmit={handleEmailLogin} className="space-y-3">
+          <div className="space-y-1">
             <Label className="text-xs text-slate-300 font-bold">Email Address</Label>
             <div className="relative">
-              <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-indigo-400" />
+              <Mail className="absolute left-3.5 top-3 h-4 w-4 text-indigo-400" />
               <Input
                 type="email"
                 required
                 placeholder="alex@family.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-10 h-11 bg-slate-950/80 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 rounded-xl font-medium"
+                className="pl-10 h-10 bg-slate-950/80 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 rounded-xl font-medium text-xs sm:text-sm"
               />
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <div className="flex items-center justify-between">
               <Label className="text-xs text-slate-300 font-bold">Password</Label>
             </div>
             <div className="relative">
-              <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-purple-400" />
+              <Lock className="absolute left-3.5 top-3 h-4 w-4 text-purple-400" />
               <Input
                 type="password"
                 required
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-10 h-11 bg-slate-950/80 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 rounded-xl font-medium"
+                className="pl-10 h-10 bg-slate-950/80 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 rounded-xl font-medium text-xs sm:text-sm"
               />
             </div>
           </div>
@@ -136,14 +138,14 @@ export function LoginForm() {
           <Button
             type="submit"
             disabled={loading}
-            className="w-full h-12 clay-btn-primary text-white font-bold rounded-2xl shadow-xl shadow-indigo-600/30 gap-2 mt-2"
+            className="w-full h-11 clay-btn-primary text-white font-bold rounded-2xl shadow-xl shadow-indigo-600/30 gap-2 mt-2 text-xs sm:text-sm"
           >
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Sign In <ArrowRight className="h-4 w-4" /></>}
           </Button>
         </form>
       </CardContent>
 
-      <CardFooter className="justify-center border-t border-slate-800/80 py-4 text-xs text-slate-400 font-medium">
+      <CardFooter className="justify-center border-t border-slate-800/80 py-3 text-xs text-slate-400 font-medium">
         Don&apos;t have a family account?{' '}
         <Link href="/register" className="text-indigo-400 font-extrabold hover:underline ml-1">
           Create Account
