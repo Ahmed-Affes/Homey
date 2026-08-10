@@ -268,10 +268,10 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         </div>
 
         <Tabs value={filterStatus} onValueChange={setFilterStatus} className="w-full sm:w-auto">
-          <TabsList className="bg-slate-900/80 border border-slate-800 p-1 rounded-2xl grid grid-cols-3 w-full sm:w-auto text-xs font-bold">
-            <TabsTrigger value="all" className="rounded-xl data-[state=active]:bg-pink-600 data-[state=active]:text-white">All Items</TabsTrigger>
-            <TabsTrigger value="unchecked" className="rounded-xl data-[state=active]:bg-pink-600 data-[state=active]:text-white">To Buy</TabsTrigger>
-            <TabsTrigger value="done" className="rounded-xl data-[state=active]:bg-pink-600 data-[state=active]:text-white">Completed</TabsTrigger>
+          <TabsList className="bg-slate-900/80 border border-slate-800 p-1.5 rounded-2xl flex items-center gap-2 w-full sm:w-auto text-xs font-bold h-auto">
+            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-pink-600 data-[state=active]:text-white">All Items</TabsTrigger>
+            <TabsTrigger value="unchecked" className="rounded-xl px-4 py-2 data-[state=active]:bg-pink-600 data-[state=active]:text-white">To Buy</TabsTrigger>
+            <TabsTrigger value="done" className="rounded-xl px-4 py-2 data-[state=active]:bg-pink-600 data-[state=active]:text-white">Completed</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>

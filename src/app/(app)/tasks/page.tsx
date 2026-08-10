@@ -313,12 +313,12 @@ export default function TasksPage() {
         </div>
 
         <Tabs value={filterStatus} onValueChange={setFilterStatus} className="w-full sm:w-auto">
-          <TabsList className="bg-slate-900/80 border border-slate-800 p-1 rounded-2xl grid grid-cols-5 w-full sm:w-auto text-xs font-bold">
-            <TabsTrigger value="all" className="rounded-xl data-[state=active]:bg-indigo-600 data-[state=active]:text-white">All</TabsTrigger>
-            <TabsTrigger value="pending" className="rounded-xl data-[state=active]:bg-indigo-600 data-[state=active]:text-white">Pending</TabsTrigger>
-            <TabsTrigger value="in_progress" className="rounded-xl data-[state=active]:bg-indigo-600 data-[state=active]:text-white">In Progress</TabsTrigger>
-            <TabsTrigger value="completed" className="rounded-xl data-[state=active]:bg-indigo-600 data-[state=active]:text-white">Done</TabsTrigger>
-            <TabsTrigger value="approved" className="rounded-xl data-[state=active]:bg-indigo-600 data-[state=active]:text-white">Approved</TabsTrigger>
+          <TabsList className="bg-slate-900/80 border border-slate-800 p-1.5 rounded-2xl flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto text-xs font-bold h-auto">
+            <TabsTrigger value="all" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white">All</TabsTrigger>
+            <TabsTrigger value="pending" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white">Pending</TabsTrigger>
+            <TabsTrigger value="in_progress" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white">In Progress</TabsTrigger>
+            <TabsTrigger value="completed" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white">Done</TabsTrigger>
+            <TabsTrigger value="approved" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white">Approved</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>

@@ -328,10 +328,10 @@ export default function CalendarPage() {
         </div>
 
         <Tabs value={filterPeriod} onValueChange={setFilterPeriod} className="w-full sm:w-auto">
-          <TabsList className="bg-slate-900/80 border border-slate-800 p-1 rounded-2xl grid grid-cols-3 w-full sm:w-auto text-xs font-bold">
-            <TabsTrigger value="all" className="rounded-xl data-[state=active]:bg-purple-600 data-[state=active]:text-white">All Events</TabsTrigger>
-            <TabsTrigger value="upcoming" className="rounded-xl data-[state=active]:bg-purple-600 data-[state=active]:text-white">Upcoming</TabsTrigger>
-            <TabsTrigger value="today" className="rounded-xl data-[state=active]:bg-purple-600 data-[state=active]:text-white">Today</TabsTrigger>
+          <TabsList className="bg-slate-900/80 border border-slate-800 p-1.5 rounded-2xl flex items-center gap-2 w-full sm:w-auto text-xs font-bold h-auto">
+            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-purple-600 data-[state=active]:text-white">All Events</TabsTrigger>
+            <TabsTrigger value="upcoming" className="rounded-xl px-4 py-2 data-[state=active]:bg-purple-600 data-[state=active]:text-white">Upcoming</TabsTrigger>
+            <TabsTrigger value="today" className="rounded-xl px-4 py-2 data-[state=active]:bg-purple-600 data-[state=active]:text-white">Today</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>

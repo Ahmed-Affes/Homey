@@ -22,31 +22,48 @@ export default function UserProfilePage({ params }: { params: Promise<{ userId: 
   useEffect(() => {
     async function loadProfileData() {
       try {
-        const { data: prof } = await supabase.from('profiles').select('*').eq('user_id', userId).single()
+        // Load profile row
+        const { data: prof } = await supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle()
         if (prof) setProfile(prof)
 
-        // Fetch assigned tasks
-        const { data: taskData } = await supabase
-          .from('tasks')
-          .select('*, assignees:task_assignees!inner(*)')
-          .eq('assignees.user_id', userId)
+        // Load assigned tasks safely without crashing on inner join
+        try {
+          const { data: assigneeRows } = await supabase
+            .from('task_assignees')
+            .select('task_id')
+            .eq('user_id', userId)
 
-        if (taskData) setTasks(taskData)
+          if (assigneeRows && assigneeRows.length > 0) {
+            const taskIds = assigneeRows.map((a) => a.task_id)
+            const { data: taskData } = await supabase
+              .from('tasks')
+              .select('*')
+              .in('id', taskIds)
 
-        // Fetch points transactions
-        const { data: pts } = await supabase
-          .from('points_transactions')
-          .select('*')
-          .eq('user_id', userId)
-          .order('created_at', { ascending: false })
+            if (taskData) setTasks(taskData)
+          }
+        } catch (taskErr) {
+          console.warn('Error fetching assigned tasks:', taskErr)
+        }
 
-        if (pts) {
-          setTransactions(pts)
-          const sum = pts.reduce((acc, curr) => acc + curr.points, 0)
-          setTotalPoints(sum)
+        // Fetch points transactions safely
+        try {
+          const { data: pts } = await supabase
+            .from('points_transactions')
+            .select('*')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+
+          if (pts) {
+            setTransactions(pts)
+            const sum = pts.reduce((acc, curr) => acc + curr.points, 0)
+            setTotalPoints(sum)
+          }
+        } catch (ptsErr) {
+          console.warn('Error fetching points transactions:', ptsErr)
         }
       } catch (err) {
-        console.error(err)
+        console.error('Error loading user profile:', err)
       } finally {
         setLoading(false)
       }
@@ -71,7 +88,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ userId: 
         </Avatar>
 
         <div className="space-y-1">
-          <h1 className="text-3xl font-extrabold text-white">{profile?.full_name}</h1>
+          <h1 className="text-3xl font-extrabold text-white">{profile?.full_name || 'Family Member'}</h1>
           <Badge className="clay-badge bg-indigo-950 text-indigo-300 border-indigo-500/40 text-xs uppercase px-3 py-1 font-bold">
             Role: {profile?.role || 'Member'}
           </Badge>
@@ -103,21 +120,21 @@ export default function UserProfilePage({ params }: { params: Promise<{ userId: 
       </div>
 
       {/* Tabs View: Tasks & Points History */}
-      <Tabs defaultValue="tasks" className="w-full">
-        <TabsList className="grid grid-cols-2 bg-slate-900/80 border border-slate-800 p-1 rounded-2xl">
-          <TabsTrigger value="tasks" className="font-bold text-xs rounded-xl data-[state=active]:bg-indigo-600 data-[state=active]:text-white">
+      <Tabs defaultValue="tasks" className="w-full space-y-4">
+        <TabsList className="grid grid-cols-2 bg-slate-900/80 border border-slate-800 p-1.5 rounded-2xl h-auto">
+          <TabsTrigger value="tasks" className="font-bold text-xs rounded-xl py-2.5 data-[state=active]:bg-indigo-600 data-[state=active]:text-white">
             Assigned Chores ({tasks.length})
           </TabsTrigger>
-          <TabsTrigger value="points" className="font-bold text-xs rounded-xl data-[state=active]:bg-indigo-600 data-[state=active]:text-white">
+          <TabsTrigger value="points" className="font-bold text-xs rounded-xl py-2.5 data-[state=active]:bg-indigo-600 data-[state=active]:text-white">
             Points History ({transactions.length})
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="tasks" className="pt-4 space-y-3">
+        <TabsContent value="tasks" className="space-y-3">
           {tasks.length === 0 ? (
             <div className="clay-card p-12 text-center text-slate-400 space-y-2">
               <CheckSquare className="h-10 w-10 mx-auto text-slate-600" />
-              <p className="text-sm font-medium">No tasks assigned to {profile?.full_name} yet.</p>
+              <p className="text-sm font-medium">No tasks assigned to {profile?.full_name || 'user'} yet.</p>
             </div>
           ) : (
             tasks.map((task) => (
@@ -138,7 +155,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ userId: 
           )}
         </TabsContent>
 
-        <TabsContent value="points" className="pt-4 space-y-3">
+        <TabsContent value="points" className="space-y-3">
           {transactions.length === 0 ? (
             <div className="clay-card p-12 text-center text-slate-400 space-y-2">
               <History className="h-10 w-10 mx-auto text-slate-600" />

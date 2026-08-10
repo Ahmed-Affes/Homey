@@ -324,17 +324,17 @@ export default function SettingsPage() {
 
       {/* Tabs System */}
       <Tabs defaultValue="profile" className="space-y-6">
-        <TabsList className="bg-slate-900/80 border border-slate-800 p-1.5 rounded-2xl grid grid-cols-2 md:grid-cols-4 w-full text-xs font-bold">
-          <TabsTrigger value="profile" className="rounded-xl data-[state=active]:bg-indigo-600 data-[state=active]:text-white gap-1.5">
+        <TabsList className="bg-slate-900/80 border border-slate-800 p-2 rounded-2xl flex flex-wrap md:flex-nowrap items-center gap-2 w-full text-xs font-bold mb-8 h-auto">
+          <TabsTrigger value="profile" className="rounded-xl px-4 py-2.5 data-[state=active]:bg-indigo-600 data-[state=active]:text-white gap-1.5 flex-1 justify-center">
             <User className="h-4 w-4" /> Profile & Security
           </TabsTrigger>
-          <TabsTrigger value="household" className="rounded-xl data-[state=active]:bg-indigo-600 data-[state=active]:text-white gap-1.5">
+          <TabsTrigger value="household" className="rounded-xl px-4 py-2.5 data-[state=active]:bg-indigo-600 data-[state=active]:text-white gap-1.5 flex-1 justify-center">
             <Home className="h-4 w-4" /> Household Admin
           </TabsTrigger>
-          <TabsTrigger value="exports" className="rounded-xl data-[state=active]:bg-indigo-600 data-[state=active]:text-white gap-1.5">
+          <TabsTrigger value="exports" className="rounded-xl px-4 py-2.5 data-[state=active]:bg-indigo-600 data-[state=active]:text-white gap-1.5 flex-1 justify-center">
             <FileText className="h-4 w-4" /> Backups & Reports
           </TabsTrigger>
-          <TabsTrigger value="notifications" className="rounded-xl data-[state=active]:bg-indigo-600 data-[state=active]:text-white gap-1.5">
+          <TabsTrigger value="notifications" className="rounded-xl px-4 py-2.5 data-[state=active]:bg-indigo-600 data-[state=active]:text-white gap-1.5 flex-1 justify-center">
             <Bell className="h-4 w-4" /> Preferences
           </TabsTrigger>
         </TabsList>

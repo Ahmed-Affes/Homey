@@ -1,22 +1,34 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
+import { copyToClipboard } from '@/lib/utils/clipboard'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from 'sonner'
-import { Users, Key, Copy, Shield, UserCheck } from 'lucide-react'
+import {
+  Users,
+  Key,
+  Copy,
+  Shield,
+  UserCheck,
+  Sparkles,
+  MessageSquare,
+  User,
+  Award,
+  Crown,
+  Share2,
+} from 'lucide-react'
 import { Profile, UserRole } from '@/types/database'
 
 export default function FamilyPage() {
   const supabase = createClient()
   const { currentHousehold, userProfile, members, setMembers } = useHouseholdStore()
-
-  const [loading, setLoading] = useState(false)
 
   const handleRoleChange = async (targetUserId: string, newRole: UserRole) => {
     try {
@@ -35,89 +47,146 @@ export default function FamilyPage() {
     }
   }
 
-  const copyInviteLink = () => {
+  const handleCopyLink = async () => {
     if (currentHousehold?.invite_code) {
       const link = `${window.location.origin}/invite/${currentHousehold.invite_code}`
-      navigator.clipboard.writeText(link)
-      toast.success('Invite link copied to clipboard!')
+      const ok = await copyToClipboard(link)
+      if (ok) toast.success('Invite link copied to clipboard!')
+      else toast.info(`Invite link: ${link}`)
     }
   }
 
+  const handleCopyCode = async () => {
+    if (currentHousehold?.invite_code) {
+      const ok = await copyToClipboard(currentHousehold.invite_code)
+      if (ok) toast.success('Invite code copied!')
+      else toast.info(`Invite code: ${currentHousehold.invite_code}`)
+    }
+  }
+
+  const isOwnerOrAdmin = userProfile?.role === 'owner' || userProfile?.role === 'admin'
+
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-white flex items-center gap-2">
-            <Users className="h-6 w-6 text-indigo-400" /> Household Members
-          </h1>
-          <p className="text-xs text-slate-400">Manage member roles and invite family members</p>
+    <div className="space-y-8 max-w-5xl mx-auto">
+      {/* Header Banner - Parity with Tasks & Calendar */}
+      <div className="clay-card-indigo p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-indigo-300 animate-pulse" />
+            <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-300">Family Roster</span>
+          </div>
+          <h1 className="text-3xl font-extrabold text-white">Household Members</h1>
+          <p className="text-slate-300 text-sm font-medium">Manage family roles, view member stats, and share invite codes</p>
         </div>
 
-        <Button
-          onClick={copyInviteLink}
-          className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold rounded-xl gap-2 shadow-lg shadow-indigo-600/30"
-        >
-          <Copy className="h-4 w-4" /> Copy Invite Link
-        </Button>
+        <div className="flex items-center gap-3">
+          <Button
+            onClick={handleCopyLink}
+            className="clay-btn-primary text-white font-bold rounded-2xl px-5 h-11 gap-2 shadow-xl shadow-indigo-600/30 text-sm"
+          >
+            <Share2 className="h-4 w-4" /> Share Invite Link
+          </Button>
+        </div>
       </div>
 
-      {/* Invite Info Card */}
-      <Card className="p-6 bg-slate-900/90 border-slate-800 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
-            <Key className="h-5 w-5" />
+      {/* Invite Code Widget Card */}
+      <Card className="clay-card p-6 border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="flex items-center gap-4">
+          <div className="h-12 w-12 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center clay-pill shrink-0">
+            <Key className="h-6 w-6" />
           </div>
-          <div>
-            <h3 className="font-bold text-sm text-white">Household Invite Code</h3>
-            <span className="text-xs font-mono font-semibold text-indigo-300">{currentHousehold?.invite_code}</span>
+          <div className="space-y-1 text-center sm:text-left">
+            <span className="text-xs font-bold uppercase text-slate-400">Invite Code</span>
+            <div className="text-xl font-mono font-extrabold text-indigo-300 tracking-wider">
+              {currentHousehold?.invite_code || 'N/A'}
+            </div>
           </div>
         </div>
-        <p className="text-xs text-slate-400 max-w-xs text-center sm:text-right">
-          Share this code or link with family members to join &quot;{currentHousehold?.name}&quot;.
-        </p>
+
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <Button
+            onClick={handleCopyCode}
+            variant="outline"
+            className="border-slate-800 bg-slate-900/80 text-slate-200 hover:bg-slate-800 font-bold rounded-xl h-11 text-xs gap-1.5 flex-1 sm:flex-none"
+          >
+            <Copy className="h-4 w-4 text-indigo-400" /> Copy Code
+          </Button>
+          <Button
+            onClick={handleCopyLink}
+            variant="outline"
+            className="border-slate-800 bg-slate-900/80 text-slate-200 hover:bg-slate-800 font-bold rounded-xl h-11 text-xs gap-1.5 flex-1 sm:flex-none"
+          >
+            <Share2 className="h-4 w-4 text-purple-400" /> Copy Link
+          </Button>
+        </div>
       </Card>
 
-      {/* Members List */}
-      <div className="space-y-3">
-        {members.map((m) => {
-          const isOwnerOrAdmin = userProfile?.role === 'owner' || userProfile?.role === 'admin'
-          return (
+      {/* Members Grid */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
+            <Users className="h-5 w-5 text-indigo-400" /> Active Family ({members.length})
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {members.map((m) => (
             <Card
               key={m.id}
-              className="p-4 bg-slate-900/90 border-slate-800 rounded-2xl flex items-center justify-between gap-4"
+              className="clay-card p-6 border-slate-800 hover:border-indigo-500/40 transition-all space-y-5 flex flex-col justify-between"
             >
-              <div className="flex items-center gap-3">
-                <Avatar className="h-10 w-10">
-                  <AvatarImage src={m.avatar_url || ''} />
-                  <AvatarFallback className="bg-indigo-600 text-white font-bold text-xs">
-                    {m.full_name?.slice(0, 2).toUpperCase() || 'FM'}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <h3 className="font-bold text-sm text-white">{m.full_name}</h3>
-                  <Badge variant="outline" className="text-[10px] capitalize border-indigo-500/30 text-indigo-300">
-                    {m.role}
-                  </Badge>
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-14 w-14 ring-2 ring-indigo-500/30 clay-pill shrink-0">
+                    <AvatarImage src={m.avatar_url || ''} />
+                    <AvatarFallback className="bg-indigo-600 text-white font-extrabold text-base">
+                      {m.full_name?.slice(0, 2).toUpperCase() || 'FM'}
+                    </AvatarFallback>
+                  </Avatar>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-extrabold text-lg text-white">{m.full_name}</h3>
+                      {m.role === 'owner' && <Crown className="h-4 w-4 text-amber-400" />}
+                    </div>
+                    <Badge className="clay-badge text-[10px] uppercase bg-slate-900 text-indigo-300 border-indigo-500/30 font-bold px-2.5 py-0.5">
+                      {m.role}
+                    </Badge>
+                  </div>
                 </div>
+
+                {isOwnerOrAdmin && m.user_id !== userProfile?.user_id && (
+                  <Select value={m.role} onValueChange={(val) => val && handleRoleChange(m.user_id, val as UserRole)}>
+                    <SelectTrigger className="w-28 bg-slate-950/80 border-slate-800 text-xs font-bold text-white rounded-xl h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="admin">Admin</SelectItem>
+                      <SelectItem value="member">Member</SelectItem>
+                      <SelectItem value="child">Child</SelectItem>
+                      <SelectItem value="guest">Guest</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
 
-              {isOwnerOrAdmin && m.user_id !== userProfile?.user_id && (
-                <Select value={m.role} onValueChange={(val) => val && handleRoleChange(m.user_id, val as UserRole)}>
-                  <SelectTrigger className="w-32 bg-slate-950 border-slate-800 text-xs text-white rounded-xl">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-slate-900 border-slate-800 text-white text-xs">
-                    <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="member">Member</SelectItem>
-                    <SelectItem value="child">Child</SelectItem>
-                    <SelectItem value="guest">Guest</SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
+              {/* Footer Actions */}
+              <div className="pt-4 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                <Link href={`/profile/${m.user_id}`} className="flex-1">
+                  <Button variant="outline" size="sm" className="w-full border-slate-800 bg-slate-900/80 text-slate-200 hover:bg-slate-800 font-bold rounded-xl text-xs gap-1.5">
+                    <User className="h-4 w-4 text-indigo-400" /> View Profile
+                  </Button>
+                </Link>
+
+                <Link href="/chat" className="flex-1">
+                  <Button size="sm" className="w-full clay-btn-primary text-white font-bold rounded-xl text-xs gap-1.5">
+                    <MessageSquare className="h-4 w-4" /> Message
+                  </Button>
+                </Link>
+              </div>
             </Card>
-          )
-        })}
+          ))}
+        </div>
       </div>
     </div>
   )

@@ -185,10 +185,10 @@ export default function ListsPage() {
         </div>
 
         <Tabs value={filterType} onValueChange={setFilterType} className="w-full sm:w-auto">
-          <TabsList className="bg-slate-900/80 border border-slate-800 p-1 rounded-2xl grid grid-cols-3 w-full sm:w-auto text-xs font-bold">
-            <TabsTrigger value="all" className="rounded-xl data-[state=active]:bg-pink-600 data-[state=active]:text-white">All Lists</TabsTrigger>
-            <TabsTrigger value="shopping" className="rounded-xl data-[state=active]:bg-pink-600 data-[state=active]:text-white">Shopping</TabsTrigger>
-            <TabsTrigger value="custom" className="rounded-xl data-[state=active]:bg-pink-600 data-[state=active]:text-white">Custom</TabsTrigger>
+          <TabsList className="bg-slate-900/80 border border-slate-800 p-1.5 rounded-2xl flex items-center gap-2 w-full sm:w-auto text-xs font-bold h-auto">
+            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-pink-600 data-[state=active]:text-white">All Lists</TabsTrigger>
+            <TabsTrigger value="shopping" className="rounded-xl px-4 py-2 data-[state=active]:bg-pink-600 data-[state=active]:text-white">Shopping</TabsTrigger>
+            <TabsTrigger value="custom" className="rounded-xl px-4 py-2 data-[state=active]:bg-pink-600 data-[state=active]:text-white">Custom</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
