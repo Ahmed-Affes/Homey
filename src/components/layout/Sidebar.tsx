@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard,
   MessageSquare,
@@ -11,13 +11,16 @@ import {
   Users,
   Settings,
   Home,
-  Shield,
-  Sparkles,
+  LogOut,
+  User,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import { createClient } from '@/lib/supabase/client'
+import { toast } from 'sonner'
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -31,7 +34,21 @@ const navigation = [
 
 export function Sidebar() {
   const pathname = usePathname()
-  const { currentHousehold, userProfile } = useHouseholdStore()
+  const router = useRouter()
+  const supabase = createClient()
+  const { currentHousehold, userProfile, setCurrentHousehold, setUserProfile } = useHouseholdStore()
+
+  const handleSignOut = async () => {
+    try {
+      await supabase.auth.signOut()
+      setCurrentHousehold(null)
+      setUserProfile(null)
+      toast.success('Signed out successfully')
+      window.location.href = '/login'
+    } catch (err) {
+      window.location.href = '/login'
+    }
+  }
 
   return (
     <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 z-30 bg-slate-950/90 backdrop-blur-xl border-r border-slate-800/80 text-slate-100 shadow-2xl">
@@ -91,21 +108,36 @@ export function Sidebar() {
       </nav>
 
       {/* User Footer Profile */}
-      <div className="p-4 border-t border-slate-800/80 bg-slate-900/40 flex items-center gap-3">
-        <Avatar className="h-10 w-10 ring-2 ring-indigo-500/40 clay-pill">
-          <AvatarImage src={userProfile?.avatar_url || ''} />
-          <AvatarFallback className="bg-indigo-600 text-white font-bold text-xs">
-            {userProfile?.full_name?.slice(0, 2).toUpperCase() || 'ME'}
-          </AvatarFallback>
-        </Avatar>
-        <div className="flex flex-col truncate">
-          <span className="text-sm font-bold text-slate-100 truncate">
-            {userProfile?.full_name || 'Family Member'}
-          </span>
-          <span className="text-xs text-indigo-400 font-semibold capitalize">
-            {userProfile?.role || 'Member'}
-          </span>
-        </div>
+      <div className="p-3 border-t border-slate-800/80 bg-slate-900/40 flex items-center justify-between gap-2">
+        <Link
+          href={`/profile/${userProfile?.user_id}`}
+          className="flex items-center gap-2.5 flex-1 p-1.5 rounded-xl hover:bg-slate-800/60 transition-all truncate group"
+        >
+          <Avatar className="h-9 w-9 ring-2 ring-indigo-500/40 clay-pill">
+            <AvatarImage src={userProfile?.avatar_url || ''} />
+            <AvatarFallback className="bg-indigo-600 text-white font-bold text-xs">
+              {userProfile?.full_name?.slice(0, 2).toUpperCase() || 'ME'}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex flex-col truncate">
+            <span className="text-xs font-bold text-slate-100 truncate group-hover:text-indigo-300">
+              {userProfile?.full_name || 'Family Member'}
+            </span>
+            <span className="text-[10px] text-indigo-400 font-semibold capitalize">
+              View Profile
+            </span>
+          </div>
+        </Link>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={handleSignOut}
+          className="h-8 w-8 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-xl shrink-0"
+          title="Sign Out"
+        >
+          <LogOut className="h-4 w-4" />
+        </Button>
       </div>
     </aside>
   )

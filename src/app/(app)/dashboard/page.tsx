@@ -24,6 +24,10 @@ import {
   CheckCircle2,
   Home,
   Award,
+  ArrowRight,
+  ShieldCheck,
+  TrendingUp,
+  UserCheck,
 } from 'lucide-react'
 import { Task, Event, List } from '@/types/database'
 
@@ -35,6 +39,7 @@ export default function DashboardPage() {
   const [events, setEvents] = useState<Event[]>([])
   const [lists, setLists] = useState<List[]>([])
   const [loading, setLoading] = useState(true)
+  const [userPoints, setUserPoints] = useState(0)
 
   // Create / Join household state
   const [newHouseholdName, setNewHouseholdName] = useState('')
@@ -75,6 +80,16 @@ export default function DashboardPage() {
           .limit(4)
 
         if (listData) setLists(listData)
+
+        if (userProfile) {
+          const { data: pts } = await supabase
+            .from('points_transactions')
+            .select('points')
+            .eq('user_id', userProfile.user_id)
+          if (pts) {
+            setUserPoints(pts.reduce((acc, curr) => acc + curr.points, 0))
+          }
+        }
       } catch (err) {
         console.error(err)
       } finally {
@@ -83,7 +98,7 @@ export default function DashboardPage() {
     }
 
     loadDashboardData()
-  }, [currentHousehold])
+  }, [currentHousehold, userProfile])
 
   const handleCreateHousehold = async () => {
     if (!newHouseholdName.trim() || !userProfile) return
@@ -155,6 +170,14 @@ export default function DashboardPage() {
     if (currentHousehold?.invite_code) {
       navigator.clipboard.writeText(currentHousehold.invite_code)
       toast.success('Invite code copied to clipboard!')
+    }
+  }
+
+  const copyInviteLink = () => {
+    if (currentHousehold?.invite_code) {
+      const link = `${window.location.origin}/invite/${currentHousehold.invite_code}`
+      navigator.clipboard.writeText(link)
+      toast.success('Invite link copied to clipboard!')
     }
   }
 
@@ -262,15 +285,80 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 clay-card bg-slate-950/70 p-3 rounded-2xl">
-            <div className="flex flex-col">
-              <span className="text-[10px] text-slate-400 uppercase font-bold">Invite Code</span>
-              <span className="text-sm font-mono font-extrabold text-indigo-300">{currentHousehold?.invite_code}</span>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 clay-card bg-slate-950/70 p-3 rounded-2xl">
+              <div className="flex flex-col">
+                <span className="text-[10px] text-slate-400 uppercase font-bold">Earned Points</span>
+                <span className="text-sm font-extrabold text-amber-400 flex items-center gap-1">
+                  <Award className="h-4 w-4" /> {userPoints} pts
+                </span>
+              </div>
             </div>
-            <Button size="icon" variant="ghost" onClick={copyInviteCode} className="h-8 w-8 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl">
-              <Copy className="h-4 w-4" />
-            </Button>
+
+            <div className="flex items-center gap-2 clay-card bg-slate-950/70 p-3 rounded-2xl">
+              <div className="flex flex-col">
+                <span className="text-[10px] text-slate-400 uppercase font-bold">Invite Code</span>
+                <span className="text-sm font-mono font-extrabold text-indigo-300">{currentHousehold?.invite_code}</span>
+              </div>
+              <Button size="icon" variant="ghost" onClick={copyInviteCode} className="h-8 w-8 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl" title="Copy Code">
+                <Copy className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
+        </div>
+      </div>
+
+      {/* New User Getting Started Onboarding Banner */}
+      <div className="clay-card p-6 border-indigo-500/30 bg-gradient-to-r from-slate-900/90 via-indigo-950/40 to-slate-900/90">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-5 w-5 text-indigo-400" />
+            <h3 className="font-extrabold text-base text-white">Quick Start Checklist for New Users</h3>
+          </div>
+          <Badge className="clay-badge bg-indigo-950 text-indigo-300 border-indigo-500/40 text-[10px] uppercase font-bold">
+            Step-by-Step
+          </Badge>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-emerald-500/30 flex items-center gap-3">
+            <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
+            <div className="flex flex-col">
+              <span className="text-xs font-bold text-white">1. Join Household</span>
+              <span className="text-[10px] text-emerald-300 font-medium">Completed</span>
+            </div>
+          </div>
+
+          <div
+            onClick={copyInviteLink}
+            className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 hover:border-indigo-500/50 cursor-pointer flex items-center gap-3 transition-all group"
+          >
+            <Users className="h-5 w-5 text-indigo-400 shrink-0 group-hover:scale-110 transition-transform" />
+            <div className="flex flex-col">
+              <span className="text-xs font-bold text-white group-hover:text-indigo-300">2. Invite Family</span>
+              <span className="text-[10px] text-slate-400 font-medium">Click to copy link</span>
+            </div>
+          </div>
+
+          <Link href="/tasks">
+            <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 hover:border-purple-500/50 cursor-pointer flex items-center gap-3 transition-all group">
+              <CheckSquare className="h-5 w-5 text-purple-400 shrink-0 group-hover:scale-110 transition-transform" />
+              <div className="flex flex-col">
+                <span className="text-xs font-bold text-white group-hover:text-purple-300">3. Add Chores</span>
+                <span className="text-[10px] text-slate-400 font-medium">Assign tasks & points</span>
+              </div>
+            </div>
+          </Link>
+
+          <Link href="/calendar">
+            <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 hover:border-pink-500/50 cursor-pointer flex items-center gap-3 transition-all group">
+              <CalendarIcon className="h-5 w-5 text-pink-400 shrink-0 group-hover:scale-110 transition-transform" />
+              <div className="flex flex-col">
+                <span className="text-xs font-bold text-white group-hover:text-pink-300">4. Schedule Events</span>
+                <span className="text-[10px] text-slate-400 font-medium">Add calendar events</span>
+              </div>
+            </div>
+          </Link>
         </div>
       </div>
 
@@ -434,20 +522,22 @@ export default function DashboardPage() {
             </div>
             <div className="space-y-3">
               {members.map((m) => (
-                <div key={m.id} className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-950/40 border border-slate-800/50">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-9 w-9 clay-pill">
-                      <AvatarImage src={m.avatar_url || ''} />
-                      <AvatarFallback className="bg-indigo-600 text-white font-bold text-xs">
-                        {m.full_name?.slice(0, 2).toUpperCase() || 'FM'}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-col">
-                      <span className="text-xs font-bold text-slate-200">{m.full_name}</span>
-                      <span className="text-[10px] text-indigo-400 font-semibold capitalize">{m.role}</span>
+                <Link key={m.id} href={`/profile/${m.user_id}`}>
+                  <div className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-950/40 border border-slate-800/50 hover:border-indigo-500/40 transition-all cursor-pointer group">
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-9 w-9 clay-pill">
+                        <AvatarImage src={m.avatar_url || ''} />
+                        <AvatarFallback className="bg-indigo-600 text-white font-bold text-xs">
+                          {m.full_name?.slice(0, 2).toUpperCase() || 'FM'}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex flex-col">
+                        <span className="text-xs font-bold text-slate-200 group-hover:text-indigo-300">{m.full_name}</span>
+                        <span className="text-[10px] text-indigo-400 font-semibold capitalize">{m.role}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           </div>
