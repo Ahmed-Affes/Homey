@@ -121,7 +121,7 @@
   .clay-card {
     background: rgba(30, 41, 59, 0.7);
     backdrop-filter: blur(16px);
-    box-shadow: 
+    box-shadow:
       10px 14px 28px -4px rgba(0, 0, 0, 0.5),
       inset 1px 1px 2px 0px rgba(255, 255, 255, 0.2),
       inset -2px -2px 6px 0px rgba(0, 0, 0, 0.6);
@@ -132,7 +132,7 @@
   .clay-card-indigo {
     background: linear-gradient(135deg, rgba(79, 70, 229, 0.3) 0%, rgba(30, 41, 59, 0.85) 100%);
     backdrop-filter: blur(16px);
-    box-shadow: 
+    box-shadow:
       12px 16px 32px -4px rgba(79, 70, 229, 0.35),
       inset 1.5px 1.5px 3px 0px rgba(255, 255, 255, 0.35),
       inset -2px -2px 6px 0px rgba(0, 0, 0, 0.5);
@@ -143,7 +143,7 @@
   .clay-card-purple {
     background: linear-gradient(135deg, rgba(147, 51, 234, 0.3) 0%, rgba(30, 41, 59, 0.85) 100%);
     backdrop-filter: blur(16px);
-    box-shadow: 
+    box-shadow:
       12px 16px 32px -4px rgba(147, 51, 234, 0.35),
       inset 1.5px 1.5px 3px 0px rgba(255, 255, 255, 0.35),
       inset -2px -2px 6px 0px rgba(0, 0, 0, 0.5);
@@ -154,7 +154,7 @@
   .clay-card-pink {
     background: linear-gradient(135deg, rgba(219, 39, 119, 0.3) 0%, rgba(30, 41, 59, 0.85) 100%);
     backdrop-filter: blur(16px);
-    box-shadow: 
+    box-shadow:
       12px 16px 32px -4px rgba(219, 39, 119, 0.35),
       inset 1.5px 1.5px 3px 0px rgba(255, 255, 255, 0.35),
       inset -2px -2px 6px 0px rgba(0, 0, 0, 0.5);
@@ -164,16 +164,17 @@
 
   .clay-btn-primary {
     background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-    box-shadow: 
+    box-shadow:
       6px 8px 16px -2px rgba(79, 70, 229, 0.4),
       inset 1.5px 1.5px 2px 0px rgba(255, 255, 255, 0.4),
       inset -2px -2px 4px 0px rgba(0, 0, 0, 0.3);
     border-radius: 1rem;
     transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+
   .clay-btn-primary:hover {
     transform: translateY(-2px) scale(1.02);
-    box-shadow: 
+    box-shadow:
       8px 12px 20px -2px rgba(79, 70, 229, 0.5),
       inset 2px 2px 3px 0px rgba(255, 255, 255, 0.5),
       inset -2px -2px 4px 0px rgba(0, 0, 0, 0.3);
@@ -181,7 +182,7 @@
 
   .clay-btn-secondary {
     background: linear-gradient(135deg, rgba(51, 65, 85, 0.8) 0%, rgba(30, 41, 59, 0.9) 100%);
-    box-shadow: 
+    box-shadow:
       4px 6px 12px -2px rgba(0, 0, 0, 0.4),
       inset 1px 1px 2px 0px rgba(255, 255, 255, 0.2),
       inset -2px -2px 4px 0px rgba(0, 0, 0, 0.5);
@@ -191,7 +192,7 @@
   }
 
   .clay-badge {
-    box-shadow: 
+    box-shadow:
       3px 4px 8px -1px rgba(0, 0, 0, 0.3),
       inset 1px 1px 1.5px 0px rgba(255, 255, 255, 0.3),
       inset -1px -1px 2px 0px rgba(0, 0, 0, 0.4);
@@ -203,9 +204,11 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
+
   html {
     @apply font-sans;
   }

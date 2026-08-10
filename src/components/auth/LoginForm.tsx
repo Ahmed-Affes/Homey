@@ -60,13 +60,13 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="w-full max-w-md bg-slate-900/90 border-slate-800 text-slate-100 shadow-2xl backdrop-blur-xl rounded-2xl">
+    <Card className="w-full max-w-md clay-card text-slate-100 shadow-2xl rounded-3xl">
       <CardHeader className="text-center space-y-2">
-        <div className="mx-auto h-12 w-12 rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+        <div className="mx-auto h-12 w-12 rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center clay-badge shadow-indigo-500/30">
           <Home className="h-6 w-6 text-white" />
         </div>
         <CardTitle className="text-2xl font-extrabold text-white">Sign In to Homey</CardTitle>
-        <CardDescription className="text-slate-400 text-xs">
+        <CardDescription className="text-slate-400 text-xs font-medium">
           Access your family management hub
         </CardDescription>
       </CardHeader>
@@ -74,7 +74,7 @@ export function LoginForm() {
         <Button
           variant="outline"
           onClick={handleGoogleLogin}
-          className="w-full border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-slate-200 h-11 rounded-xl font-medium flex items-center justify-center gap-2"
+          className="w-full border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 h-11 rounded-xl font-bold flex items-center justify-center gap-2"
         >
           <svg className="h-5 w-5" viewBox="0 0 24 24">
             <path
@@ -99,13 +99,13 @@ export function LoginForm() {
 
         <div className="relative flex items-center justify-center my-4">
           <div className="border-t border-slate-800 w-full" />
-          <span className="bg-slate-900 px-3 text-[11px] uppercase font-semibold text-slate-500">Or email</span>
+          <span className="bg-slate-900 px-3 text-[11px] uppercase font-bold text-slate-500">Or email</span>
           <div className="border-t border-slate-800 w-full" />
         </div>
 
         <form onSubmit={handleEmailLogin} className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs text-slate-300">Email Address</Label>
+            <Label className="text-xs text-slate-300 font-semibold">Email Address</Label>
             <div className="relative">
               <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-500" />
               <Input
@@ -114,13 +114,13 @@ export function LoginForm() {
                 placeholder="alex@family.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-9 bg-slate-950 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 rounded-xl"
+                className="pl-9 bg-slate-950 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 rounded-xl font-medium"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs text-slate-300">Password</Label>
+            <Label className="text-xs text-slate-300 font-semibold">Password</Label>
             <div className="relative">
               <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-500" />
               <Input
@@ -129,7 +129,7 @@ export function LoginForm() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-9 bg-slate-950 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 rounded-xl"
+                className="pl-9 bg-slate-950 border-slate-800 text-white placeholder:text-slate-600 focus:border-indigo-500 rounded-xl font-medium"
               />
             </div>
           </div>
@@ -137,15 +137,15 @@ export function LoginForm() {
           <Button
             type="submit"
             disabled={loading}
-            className="w-full h-11 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/30 mt-2"
+            className="w-full h-11 clay-btn-primary text-white font-bold rounded-xl shadow-lg shadow-indigo-600/30 mt-2"
           >
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Sign In'}
           </Button>
         </form>
       </CardContent>
-      <CardFooter className="justify-center border-t border-slate-800/80 py-4 text-xs text-slate-400">
+      <CardFooter className="justify-center border-t border-slate-800/80 py-4 text-xs text-slate-400 font-medium">
         Don&apos;t have an account?{' '}
-        <Link href="/register" className="text-indigo-400 font-semibold hover:underline ml-1">
+        <Link href="/register" className="text-indigo-400 font-bold hover:underline ml-1">
           Create Account
         </Link>
       </CardFooter>
