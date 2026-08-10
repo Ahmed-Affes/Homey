@@ -33,7 +33,7 @@ import { Task, Event, List } from '@/types/database'
 
 export default function DashboardPage() {
   const supabase = createClient()
-  const { currentHousehold, userProfile, setCurrentHousehold, members } = useHouseholdStore()
+  const { currentHousehold, userProfile, setCurrentHousehold, members, setUserProfile } = useHouseholdStore()
 
   const [tasks, setTasks] = useState<Task[]>([])
   const [events, setEvents] = useState<Event[]>([])
@@ -101,29 +101,52 @@ export default function DashboardPage() {
   }, [currentHousehold, userProfile])
 
   const handleCreateHousehold = async () => {
-    if (!newHouseholdName.trim() || !userProfile) return
+    if (!newHouseholdName.trim()) return
     try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        toast.error('You must be signed in to create a household')
+        return
+      }
+
+      // Ensure profile exists
+      let profile = userProfile
+      if (!profile) {
+        const { data: prof } = await supabase.from('profiles').select('*').eq('user_id', user.id).single()
+        if (prof) {
+          profile = prof
+          setUserProfile(prof)
+        }
+      }
+
       const { data: house, error: houseErr } = await supabase
         .from('households')
         .insert({
           name: newHouseholdName.trim(),
-          owner_id: userProfile.id,
+          owner_id: profile?.id || null,
         })
         .select()
         .single()
 
-      if (houseErr) throw houseErr
+      if (houseErr) {
+        if (houseErr.message.includes('row-level security')) {
+          toast.error('Supabase RLS Policy block: Please run the provided SQL script in your Supabase SQL Editor.')
+        } else {
+          toast.error(houseErr.message)
+        }
+        return
+      }
 
       await supabase.from('household_members').insert({
         household_id: house.id,
-        user_id: userProfile.user_id,
+        user_id: user.id,
         role: 'owner',
       })
 
       await supabase
         .from('profiles')
         .update({ household_id: house.id, role: 'owner' })
-        .eq('user_id', userProfile.user_id)
+        .eq('user_id', user.id)
 
       setCurrentHousehold(house)
       toast.success(`Created "${house.name}"!`)
@@ -134,8 +157,14 @@ export default function DashboardPage() {
   }
 
   const handleJoinHousehold = async () => {
-    if (!joinCode.trim() || !userProfile) return
+    if (!joinCode.trim()) return
     try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        toast.error('You must be signed in to join a household')
+        return
+      }
+
       const { data: house, error: findErr } = await supabase
         .from('households')
         .select('*')
@@ -149,14 +178,14 @@ export default function DashboardPage() {
 
       await supabase.from('household_members').insert({
         household_id: house.id,
-        user_id: userProfile.user_id,
+        user_id: user.id,
         role: 'member',
       })
 
       await supabase
         .from('profiles')
         .update({ household_id: house.id, role: 'member' })
-        .eq('user_id', userProfile.user_id)
+        .eq('user_id', user.id)
 
       setCurrentHousehold(house)
       toast.success(`Joined "${house.name}"!`)
@@ -188,7 +217,7 @@ export default function DashboardPage() {
           <Home className="h-10 w-10 text-white" />
         </div>
         <div className="space-y-2">
-          <h1 className="text-3xl font-extrabold text-white">Welcome to Homey, {userProfile?.full_name}!</h1>
+          <h1 className="text-3xl font-extrabold text-white">Welcome to Homey, {userProfile?.full_name || 'Friend'}!</h1>
           <p className="text-slate-400 text-sm max-w-md mx-auto">
             To get started, create a new household for your family or enter an invite code from an existing household.
           </p>
