@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from 'sonner'
-import { Loader2, Mail, Lock, User, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Loader2, Mail, Lock, User, ArrowRight, CheckCircle2, AlertCircle, RefreshCw, Sparkles, ShieldCheck } from 'lucide-react'
 import { UserRole } from '@/types/database'
 
 export function RegisterForm() {
@@ -22,6 +22,7 @@ export function RegisterForm() {
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<UserRole>('member')
   const [loading, setLoading] = useState(false)
+  const [resending, setResending] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
   const [rateLimitError, setRateLimitError] = useState(false)
 
@@ -46,7 +47,10 @@ export function RegisterForm() {
       if (error) {
         if (error.message.toLowerCase().includes('rate limit')) {
           setRateLimitError(true)
-          toast.error('Supabase hourly email limit reached (3 per hour). Please try Google OAuth or wait a bit.')
+          toast.error('Supabase hourly email limit reached. Please use Google OAuth or try again later.')
+        } else if (error.message.toLowerCase().includes('already registered')) {
+          toast.info('An account with this email already exists! Redirecting to sign in...')
+          setTimeout(() => router.push('/login'), 1500)
         } else {
           toast.error(error.message)
         }
@@ -59,13 +63,35 @@ export function RegisterForm() {
         } else {
           // Confirmation email sent
           setEmailSent(true)
-          toast.success('Verification email sent! Check your inbox.')
+          toast.success('Verification email sent! Please check your inbox.')
         }
       }
     } catch (err: any) {
       toast.error(err.message || 'Registration failed')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleResendEmail = async () => {
+    setResending(true)
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        },
+      })
+      if (error) {
+        toast.error(error.message)
+      } else {
+        toast.success('Confirmation email resent! Please check your inbox.')
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to resend confirmation email')
+    } finally {
+      setResending(false)
     }
   }
 
@@ -85,26 +111,53 @@ export function RegisterForm() {
 
   if (emailSent) {
     return (
-      <Card className="w-full clay-card text-slate-100 shadow-2xl rounded-3xl p-6 text-center space-y-4">
-        <div className="mx-auto h-16 w-16 rounded-3xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center clay-pill">
-          <CheckCircle2 className="h-8 w-8" />
+      <Card className="w-full clay-card text-slate-100 shadow-2xl rounded-3xl p-6 text-center space-y-6 border-slate-800/80">
+        <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
+          <div className="absolute inset-0 bg-indigo-500/20 rounded-full animate-ping pointer-events-none" />
+          <div className="h-16 w-16 rounded-3xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center clay-badge shadow-xl shadow-indigo-500/30 text-white relative z-10">
+            <Mail className="h-8 w-8 animate-bounce" />
+          </div>
         </div>
+
         <div className="space-y-2">
-          <h3 className="text-xl font-extrabold text-white">Check Your Email</h3>
-          <p className="text-xs text-slate-300 leading-relaxed max-w-sm mx-auto">
-            We sent a verification link to <strong className="text-indigo-300 font-mono">{email}</strong>.
-            Please click the link in your email to confirm your account and access Homey.
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full clay-card bg-indigo-950/80 text-indigo-300 text-[10px] font-extrabold uppercase tracking-widest">
+            <Sparkles className="h-3 w-3 text-indigo-400" /> Awaiting Email Verification
+          </div>
+          <h3 className="text-2xl font-extrabold text-white">Check Your Inbox</h3>
+          <p className="text-xs text-slate-300 leading-relaxed max-w-sm mx-auto font-medium">
+            We sent a secure confirmation link to <span className="text-indigo-300 font-mono font-bold">{email}</span>. Please click the link to activate your account.
           </p>
         </div>
-        <div className="pt-2 space-y-2">
-          <Link href="/login">
-            <Button className="w-full h-11 clay-btn-primary text-white font-bold rounded-2xl text-xs sm:text-sm">
-              Return to Sign In
+
+        <div className="clay-card-indigo p-4 rounded-2xl text-left space-y-2 text-xs">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-300 block">Next Steps:</span>
+          <div className="space-y-1.5 text-slate-200">
+            <div className="flex items-center gap-2">
+              <span className="h-5 w-5 rounded-full bg-indigo-500/30 text-indigo-300 text-[11px] font-bold flex items-center justify-center">1</span>
+              <span>Open your email client and locate the email from Homey</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="h-5 w-5 rounded-full bg-indigo-500/30 text-indigo-300 text-[11px] font-bold flex items-center justify-center">2</span>
+              <span>Click <strong>Confirm Your Account</strong> to log in automatically</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2 pt-2">
+          <Button
+            onClick={handleResendEmail}
+            disabled={resending}
+            variant="outline"
+            className="w-full h-11 border-slate-800 bg-slate-950/80 hover:bg-slate-900 text-slate-200 font-bold rounded-2xl text-xs gap-2"
+          >
+            {resending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><RefreshCw className="h-4 w-4 text-indigo-400" /> Resend Confirmation Email</>}
+          </Button>
+
+          <Link href="/login" className="block">
+            <Button className="w-full h-11 clay-btn-primary text-white font-bold rounded-2xl text-xs">
+              Go to Sign In Page
             </Button>
           </Link>
-          <p className="text-[11px] text-slate-500 font-medium">
-            Didn&apos;t receive an email? Check your spam folder.
-          </p>
         </div>
       </Card>
     )
@@ -142,7 +195,7 @@ export function RegisterForm() {
         {rateLimitError && (
           <div className="p-3 rounded-2xl bg-amber-950/80 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
-            <span>Supabase hourly email limit reached (3/hr). Use Google OAuth above for instant access!</span>
+            <span>Supabase hourly email limit reached. Use Google OAuth above for instant access!</span>
           </div>
         )}
 
