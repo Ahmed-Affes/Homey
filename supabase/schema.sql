@@ -353,6 +353,13 @@ create policy "Household members can update list items"
     )
   );
 
+create policy "Household members can delete list items"
+  on list_items for delete using (
+    exists (
+      select 1 from lists l where l.id = list_items.list_id and is_household_member(l.household_id)
+    )
+  );
+
 -- Policies for Messages & Conversations
 create policy "Household members can view conversations"
   on conversations for select using (is_household_member(household_id));

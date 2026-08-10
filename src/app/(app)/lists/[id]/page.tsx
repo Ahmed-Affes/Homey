@@ -49,18 +49,28 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
   async function fetchListAndItems() {
     try {
-      const { data: listData } = await supabase.from('lists').select('*').eq('id', id).single()
-      if (listData) setList(listData)
-
-      const { data: itemData } = await supabase
-        .from('list_items')
+      const { data: listData, error: listErr } = await supabase
+        .from('lists')
         .select('*')
-        .eq('list_id', id)
-        .order('created_at', { ascending: false })
+        .eq('id', id)
+        .maybeSingle()
 
-      if (itemData) setItems(itemData)
+      if (listErr) {
+        console.error('List fetch error:', listErr)
+      }
+
+      if (listData) {
+        setList(listData)
+        const { data: itemData } = await supabase
+          .from('list_items')
+          .select('*')
+          .eq('list_id', id)
+          .order('created_at', { ascending: false })
+
+        if (itemData) setItems(itemData)
+      }
     } catch (err) {
-      console.error(err)
+      console.error('Error in fetchListAndItems:', err)
     } finally {
       setLoading(false)
     }
@@ -106,10 +116,15 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         prev.map((i) => (i.id === itemId ? { ...i, is_checked: !currentChecked } : i))
       )
 
-      await supabase
+      const { error } = await supabase
         .from('list_items')
         .update({ is_checked: !currentChecked })
         .eq('id', itemId)
+
+      if (error) {
+        toast.error('Failed to update status')
+        fetchListAndItems()
+      }
     } catch (err: any) {
       toast.error('Failed to update item')
       fetchListAndItems()
@@ -118,8 +133,14 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
   const handleDeleteItem = async (itemId: string) => {
     try {
+      const { error } = await supabase.from('list_items').delete().eq('id', itemId)
+      if (error) {
+        toast.error('Failed to delete: ' + error.message)
+        fetchListAndItems()
+        return
+      }
+
       setItems((prev) => prev.filter((i) => i.id !== itemId))
-      await supabase.from('list_items').delete().eq('id', itemId)
       toast.success('Item removed')
     } catch (err: any) {
       toast.error('Failed to delete item')
@@ -131,8 +152,14 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
       const completedIds = items.filter((i) => i.is_checked).map((i) => i.id)
       if (completedIds.length === 0) return
 
+      const { error } = await supabase.from('list_items').delete().in('id', completedIds)
+      if (error) {
+        toast.error('Failed to clear items: ' + error.message)
+        fetchListAndItems()
+        return
+      }
+
       setItems((prev) => prev.filter((i) => !i.is_checked))
-      await supabase.from('list_items').delete().in('id', completedIds)
       toast.success('Cleared completed items')
     } catch (err) {
       toast.error('Failed to clear items')
@@ -155,6 +182,21 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
   if (loading) {
     return <div className="text-center py-12 text-slate-400 font-medium">Loading list...</div>
+  }
+
+  if (!list) {
+    return (
+      <div className="max-w-xl mx-auto py-12 text-center space-y-4">
+        <ShoppingBag className="h-12 w-12 mx-auto text-slate-600" />
+        <h2 className="text-xl font-extrabold text-white">List Not Found</h2>
+        <p className="text-xs text-slate-400">This list does not exist or you do not have permission to view it.</p>
+        <Link href="/lists">
+          <Button className="clay-btn-primary text-white font-bold rounded-xl text-xs px-4">
+            Return to Lists
+          </Button>
+        </Link>
+      </div>
+    )
   }
 
   return (
