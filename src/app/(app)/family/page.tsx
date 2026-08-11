@@ -16,13 +16,16 @@ import {
   Crown,
   Sparkles,
   Share2,
+  RefreshCw,
+  Loader2,
 } from 'lucide-react'
 
 export default function FamilyPage() {
   const supabase = createClient()
-  const { currentHousehold, members } = useHouseholdStore()
+  const { currentHousehold, setCurrentHousehold, members, userProfile } = useHouseholdStore()
   const [copyingCode, setCopyingCode] = useState(false)
   const [copyingLink, setCopyingLink] = useState(false)
+  const [regenerating, setRegenerating] = useState(false)
 
   const handleCopyCode = async () => {
     if (!currentHousehold?.invite_code) return
@@ -43,14 +46,43 @@ export default function FamilyPage() {
     setCopyingLink(false)
   }
 
+  const handleRegenerateCode = async () => {
+    if (!currentHousehold) return
+    const isOwner = userProfile?.role === 'owner' || userProfile?.role === 'admin'
+    if (!isOwner) {
+      toast.error('Only household owners can regenerate the invite code.')
+      return
+    }
+
+    setRegenerating(true)
+    try {
+      const newCode = Math.random().toString(36).substring(2, 10)
+      const { error } = await supabase
+        .from('households')
+        .update({ invite_code: newCode })
+        .eq('id', currentHousehold.id)
+
+      if (error) throw error
+
+      setCurrentHousehold({ ...currentHousehold, invite_code: newCode })
+      toast.success('New invite code generated! Old invite links are now invalidated.')
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to regenerate code')
+    } finally {
+      setRegenerating(false)
+    }
+  }
+
+  const isOwnerOrAdmin = userProfile?.role === 'owner' || userProfile?.role === 'admin'
+
   return (
-    <div className="space-y-8 max-w-5xl mx-auto">
+    <div className="space-y-8 max-w-5xl mx-auto animate-fade-in-up">
       {/* Top Banner Studio Panel */}
-      <div className="studio-panel ambient-glow-bg p-6 sm:p-8 space-y-6 relative overflow-hidden">
+      <div className="studio-panel ambient-glow-bg p-6 sm:p-8 space-y-6 relative overflow-hidden bg-white/80 dark:bg-slate-900/80 border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <span className="teal-badge text-[10px] uppercase tracking-wider px-3 py-0.5 font-extrabold flex items-center gap-1">
+              <span className="teal-badge text-[10px] uppercase tracking-wider px-3 py-0.5 font-extrabold flex items-center gap-1 rounded-full">
                 <Sparkles className="h-3 w-3 animate-pulse" /> Household Roster
               </span>
             </div>
@@ -58,7 +90,7 @@ export default function FamilyPage() {
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Manage members, assign roles, and share invite parameters</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Button
               onClick={handleCopyCode}
               variant="outline"
@@ -72,20 +104,33 @@ export default function FamilyPage() {
             >
               <Share2 className="h-4 w-4" /> Copy Invite Link
             </Button>
+            {isOwnerOrAdmin && (
+              <Button
+                variant="ghost"
+                onClick={handleRegenerateCode}
+                disabled={regenerating}
+                title="Regenerate Invite Code"
+                className="text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-2xl h-10 w-10 p-0"
+              >
+                {regenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              </Button>
+            )}
           </div>
         </div>
 
         {/* Quick Invite Box */}
         <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="space-y-1 text-center sm:text-left">
-            <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Invite Link URL</h4>
+            <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Invite Link URL (Multi-Use)</h4>
             <p className="text-xs font-mono text-teal-600 dark:text-teal-400 truncate max-w-md">
               {typeof window !== 'undefined' ? `${window.location.origin}/invite/${currentHousehold?.invite_code}` : ''}
             </p>
           </div>
-          <Button onClick={handleCopyLink} size="sm" className="teal-btn-primary font-extrabold rounded-xl text-xs shrink-0 shadow-sm">
-            Copy Link
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button onClick={handleCopyLink} size="sm" className="teal-btn-primary font-extrabold rounded-xl text-xs shrink-0 shadow-sm">
+              Copy Link
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -99,7 +144,7 @@ export default function FamilyPage() {
           {members.map((member) => {
             const isOwner = member.role === 'owner'
             return (
-              <Card key={member.id} className="studio-panel studio-panel-hover p-6 border-slate-200/80 dark:border-slate-800/80 text-center space-y-4 relative overflow-hidden">
+              <Card key={member.id} className="studio-panel studio-panel-hover p-6 border-slate-200/80 dark:border-slate-800/80 text-center space-y-4 relative overflow-hidden bg-white/90 dark:bg-slate-900/90 rounded-3xl">
                 <Avatar className="h-20 w-20 mx-auto shadow-md ring-4 ring-teal-500/20">
                   <AvatarImage src={member.avatar_url || ''} />
                   <AvatarFallback className="bg-teal-600 text-white font-extrabold text-xl">
@@ -112,14 +157,14 @@ export default function FamilyPage() {
                     <h4 className="font-extrabold text-lg text-slate-900 dark:text-white">{member.full_name}</h4>
                     {isOwner && <Crown className="h-4 w-4 text-amber-500" />}
                   </div>
-                  <Badge className="teal-badge text-[10px] uppercase font-extrabold px-2.5 py-0.5">
+                  <Badge className="teal-badge text-[10px] uppercase font-extrabold px-2.5 py-0.5 rounded-full">
                     {member.role}
                   </Badge>
                 </div>
 
                 <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-center gap-2">
                   <Link href={`/profile/${member.user_id}`} className="w-full">
-                    <Button variant="outline" size="sm" className="w-full border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 font-extrabold rounded-xl text-xs shadow-sm">
+                    <Button variant="outline" size="sm" className="w-full border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-extrabold rounded-xl text-xs shadow-xs">
                       View Profile
                     </Button>
                   </Link>
