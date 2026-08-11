@@ -16,7 +16,7 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
   const { code } = use(params)
   const router = useRouter()
   const supabase = createClient()
-  const { setCurrentHousehold, setUserProfile } = useHouseholdStore()
+  const { setCurrentHousehold, setUserProfile, setMembers } = useHouseholdStore()
 
   const [household, setHousehold] = useState<Household | null>(null)
   const [currentUser, setCurrentUser] = useState<any | null>(null)
@@ -34,14 +34,11 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
       try {
         const cleanCode = decodeURIComponent(code).trim()
 
-        const { data: houseData } = await supabase
-          .from('households')
-          .select('*')
-          .ilike('invite_code', cleanCode)
-          .maybeSingle()
+        const res = await fetch(`/api/invite/${encodeURIComponent(cleanCode)}`, { cache: 'no-store' })
+        const json = await res.json()
 
-        if (houseData) {
-          setHousehold(houseData)
+        if (json.household) {
+          setHousehold(json.household)
 
           const { data: { user } } = await supabase.auth.getUser()
           if (user) {
@@ -51,17 +48,17 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
             const { data: memberData } = await supabase
               .from('household_members')
               .select('id')
-              .eq('household_id', houseData.id)
+              .eq('household_id', json.household.id)
               .eq('user_id', user.id)
               .maybeSingle()
 
-            if (memberData || houseData.owner_id === user.id) {
+            if (memberData || json.household.owner_id === user.id) {
               setIsAlreadyMember(true)
             }
           }
         }
       } catch (err) {
-        console.error('Error fetching invite household:', err)
+        console.error('Error fetching invite household via API:', err)
       } finally {
         setLoading(false)
       }
@@ -85,33 +82,25 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
 
     setJoining(true)
     try {
-      const { error: memberError } = await supabase
-        .from('household_members')
-        .upsert({
-          household_id: household.id,
-          user_id: currentUser.id,
-          role: 'member',
-        }, { onConflict: 'household_id,user_id' })
+      const res = await fetch(`/api/invite/${encodeURIComponent(code)}`, {
+        method: 'POST',
+      })
+      const json = await res.json()
 
-      if (memberError && !memberError.message.includes('unique constraint')) {
-        toast.error(memberError.message)
+      if (!res.ok || json.error) {
+        toast.error(json.error || 'Failed to join household')
         return
       }
 
-      const { data: updatedProfile } = await supabase
-        .from('profiles')
-        .update({ household_id: household.id, role: 'member' })
-        .eq('user_id', currentUser.id)
-        .select()
-        .single()
-
-      if (updatedProfile) {
-        setUserProfile(updatedProfile)
+      if (json.updatedProfile) {
+        setUserProfile(json.updatedProfile)
       }
+      if (json.members) {
+        setMembers(json.members)
+      }
+      setCurrentHousehold(json.household || household)
 
-      setCurrentHousehold(household)
-
-      toast.success(`Successfully joined ${household.name}!`)
+      toast.success(`Successfully joined ${json.household?.name || household.name}!`)
       router.push('/dashboard')
       router.refresh()
     } catch (err: any) {

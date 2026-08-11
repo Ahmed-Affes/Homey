@@ -273,64 +273,29 @@ export default function DashboardPage() {
 
       const cleanCode = joinCode.trim()
 
-      const { data: house, error: findErr } = await supabase
-        .from('households')
-        .select('*')
-        .ilike('invite_code', cleanCode)
-        .maybeSingle()
+      const res = await fetch(`/api/invite/${encodeURIComponent(cleanCode)}`, {
+        method: 'POST',
+      })
+      const json = await res.json()
 
-      if (findErr || !house) {
-        toast.error('Invalid invite code. Please check your 8-character code.')
+      if (!res.ok || json.error) {
+        toast.error(json.error || 'Invalid invite code. Please check your 8-character code.')
         return
       }
 
-      // Prevent joining own household or sending invite to oneself
-      if (house.id === currentHousehold?.id || house.owner_id === user.id) {
-        toast.error('You cannot accept an invitation to your own household!')
-        return
+      if (json.updatedProfile) {
+        setUserProfile(json.updatedProfile)
+      }
+      if (json.members) {
+        useHouseholdStore.getState().setMembers(json.members)
+      }
+      if (json.household) {
+        setCurrentHousehold(json.household)
       }
 
-      const { data: existingMember } = await supabase
-        .from('household_members')
-        .select('id')
-        .eq('household_id', house.id)
-        .eq('user_id', user.id)
-        .maybeSingle()
-
-      if (existingMember) {
-        toast.error('You are already a member of this household!')
-        return
-      }
-
-      await supabase.from('household_members').upsert({
-        household_id: house.id,
-        user_id: user.id,
-        role: 'member',
-      }, { onConflict: 'household_id,user_id' })
-
-      const { data: updatedProfile } = await supabase
-        .from('profiles')
-        .update({ household_id: house.id, role: 'member' })
-        .eq('user_id', user.id)
-        .select()
-        .single()
-
-      if (updatedProfile) {
-        setUserProfile(updatedProfile)
-      }
-
-      const { data: householdMembers } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('household_id', house.id)
-
-      if (householdMembers) {
-        useHouseholdStore.getState().setMembers(householdMembers)
-      }
-
-      setCurrentHousehold(house)
-      toast.success(`Successfully joined "${house.name}"!`)
+      toast.success(`Successfully joined "${json.household?.name || 'household'}"!`)
       setIsJoinOpen(false)
+      setJoinCode('')
     } catch (err: any) {
       toast.error(err.message || 'Failed to join household')
     }
