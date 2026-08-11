@@ -104,21 +104,32 @@ export function EventDetailDialog({
               </div>
 
               {event.location && (
-                <a
-                  href={`https://maps.google.com/?q=${encodeURIComponent(event.location)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-xl border border-border/60 bg-secondary/30 p-4 flex items-start gap-3 hover:border-indigo-500/30 transition-colors group"
-                >
-                  <div className="h-9 w-9 rounded-lg bg-indigo-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                    <MapPin className="h-4 w-4 text-indigo-500" />
+                <div className="rounded-xl border border-border/60 bg-secondary/30 overflow-hidden">
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-4 flex items-start gap-3 hover:bg-secondary/50 transition-colors group"
+                  >
+                    <div className="h-9 w-9 rounded-lg bg-indigo-500/10 flex items-center justify-center shrink-0 mt-0.5">
+                      <MapPin className="h-4 w-4 text-indigo-500" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Location</p>
+                      <p className="text-sm font-medium group-hover:text-indigo-500 transition-colors break-words">{event.location}</p>
+                    </div>
+                    <ExternalLink className="h-4 w-4 text-muted-foreground shrink-0 mt-1" />
+                  </a>
+                  <div className="aspect-[2/1] w-full border-t border-border/60 bg-secondary/40">
+                    <iframe
+                      title="Event location map"
+                      src={`https://maps.google.com/maps?q=${encodeURIComponent(event.location)}&z=15&output=embed`}
+                      className="h-full w-full border-0"
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                    />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Location</p>
-                    <p className="text-sm font-medium group-hover:text-indigo-500 transition-colors break-words">{event.location}</p>
-                  </div>
-                  <ExternalLink className="h-4 w-4 text-muted-foreground shrink-0 mt-1" />
-                </a>
+                </div>
               )}
 
               {event.description && (

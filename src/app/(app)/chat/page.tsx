@@ -56,6 +56,33 @@ function ChatPageContent() {
   const audioChunksRef = useRef<Blob[]>([])
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const messagesScrollRef = useRef<HTMLDivElement>(null)
+  const shouldAutoScrollRef = useRef(false)
+
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
+    const el = messagesScrollRef.current
+    if (!el) return
+    el.scrollTo({ top: el.scrollHeight, behavior })
+  }, [])
+
+  async function fetchMessages(cId: string) {
+    try {
+      const { data } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('conversation_id', cId)
+        .order('created_at', { ascending: true })
+
+      if (data) {
+        setMessages(data as Message[])
+        if (shouldAutoScrollRef.current) {
+          requestAnimationFrame(() => scrollToBottom('smooth'))
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching messages:', err)
+    }
+  }
 
   useEffect(() => {
     if (!currentHousehold) {
@@ -129,7 +156,9 @@ function ChatPageContent() {
             if (prev.some((m) => m.id === newMsg.id)) return prev
             return [...prev, newMsg]
           })
-          scrollToBottom()
+          if (shouldAutoScrollRef.current) {
+            requestAnimationFrame(() => scrollToBottom('smooth'))
+          }
         }
       )
       .subscribe()
@@ -137,26 +166,12 @@ function ChatPageContent() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [activeConvId])
-
-  async function fetchMessages(cId: string) {
-    try {
-      const { data } = await supabase
-        .from('messages')
-        .select('*')
-        .eq('conversation_id', cId)
-        .order('created_at', { ascending: true })
-
-      if (data) setMessages(data as any)
-      scrollToBottom()
-    } catch (err) {
-      console.error('Error fetching messages:', err)
-    }
-  }
+  }, [activeConvId, scrollToBottom])
 
   const selectGroupChat = () => {
     setActiveTab('group')
     setSelectedDmUser(null)
+    shouldAutoScrollRef.current = true
     if (groupConvId) {
       setActiveConvId(groupConvId)
       fetchMessages(groupConvId)
@@ -169,80 +184,36 @@ function ChatPageContent() {
     setActiveTab('dm')
     setSelectedDmUser(targetUser)
     setMobileView('chat')
+    shouldAutoScrollRef.current = true
 
     try {
-      const { data: convs } = await supabase
-        .from('conversations')
-        .select('id')
-        .eq('household_id', currentHousehold.id)
-        .eq('type', 'private')
-
-      let dmConvId: string | null = null
-
-      if (convs && convs.length > 0) {
-        const convIds = convs.map((c) => c.id)
-        const { data: parts } = await supabase
-          .from('conversation_members')
-          .select('conversation_id, user_id')
-          .in('conversation_id', convIds)
-
-        if (parts) {
-          for (const cId of convIds) {
-            const userIdsInConv = parts.filter((p) => p.conversation_id === cId).map((p) => p.user_id)
-            if (userIdsInConv.includes(userProfile.user_id) && userIdsInConv.includes(targetUser.user_id)) {
-              dmConvId = cId
-              break
-            }
-          }
-        }
+      const res = await fetch('/api/chat/dm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetUserId: targetUser.user_id }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.conversationId) {
+        toast.error(json.error || 'Failed to open private chat')
+        return
       }
-
-      if (!dmConvId) {
-        const { data: newConv } = await supabase
-          .from('conversations')
-          .insert({
-            household_id: currentHousehold.id,
-            name: `DM: ${userProfile.full_name} & ${targetUser.full_name}`,
-            type: 'private',
-          })
-          .select('id')
-          .single()
-
-        if (newConv) {
-          dmConvId = newConv.id
-          const { error: memberErr } = await supabase.from('conversation_members').insert([
-            { conversation_id: newConv.id, user_id: userProfile.user_id },
-            { conversation_id: newConv.id, user_id: targetUser.user_id },
-          ])
-          if (memberErr) {
-            console.error('Failed to add conversation members:', memberErr)
-            toast.error('Could not set up private chat. Ask your admin to run the latest database policies.')
-          }
-        }
-      }
-
-      if (dmConvId) {
-        setActiveConvId(dmConvId)
-        fetchMessages(dmConvId)
-      }
+      setActiveConvId(json.conversationId)
+      fetchMessages(json.conversationId)
     } catch {
       toast.error('Failed to open private DM')
     }
-  }, [currentHousehold, userProfile, supabase])
+  }, [currentHousehold, userProfile])
 
   // Open DM from ?dm=userId query param (e.g. from profile or family page)
   useEffect(() => {
     if (!dmUserId || loading || !userProfile || members.length === 0) return
     if (dmUserId === userProfile.user_id) return
     const target = members.find((m) => m.user_id === dmUserId)
-    if (target) selectDmUser(target)
+    if (target) {
+      shouldAutoScrollRef.current = true
+      selectDmUser(target)
+    }
   }, [dmUserId, loading, userProfile, members, selectDmUser])
-
-  const scrollToBottom = () => {
-    setTimeout(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-    }, 100)
-  }
 
   const handleSendMessage = async (e?: React.FormEvent, type: 'text' | 'image' | 'audio' = 'text', mediaUrl?: string) => {
     if (e) e.preventDefault()
@@ -274,7 +245,8 @@ function ChatPageContent() {
       }
 
       setContent('')
-      scrollToBottom()
+      shouldAutoScrollRef.current = true
+      requestAnimationFrame(() => scrollToBottom('smooth'))
     } catch (err: any) {
       toast.error(err.message || 'Failed to send message')
     } finally {
@@ -449,7 +421,7 @@ function ChatPageContent() {
           </div>
 
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-secondary/20 min-h-0">
+          <div ref={messagesScrollRef} className="flex-1 overflow-y-auto p-4 space-y-4 bg-secondary/20 min-h-0">
             {messages.length === 0 ? (
               <div className="text-center py-16 text-muted-foreground space-y-2">
                 <MessageSquare className="h-8 w-8 mx-auto opacity-40" />

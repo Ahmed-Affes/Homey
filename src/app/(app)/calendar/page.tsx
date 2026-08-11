@@ -21,6 +21,7 @@ import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { WeekCalendarView } from '@/components/calendar/WeekCalendarView'
 import { EventDetailDialog } from '@/components/calendar/EventDetailDialog'
+import { EventLocationField } from '@/components/calendar/EventLocationField'
 import { EmptyState } from '@/components/design/EmptyState'
 
 const COLOR_OPTIONS = [
@@ -212,8 +213,7 @@ export default function CalendarPage() {
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label className="text-xs font-medium">Location</Label>
-        <Input placeholder="Optional" value={location} onChange={(e) => setLocation(e.target.value)} />
+        <EventLocationField value={location} onChange={setLocation} />
       </div>
       <div className="space-y-1.5">
         <Label className="text-xs font-medium">Notes</Label>

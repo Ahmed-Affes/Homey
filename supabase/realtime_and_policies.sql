@@ -37,11 +37,20 @@ create policy "Household members can view conversation members"
 drop policy if exists "Users can join conversations in their household" on conversation_members;
 create policy "Users can join conversations in their household"
   on conversation_members for insert with check (
-    user_id = auth.uid()
-    and exists (
+    exists (
       select 1 from conversations c
       where c.id = conversation_members.conversation_id
       and is_household_member(c.household_id)
+    )
+    and (
+      user_id = auth.uid()
+      or exists (
+        select 1 from profiles p
+        where p.user_id = conversation_members.user_id
+        and p.household_id = (
+          select c2.household_id from conversations c2 where c2.id = conversation_members.conversation_id
+        )
+      )
     )
   );
 
