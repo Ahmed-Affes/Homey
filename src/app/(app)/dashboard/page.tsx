@@ -284,6 +284,24 @@ export default function DashboardPage() {
         return
       }
 
+      // Prevent joining own household or sending invite to oneself
+      if (house.id === currentHousehold?.id || house.owner_id === user.id) {
+        toast.error('You cannot accept an invitation to your own household!')
+        return
+      }
+
+      const { data: existingMember } = await supabase
+        .from('household_members')
+        .select('id')
+        .eq('household_id', house.id)
+        .eq('user_id', user.id)
+        .maybeSingle()
+
+      if (existingMember) {
+        toast.error('You are already a member of this household!')
+        return
+      }
+
       await supabase.from('household_members').upsert({
         household_id: house.id,
         user_id: user.id,
