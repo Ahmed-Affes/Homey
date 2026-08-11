@@ -271,30 +271,47 @@ export default function DashboardPage() {
         return
       }
 
+      const cleanCode = joinCode.trim()
+
       const { data: house, error: findErr } = await supabase
         .from('households')
         .select('*')
-        .eq('invite_code', joinCode.trim())
-        .single()
+        .ilike('invite_code', cleanCode)
+        .maybeSingle()
 
       if (findErr || !house) {
-        toast.error('Invalid invite code')
+        toast.error('Invalid invite code. Please check your 8-character code.')
         return
       }
 
-      await supabase.from('household_members').insert({
+      await supabase.from('household_members').upsert({
         household_id: house.id,
         user_id: user.id,
         role: 'member',
-      })
+      }, { onConflict: 'household_id,user_id' })
 
-      await supabase
+      const { data: updatedProfile } = await supabase
         .from('profiles')
         .update({ household_id: house.id, role: 'member' })
         .eq('user_id', user.id)
+        .select()
+        .single()
+
+      if (updatedProfile) {
+        setUserProfile(updatedProfile)
+      }
+
+      const { data: householdMembers } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('household_id', house.id)
+
+      if (householdMembers) {
+        useHouseholdStore.getState().setMembers(householdMembers)
+      }
 
       setCurrentHousehold(house)
-      toast.success(`Joined "${house.name}"!`)
+      toast.success(`Successfully joined "${house.name}"!`)
       setIsJoinOpen(false)
     } catch (err: any) {
       toast.error(err.message || 'Failed to join household')

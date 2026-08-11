@@ -182,54 +182,54 @@ export default function LandingPage() {
         </div>
 
         {/* Seve.live Style Interactive Editor Demo Canvas */}
-        <div className="studio-panel glow-border-teal p-4 sm:p-6 text-left max-w-5xl mx-auto rounded-3xl shadow-2xl relative overflow-hidden bg-slate-900 text-white border-slate-800">
+        <div className="p-4 sm:p-6 text-left max-w-5xl mx-auto rounded-3xl shadow-2xl relative overflow-hidden bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-800">
           {/* Top Window Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b border-slate-800/80">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2">
               <div className="h-3 w-3 rounded-full bg-rose-500/80" />
               <div className="h-3 w-3 rounded-full bg-amber-500/80" />
               <div className="h-3 w-3 rounded-full bg-emerald-500/80" />
-              <span className="text-xs font-bold text-slate-400 ml-2 font-mono">homey.app/studio-demo</span>
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 ml-2 font-mono">homey.app/studio-demo</span>
             </div>
 
             {/* Interactive Canvas Tabs */}
-            <div className="flex items-center gap-1.5 overflow-x-auto p-1 bg-slate-950/80 rounded-2xl border border-slate-800 text-xs font-bold">
+            <div className="flex items-center gap-1.5 overflow-x-auto p-1 bg-slate-100 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs font-bold">
               <button
                 onClick={() => setActiveTab('dashboard')}
-                className={`px-3 py-1.5 rounded-xl transition-all ${
-                  activeTab === 'dashboard' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
+                  activeTab === 'dashboard' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Dashboard
               </button>
               <button
                 onClick={() => setActiveTab('chores')}
-                className={`px-3 py-1.5 rounded-xl transition-all ${
-                  activeTab === 'chores' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
+                  activeTab === 'chores' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Chores & Points
               </button>
               <button
                 onClick={() => setActiveTab('lists')}
-                className={`px-3 py-1.5 rounded-xl transition-all ${
-                  activeTab === 'lists' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
+                  activeTab === 'lists' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Live Lists
               </button>
               <button
                 onClick={() => setActiveTab('calendar')}
-                className={`px-3 py-1.5 rounded-xl transition-all ${
-                  activeTab === 'calendar' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
+                  activeTab === 'calendar' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Calendar
               </button>
               <button
                 onClick={() => setActiveTab('chat')}
-                className={`px-3 py-1.5 rounded-xl transition-all ${
-                  activeTab === 'chat' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
+                  activeTab === 'chat' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Group Chat
@@ -241,57 +241,57 @@ export default function LandingPage() {
           <div className="min-h-[300px] flex flex-col justify-center">
             {activeTab === 'dashboard' && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-3">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Today&apos;s Chores</span>
-                    <span className="text-[10px] font-extrabold text-teal-400 bg-teal-950 px-2 py-0.5 rounded-full border border-teal-800">+15 pts</span>
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Today&apos;s Chores</span>
+                    <span className="text-[10px] font-extrabold text-teal-600 dark:text-teal-400 bg-teal-100 dark:bg-teal-950 px-2 py-0.5 rounded-full border border-teal-300 dark:border-teal-800">+15 pts</span>
                   </div>
                   <div className="space-y-2">
-                    <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-200">Take out recycling & trash</span>
-                      <Check className="h-4 w-4 text-emerald-400" />
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-xs">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Take out recycling & trash</span>
+                      <Check className="h-4 w-4 text-emerald-500" />
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-200">Wipe kitchen counters</span>
-                      <Clock className="h-3.5 w-3.5 text-amber-400" />
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-xs">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Wipe kitchen counters</span>
+                      <Clock className="h-3.5 w-3.5 text-amber-500" />
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-3">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Leaderboard</span>
-                    <Award className="h-4 w-4 text-amber-400" />
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Leaderboard</span>
+                    <Award className="h-4 w-4 text-amber-500" />
                   </div>
                   <div className="space-y-2">
-                    <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-xs">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-extrabold text-amber-400">#1</span>
-                        <span className="text-xs font-bold text-slate-200">Alex Morgan</span>
+                        <span className="text-xs font-extrabold text-amber-500">#1</span>
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Alex Morgan</span>
                       </div>
-                      <span className="text-xs font-extrabold text-teal-400">140 pts</span>
+                      <span className="text-xs font-extrabold text-teal-600 dark:text-teal-400">140 pts</span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-xs">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-500">#2</span>
-                        <span className="text-xs font-bold text-slate-200">Sam Morgan</span>
+                        <span className="text-xs font-bold text-slate-400">#2</span>
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Sam Morgan</span>
                       </div>
-                      <span className="text-xs font-extrabold text-slate-400">95 pts</span>
+                      <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400">95 pts</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-3">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Weekly Groceries</span>
-                    <span className="text-xs font-mono font-extrabold text-teal-400">75%</span>
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Weekly Groceries</span>
+                    <span className="text-xs font-mono font-extrabold text-teal-600 dark:text-teal-400">75%</span>
                   </div>
-                  <div className="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
+                  <div className="h-2 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div className="h-full bg-gradient-to-r from-teal-500 to-emerald-400 w-3/4 rounded-full" />
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-xs">
                     <span className="text-xs font-bold text-slate-400 line-through">Organic Whole Milk (2L)</span>
-                    <Check className="h-4 w-4 text-emerald-400" />
+                    <Check className="h-4 w-4 text-emerald-500" />
                   </div>
                 </div>
               </div>
@@ -299,16 +299,16 @@ export default function LandingPage() {
 
             {activeTab === 'chores' && (
               <div className="space-y-4">
-                <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-3">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h4 className="font-extrabold text-sm text-slate-200">Task: Vacuum living room rug</h4>
+                    <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-200">Task: Vacuum living room rug</h4>
                     <span className="teal-badge text-[10px] uppercase font-bold px-2.5 py-0.5">Photo Proof Attached</span>
                   </div>
-                  <div className="flex items-center gap-4 bg-slate-900 p-3 rounded-xl border border-slate-800">
-                    <img src="https://images.unsplash.com/photo-1558317374-067fb5f30001?auto=format&fit=crop&w=200&q=80" alt="Proof" className="h-16 w-20 rounded-lg object-cover border border-slate-700" />
+                  <div className="flex items-center gap-4 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <img src="https://images.unsplash.com/photo-1558317374-067fb5f30001?auto=format&fit=crop&w=200&q=80" alt="Proof" className="h-16 w-20 rounded-lg object-cover border border-slate-200 dark:border-slate-700" />
                     <div className="space-y-1">
-                      <span className="text-xs font-bold text-slate-300 block">Submitted by Sam (Child)</span>
-                      <span className="text-[11px] text-teal-400 font-extrabold flex items-center gap-1"><Award className="h-3.5 w-3.5" /> +25 Reward Points</span>
+                      <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">Submitted by Sam (Child)</span>
+                      <span className="text-[11px] text-teal-600 dark:text-teal-400 font-extrabold flex items-center gap-1"><Award className="h-3.5 w-3.5 text-amber-500" /> +25 Reward Points</span>
                     </div>
                   </div>
                 </div>
@@ -317,53 +317,53 @@ export default function LandingPage() {
 
             {activeTab === 'lists' && (
               <div className="space-y-3">
-                <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <CheckSquare className="h-5 w-5 text-teal-400" />
+                    <CheckSquare className="h-5 w-5 text-teal-600 dark:text-teal-400" />
                     <div>
-                      <h4 className="font-extrabold text-sm text-slate-200">Weekend Groceries List</h4>
-                      <span className="text-xs text-slate-400">8 of 10 items bought • Real-time Sync</span>
+                      <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-200">Weekend Groceries List</h4>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">8 of 10 items bought • Real-time Sync</span>
                     </div>
                   </div>
-                  <span className="text-xs font-mono font-extrabold text-emerald-400 bg-emerald-950 px-3 py-1 rounded-xl border border-emerald-800">80% Done</span>
+                  <span className="text-xs font-mono font-extrabold text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950 px-3 py-1 rounded-xl border border-emerald-300 dark:border-emerald-800">80% Done</span>
                 </div>
               </div>
             )}
 
             {activeTab === 'calendar' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-teal-400">Today at 4:30 PM</span>
-                    <span className="text-[10px] font-bold text-slate-400">Dr. Smith Clinic</span>
+                    <span className="text-xs font-extrabold text-teal-600 dark:text-teal-400">Today at 4:30 PM</span>
+                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">Dr. Smith Clinic</span>
                   </div>
-                  <h4 className="font-extrabold text-base text-slate-200">Pediatric Dental Checkup</h4>
-                  <p className="text-xs text-slate-400">Participating: Mom, Alex, Sam</p>
+                  <h4 className="font-extrabold text-base text-slate-900 dark:text-slate-200">Pediatric Dental Checkup</h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Participating: Mom, Alex, Sam</p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-indigo-400">Saturday 10:00 AM</span>
-                    <span className="text-[10px] font-bold text-slate-400">Community Park</span>
+                    <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">Saturday 10:00 AM</span>
+                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">Community Park</span>
                   </div>
-                  <h4 className="font-extrabold text-base text-slate-200">Family Outdoor Picnic & Games</h4>
-                  <p className="text-xs text-slate-400">Participating: All Household Members</p>
+                  <h4 className="font-extrabold text-base text-slate-900 dark:text-slate-200">Family Outdoor Picnic & Games</h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Participating: All Household Members</p>
                 </div>
               </div>
             )}
 
             {activeTab === 'chat' && (
-              <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-3">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-3">
                 <div className="flex items-center gap-3">
                   <img src="https://i.pravatar.cc/32?img=1" alt="Mom" className="h-8 w-8 rounded-full border border-teal-500" />
-                  <div className="bg-slate-900 p-2.5 rounded-2xl border border-slate-800 text-xs text-slate-200">
-                    <span className="font-extrabold text-teal-400 block mb-0.5">Mom</span>
+                  <div className="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-slate-200 shadow-xs">
+                    <span className="font-extrabold text-teal-600 dark:text-teal-400 block mb-0.5">Mom</span>
                     Can someone pick up fresh apples on the way back from school? 🍎
                   </div>
                 </div>
                 <div className="flex items-center gap-3 justify-end">
-                  <div className="bg-teal-900/60 p-2.5 rounded-2xl border border-teal-700/60 text-xs text-white">
-                    <span className="font-extrabold text-teal-200 block mb-0.5">Alex</span>
+                  <div className="teal-btn-primary p-2.5 rounded-2xl text-xs text-white shadow-xs">
+                    <span className="font-extrabold text-teal-100 block mb-0.5">Alex</span>
                     I got it! Added to the shared list. 👍
                   </div>
                 </div>
