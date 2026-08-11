@@ -212,8 +212,12 @@ export default function DashboardPage() {
                 <p className="text-xs text-muted-foreground mt-1">{t('dashboard.createHouseholdDesc')}</p>
               </div>
               <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-                <DialogTrigger className="w-full">
-                  <div className="teal-btn-primary w-full py-2.5 text-sm font-semibold rounded-lg cursor-pointer">{t('dashboard.createNew')}</div>
+                <DialogTrigger
+                  nativeButton={false}
+                  className="w-full"
+                  render={<div className="teal-btn-primary w-full py-2.5 text-sm font-semibold rounded-lg cursor-pointer" />}
+                >
+                  {t('dashboard.createNew')}
                 </DialogTrigger>
                 <DialogContent className="rounded-xl">
                   <DialogHeader><DialogTitle>{t('dashboard.createHousehold')}</DialogTitle></DialogHeader>
@@ -234,8 +238,14 @@ export default function DashboardPage() {
                 <p className="text-xs text-muted-foreground mt-1">{t('dashboard.joinHouseholdDesc')}</p>
               </div>
               <Dialog open={isJoinOpen} onOpenChange={setIsJoinOpen}>
-                <DialogTrigger className="w-full">
-                  <div className="w-full py-2.5 text-sm font-semibold rounded-lg border border-border bg-secondary/50 hover:bg-secondary transition-colors cursor-pointer">{t('dashboard.enterCode')}</div>
+                <DialogTrigger
+                  nativeButton={false}
+                  className="w-full"
+                  render={
+                    <div className="w-full py-2.5 text-sm font-semibold rounded-lg border border-border bg-secondary/50 hover:bg-secondary transition-colors cursor-pointer" />
+                  }
+                >
+                  {t('dashboard.enterCode')}
                 </DialogTrigger>
                 <DialogContent className="rounded-xl">
                   <DialogHeader><DialogTitle>{t('dashboard.joinHousehold')}</DialogTitle></DialogHeader>

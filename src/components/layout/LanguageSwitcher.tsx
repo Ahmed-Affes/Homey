@@ -17,16 +17,18 @@ export function LanguageSwitcher({ compact }: { compact?: boolean }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger>
-        <Button
-          variant="ghost"
-          size={compact ? 'icon' : 'sm'}
-          className="h-9 rounded-lg gap-1.5 text-xs font-medium"
-          aria-label="Change language"
-        >
-          <Globe className="h-4 w-4 text-indigo-500" />
-          {!compact && <span>{current?.native ?? 'EN'}</span>}
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size={compact ? 'icon' : 'sm'}
+            className="h-9 rounded-lg gap-1.5 text-xs font-medium"
+            aria-label="Change language"
+          />
+        }
+      >
+        <Globe className="h-4 w-4 text-indigo-500" />
+        {!compact && <span>{current?.native ?? 'EN'}</span>}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[140px]">
         {LOCALES.map((l) => (

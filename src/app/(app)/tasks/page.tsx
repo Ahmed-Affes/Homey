@@ -192,10 +192,12 @@ export default function TasksPage() {
         description={t('tasks.description')}
         actions={
           <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); if (!open) resetForm() }}>
-            <DialogTrigger>
-              <Button className="teal-btn-primary h-9 px-4 text-sm rounded-lg gap-2">
-                <Plus className="h-4 w-4" /> {t('tasks.addChore')}
-              </Button>
+            <DialogTrigger
+              render={
+                <Button className="teal-btn-primary h-9 px-4 text-sm rounded-lg gap-2" />
+              }
+            >
+              <Plus className="h-4 w-4" /> {t('tasks.addChore')}
             </DialogTrigger>
             <DialogContent className="rounded-xl max-w-md">
               <DialogHeader>

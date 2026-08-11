@@ -210,7 +210,9 @@ export function UserMenu({ mobileOpen, onMobileOpenChange, trigger }: UserMenuPr
 
   return (
     <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
-      <DropdownMenuTrigger>{trigger}</DropdownMenuTrigger>
+      <DropdownMenuTrigger nativeButton={false} render={<div className="inline-flex cursor-pointer" />}>
+        {trigger}
+      </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[min(calc(100vw-2rem),20rem)] p-3 rounded-xl border-border/60">
         <MenuBody onNavigate={() => setDropdownOpen(false)} />
       </DropdownMenuContent>
