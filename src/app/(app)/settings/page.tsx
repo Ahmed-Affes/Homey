@@ -14,6 +14,7 @@ import { SettingsShell, Bell, Save, FileText, Download } from '@/components/sett
 import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm'
 import { useRouter } from 'next/navigation'
 import { LogOut } from 'lucide-react'
+import { canManageHousehold } from '@/lib/roles'
 
 export default function SettingsPage() {
   const router = useRouter()
@@ -69,9 +70,15 @@ export default function SettingsPage() {
     }
   }
 
+  const canEditHousehold = canManageHousehold(userProfile?.role)
+
   const handleUpdateHousehold = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!currentHousehold || !householdName.trim()) return
+    if (!canEditHousehold) {
+      toast.error('Only owners or parents/admins can update household settings.')
+      return
+    }
     setUpdatingHousehold(true)
     try {
       const { error } = await supabase.from('households').update({ name: householdName.trim() }).eq('id', currentHousehold.id)
@@ -186,15 +193,23 @@ export default function SettingsPage() {
                     <p className="text-xs text-muted-foreground mt-0.5">Manage your household name and invite code.</p>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-                    <form onSubmit={handleUpdateHousehold} className="space-y-4">
+                    {canEditHousehold ? (
+                      <form onSubmit={handleUpdateHousehold} className="space-y-4">
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium">Household name</Label>
+                          <Input required value={householdName} onChange={(e) => setHouseholdName(e.target.value)} className="h-10" />
+                        </div>
+                        <Button type="submit" disabled={updatingHousehold} className="teal-btn-primary gap-2 rounded-lg">
+                          <Save className="h-4 w-4" /> {updatingHousehold ? 'Saving...' : 'Update name'}
+                        </Button>
+                      </form>
+                    ) : (
                       <div className="space-y-2">
                         <Label className="text-xs font-medium">Household name</Label>
-                        <Input required value={householdName} onChange={(e) => setHouseholdName(e.target.value)} className="h-10" />
+                        <Input readOnly value={householdName} className="h-10 bg-secondary/50" />
+                        <p className="text-[10px] text-muted-foreground">Only owners or parents/admins can change the household name.</p>
                       </div>
-                      <Button type="submit" disabled={updatingHousehold} className="teal-btn-primary gap-2 rounded-lg">
-                        <Save className="h-4 w-4" /> {updatingHousehold ? 'Saving...' : 'Update name'}
-                      </Button>
-                    </form>
+                    )}
                     <div className="space-y-4 md:border-l md:border-border/60 md:pl-8">
                       <div className="space-y-2">
                         <Label className="text-xs font-medium">Invite code</Label>

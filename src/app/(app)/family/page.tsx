@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { createClient } from '@/lib/supabase/client'
 import { copyToClipboard } from '@/lib/utils/clipboard'
-import { isOwnerOrAdmin } from '@/lib/roles'
+import { isOwner, canRemoveMembers } from '@/lib/roles'
 import { toast } from 'sonner'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
@@ -31,10 +31,12 @@ export default function FamilyPage() {
     else toast.info(`Invite Link: ${link}`)
   }
 
+  const actorRole = userProfile?.role
+  const canKickMembers = canRemoveMembers(actorRole)
+
   const handleRegenerateCode = async () => {
     if (!currentHousehold) return
-    const isOwner = userProfile?.role === 'owner'
-    if (!isOwner) {
+    if (!isOwner(actorRole)) {
       toast.error('Only the household owner can regenerate the invite code.')
       return
     }
@@ -88,11 +90,12 @@ export default function FamilyPage() {
           members={members}
           inviteCode={currentHousehold?.invite_code}
           inviteUrl={inviteUrl}
-          isOwnerOrAdmin={isOwnerOrAdmin(userProfile?.role)}
+          canRemoveMembers={canKickMembers}
+          isOwner={isOwner(actorRole)}
           currentUserId={userProfile?.user_id}
-          actorRole={userProfile?.role}
+          actorRole={actorRole}
           kickingId={kickingId}
-          onKickMember={handleKickMember}
+          onKickMember={canKickMembers ? handleKickMember : undefined}
           regenerating={regenerating}
           onCopyCode={handleCopyCode}
           onCopyLink={handleCopyLink}

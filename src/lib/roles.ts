@@ -27,6 +27,41 @@ export function isOwnerOrAdmin(role: UserRole | string | null | undefined): bool
   return role === 'owner' || role === 'admin'
 }
 
+export function isOwner(role: UserRole | string | null | undefined): boolean {
+  return role === 'owner'
+}
+
+/** Parent/admin or owner — manage household name, etc. */
+export function canManageHousehold(role: UserRole | string | null | undefined): boolean {
+  return isOwnerOrAdmin(role)
+}
+
+/** Only the household creator */
+export function canRegenerateInvite(role: UserRole | string | null | undefined): boolean {
+  return role === 'owner'
+}
+
+/** Owner or parent/admin may remove other members */
+export function canRemoveMembers(role: UserRole | string | null | undefined): boolean {
+  return isOwnerOrAdmin(role)
+}
+
+/** Whether actor may remove a specific member */
+export function canRemoveTargetMember(
+  actorRole: UserRole | string | null | undefined,
+  targetRole: UserRole | string | null | undefined
+): boolean {
+  if (!canRemoveMembers(actorRole)) return false
+  if (targetRole === 'owner') return false
+  if (targetRole === 'admin' && actorRole !== 'owner') return false
+  return true
+}
+
+/** Owner/admin can delete tasks & events created by others */
+export function canDeleteOthersContent(role: UserRole | string | null | undefined): boolean {
+  return isOwnerOrAdmin(role)
+}
+
 /** Roles selectable at signup (owner is assigned when you create a household) */
 export type SignupRole = 'admin' | 'member' | 'child'
 

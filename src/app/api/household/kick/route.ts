@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { canRemoveMembers, canRemoveTargetMember, resolveRoleAfterLeave } from '@/lib/roles'
+import type { UserRole } from '@/types/database'
 
 /** POST — owner/admin removes a member from the household */
 export async function POST(request: Request) {
@@ -20,7 +22,7 @@ export async function POST(request: Request) {
 
     const { data: actorProfile } = await admin
       .from('profiles')
-      .select('household_id, role')
+      .select('household_id')
       .eq('user_id', user.id)
       .maybeSingle()
 
@@ -28,8 +30,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'You are not in a household.' }, { status: 400 })
     }
 
-    if (actorProfile.role !== 'owner' && actorProfile.role !== 'admin') {
-      return NextResponse.json({ error: 'Only owners or admins can remove members.' }, { status: 403 })
+    const { data: actorMembership } = await admin
+      .from('household_members')
+      .select('role')
+      .eq('household_id', actorProfile.household_id)
+      .eq('user_id', user.id)
+      .maybeSingle()
+
+    const actorRole = (actorMembership?.role ?? 'member') as UserRole
+
+    if (!canRemoveMembers(actorRole)) {
+      return NextResponse.json({ error: 'Only owners or parents/admins can remove members.' }, { status: 403 })
     }
 
     const { data: targetMembership } = await admin
@@ -43,12 +54,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Member not found in your household.' }, { status: 404 })
     }
 
-    if (targetMembership.role === 'owner') {
-      return NextResponse.json({ error: 'Cannot remove the household owner.' }, { status: 400 })
-    }
+    const targetRole = targetMembership.role as UserRole
 
-    if (targetMembership.role === 'admin' && actorProfile.role !== 'owner') {
-      return NextResponse.json({ error: 'Only the owner can remove admins.' }, { status: 403 })
+    if (!canRemoveTargetMember(actorRole, targetRole)) {
+      if (targetRole === 'owner') {
+        return NextResponse.json({ error: 'Cannot remove the household owner.' }, { status: 400 })
+      }
+      return NextResponse.json({ error: 'Only the owner can remove parents/admins.' }, { status: 403 })
     }
 
     await admin
@@ -57,9 +69,11 @@ export async function POST(request: Request) {
       .eq('household_id', actorProfile.household_id)
       .eq('user_id', userId)
 
+    const roleAfterKick = resolveRoleAfterLeave(targetRole)
+
     await admin
       .from('profiles')
-      .update({ household_id: null, role: 'member' })
+      .update({ household_id: null, role: roleAfterKick })
       .eq('user_id', userId)
 
     const { data: members } = await admin

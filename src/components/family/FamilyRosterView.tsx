@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import type { Profile } from '@/types/database'
-import { getRoleLabel, ROLE_DESCRIPTIONS } from '@/lib/roles'
+import { getRoleLabel, ROLE_DESCRIPTIONS, canRemoveTargetMember } from '@/lib/roles'
 import { getDirectMessageHref } from '@/lib/chat/dm'
 
 const ROLE_COLORS: Record<string, string> = {
@@ -24,7 +24,8 @@ interface FamilyRosterViewProps {
   members: Profile[]
   inviteCode?: string
   inviteUrl: string
-  isOwnerOrAdmin: boolean
+  canRemoveMembers: boolean
+  isOwner: boolean
   regenerating: boolean
   currentUserId?: string
   actorRole?: string
@@ -39,7 +40,8 @@ export function FamilyRosterView({
   members,
   inviteCode,
   inviteUrl,
-  isOwnerOrAdmin,
+  canRemoveMembers,
+  isOwner,
   regenerating,
   currentUserId,
   actorRole,
@@ -54,10 +56,10 @@ export function FamilyRosterView({
   const rest = members.filter((m) => m.role !== 'owner' && m.role !== 'admin')
 
   const showKick = (m: Profile) =>
+    canRemoveMembers &&
     onKickMember &&
     m.user_id !== currentUserId &&
-    m.role !== 'owner' &&
-    (m.role !== 'admin' || actorRole === 'owner')
+    canRemoveTargetMember(actorRole, m.role)
 
   return (
     <div className="flex flex-col xl:flex-row gap-6 min-w-0 w-full">
@@ -192,7 +194,7 @@ export function FamilyRosterView({
 
           <p className="text-[10px] text-muted-foreground break-all font-mono leading-relaxed">{inviteUrl}</p>
 
-          {isOwnerOrAdmin && (
+          {isOwner && (
             <Button variant="ghost" size="sm" className="w-full h-8 text-xs gap-1" onClick={onRegenerate} disabled={regenerating}>
               {regenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
               Regenerate code
