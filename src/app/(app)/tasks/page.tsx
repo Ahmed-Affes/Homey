@@ -16,6 +16,7 @@ import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { EmptyState } from '@/components/design/EmptyState'
 import { TaskKanbanView } from '@/components/tasks/TaskKanbanView'
+import { TaskDetailDialog } from '@/components/tasks/TaskDetailDialog'
 import { Task } from '@/types/database'
 
 export default function TasksPage() {
@@ -27,6 +28,8 @@ export default function TasksPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null)
+  const [isDetailOpen, setIsDetailOpen] = useState(false)
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -249,9 +252,18 @@ export default function TasksPage() {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onStatusChange={handleUpdateStatus}
+          onTaskClick={(task) => { setSelectedTask(task); setIsDetailOpen(true) }}
           loading={loading}
         />
       )}
+
+      <TaskDetailDialog
+        task={selectedTask}
+        open={isDetailOpen}
+        onOpenChange={setIsDetailOpen}
+        members={members}
+        onStatusChange={handleUpdateStatus}
+      />
     </PageTransition>
   )
 }

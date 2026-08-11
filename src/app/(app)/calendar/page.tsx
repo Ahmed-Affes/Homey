@@ -14,17 +14,13 @@ import { toast } from 'sonner'
 import {
   Calendar as CalendarIcon,
   Plus,
-  Clock,
-  MapPin,
   Check,
-  Trash2,
-  Edit2,
-  ExternalLink,
 } from 'lucide-react'
 import { Event } from '@/types/database'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { WeekCalendarView } from '@/components/calendar/WeekCalendarView'
+import { EventDetailDialog } from '@/components/calendar/EventDetailDialog'
 import { EmptyState } from '@/components/design/EmptyState'
 
 const COLOR_OPTIONS = [
@@ -324,50 +320,15 @@ export default function CalendarPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Detail dialog */}
-      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="rounded-xl max-w-md">
-          {selectedEvent && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Badge className="teal-badge text-[10px]">Event</Badge>
-                <div className="flex gap-1">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleOpenEdit(selectedEvent)}>
-                    <Edit2 className="h-4 w-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDeleteEvent(selectedEvent.id)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="h-3 w-3 rounded-full" style={{ backgroundColor: selectedEvent.color || '#6366f1' }} />
-                <h2 className="text-xl font-semibold">{selectedEvent.title}</h2>
-              </div>
-              {selectedEvent.description && (
-                <p className="text-sm text-muted-foreground bg-secondary/50 p-3 rounded-lg">{selectedEvent.description}</p>
-              )}
-              <div className="space-y-2 text-sm">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Clock className="h-4 w-4 text-indigo-500" />
-                  {new Date(selectedEvent.start_time).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })}
-                  {selectedEvent.end_time && ` – ${new Date(selectedEvent.end_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
-                </div>
-                {selectedEvent.location && (
-                  <a
-                    href={`https://maps.google.com/?q=${encodeURIComponent(selectedEvent.location)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-2 text-indigo-500 hover:underline"
-                  >
-                    <MapPin className="h-4 w-4" /> {selectedEvent.location} <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Event detail */}
+      <EventDetailDialog
+        event={selectedEvent}
+        open={isDetailOpen}
+        onOpenChange={setIsDetailOpen}
+        members={members}
+        onEdit={handleOpenEdit}
+        onDelete={handleDeleteEvent}
+      />
     </PageTransition>
   )
 }

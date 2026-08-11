@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo } from 'react'
-import { motion } from 'framer-motion'
+import { useMemo, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   Clock,
   Award,
@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   Play,
+  ChevronRight,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Task } from '@/types/database'
@@ -24,11 +25,11 @@ import { Search } from 'lucide-react'
 
 type ColumnId = 'pending' | 'in_progress' | 'completed' | 'approved'
 
-const COLUMNS: { id: ColumnId; label: string; accent: string; dot: string }[] = [
-  { id: 'pending', label: 'To do', accent: 'border-t-slate-400', dot: 'bg-slate-400' },
-  { id: 'in_progress', label: 'In progress', accent: 'border-t-indigo-500', dot: 'bg-indigo-500' },
-  { id: 'completed', label: 'Awaiting approval', accent: 'border-t-amber-500', dot: 'bg-amber-500' },
-  { id: 'approved', label: 'Done & rewarded', accent: 'border-t-emerald-500', dot: 'bg-emerald-500' },
+const COLUMNS: { id: ColumnId; label: string; mobileLabel: string; accent: string; dot: string }[] = [
+  { id: 'pending', label: 'To do', mobileLabel: 'To do', accent: 'border-t-slate-400', dot: 'bg-slate-400' },
+  { id: 'in_progress', label: 'In progress', mobileLabel: 'Active', accent: 'border-t-indigo-500', dot: 'bg-indigo-500' },
+  { id: 'completed', label: 'Awaiting approval', mobileLabel: 'Review', accent: 'border-t-amber-500', dot: 'bg-amber-500' },
+  { id: 'approved', label: 'Done & rewarded', mobileLabel: 'Done', accent: 'border-t-emerald-500', dot: 'bg-emerald-500' },
 ]
 
 const PRIORITY_STYLES = {
@@ -43,7 +44,146 @@ interface TaskKanbanViewProps {
   searchQuery: string
   onSearchChange: (q: string) => void
   onStatusChange: (task: Task, status: string) => void
+  onTaskClick?: (task: Task) => void
   loading?: boolean
+}
+
+function TaskCard({
+  task,
+  col,
+  members,
+  idx,
+  onStatusChange,
+  onTaskClick,
+}: {
+  task: Task
+  col: (typeof COLUMNS)[0]
+  members: Profile[]
+  idx: number
+  onStatusChange: (task: Task, status: string) => void
+  onTaskClick?: (task: Task) => void
+}) {
+  const isOverdue =
+    task.due_date &&
+    new Date(task.due_date) < new Date() &&
+    col.id !== 'approved' &&
+    col.id !== 'completed'
+
+  return (
+    <motion.div
+      key={task.id}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: idx * 0.03, duration: 0.25 }}
+      className={cn(
+        'rounded-lg border border-border/60 border-l-[3px] bg-card hover:shadow-md transition-shadow overflow-hidden',
+        PRIORITY_STYLES[task.priority]
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onTaskClick?.(task)}
+        className="w-full text-left p-3 space-y-2 hover:bg-secondary/20 transition-colors"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-sm font-medium text-foreground leading-snug">{task.title}</p>
+          <span className="shrink-0 flex items-center gap-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-md">
+            <Award className="h-3 w-3" /> {task.points}
+          </span>
+        </div>
+        {task.description && (
+          <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">{task.description}</p>
+        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {task.due_date && (
+            <span className={cn('text-[10px] flex items-center gap-0.5', isOverdue ? 'text-rose-500 font-medium' : 'text-muted-foreground')}>
+              <Clock className="h-3 w-3" />
+              {new Date(task.due_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+            </span>
+          )}
+          <Badge variant="outline" className="text-[9px] capitalize h-4 px-1">{task.priority}</Badge>
+        </div>
+        {task.assignees && task.assignees.length > 0 && (
+          <div className="flex items-center gap-1 pt-0.5">
+            {task.assignees.slice(0, 3).map((a) => {
+              const m = members.find((mem) => mem.user_id === a.user_id)
+              return (
+                <Avatar key={a.user_id} className="h-5 w-5 ring-1 ring-background">
+                  <AvatarImage src={m?.avatar_url || ''} />
+                  <AvatarFallback className="text-[8px] bg-indigo-600 text-white">{m?.full_name?.slice(0, 1) || '?'}</AvatarFallback>
+                </Avatar>
+              )
+            })}
+          </div>
+        )}
+        <div className="flex items-center gap-1 text-[10px] text-indigo-500 pt-0.5">
+          View details <ChevronRight className="h-3 w-3" />
+        </div>
+      </button>
+
+      <div className="px-3 pb-3 pt-0">
+        {col.id === 'pending' && (
+          <Button size="sm" variant="outline" className="w-full h-8 text-[11px] rounded-md gap-1" onClick={() => onStatusChange(task, 'in_progress')}>
+            <Play className="h-3 w-3" /> Start
+          </Button>
+        )}
+        {col.id === 'in_progress' && (
+          <Button size="sm" className="w-full h-8 text-[11px] teal-btn-primary rounded-md" onClick={() => onStatusChange(task, 'completed')}>
+            Mark complete
+          </Button>
+        )}
+        {col.id === 'completed' && (
+          <Button size="sm" className="w-full h-8 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-md gap-1" onClick={() => onStatusChange(task, 'approved')}>
+            <ShieldCheck className="h-3 w-3" /> Approve & award
+          </Button>
+        )}
+        {col.id === 'approved' && (
+          <div className="flex items-center justify-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium py-1">
+            <CheckCircle2 className="h-3.5 w-3.5" /> Points awarded
+          </div>
+        )}
+      </div>
+    </motion.div>
+  )
+}
+
+function ColumnPanel({
+  col,
+  tasks,
+  members,
+  onStatusChange,
+  onTaskClick,
+  className,
+}: {
+  col: (typeof COLUMNS)[0]
+  tasks: Task[]
+  members: Profile[]
+  onStatusChange: (task: Task, status: string) => void
+  onTaskClick?: (task: Task) => void
+  className?: string
+}) {
+  return (
+    <div className={cn('studio-panel border-t-[3px] flex flex-col', col.accent, className)}>
+      <div className="p-3 border-b border-border/60 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className={cn('h-2 w-2 rounded-full shrink-0', col.dot)} />
+          <span className="text-xs font-semibold text-foreground truncate">{col.label}</span>
+        </div>
+        <Badge variant="secondary" className="text-[10px] h-5 px-1.5 font-mono shrink-0">{tasks.length}</Badge>
+      </div>
+      <div className="flex-1 overflow-y-auto p-2 space-y-2 min-h-[80px] lg:max-h-[calc(100vh-16rem)]">
+        {tasks.length === 0 ? (
+          <div className="py-10 px-3 text-center">
+            <p className="text-[11px] text-muted-foreground">No chores here</p>
+          </div>
+        ) : (
+          tasks.map((task, idx) => (
+            <TaskCard key={task.id} task={task} col={col} members={members} idx={idx} onStatusChange={onStatusChange} onTaskClick={onTaskClick} />
+          ))
+        )}
+      </div>
+    </div>
+  )
 }
 
 export function TaskKanbanView({
@@ -52,26 +192,22 @@ export function TaskKanbanView({
   searchQuery,
   onSearchChange,
   onStatusChange,
+  onTaskClick,
   loading,
 }: TaskKanbanViewProps) {
+  const [mobileColumn, setMobileColumn] = useState<ColumnId>('pending')
+
   const filtered = useMemo(() => {
     const q = searchQuery.toLowerCase()
     return tasks.filter(
-      (t) =>
-        t.title.toLowerCase().includes(q) ||
-        (t.description?.toLowerCase().includes(q) ?? false)
+      (t) => t.title.toLowerCase().includes(q) || (t.description?.toLowerCase().includes(q) ?? false)
     )
   }, [tasks, searchQuery])
 
   const byColumn = useMemo(() => {
-    const map: Record<ColumnId, Task[]> = {
-      pending: [],
-      in_progress: [],
-      completed: [],
-      approved: [],
-    }
+    const map: Record<ColumnId, Task[]> = { pending: [], in_progress: [], completed: [], approved: [] }
     filtered.forEach((t) => {
-      const col = t.status === 'completed' ? 'completed' : t.status as ColumnId
+      const col = t.status === 'completed' ? 'completed' : (t.status as ColumnId)
       if (map[col]) map[col].push(t)
     })
     return map
@@ -91,20 +227,22 @@ export function TaskKanbanView({
   }, [filtered])
 
   const memberWorkload = useMemo(() => {
-    return members.map((m) => ({
-      member: m,
-      count: filtered.filter(
-        (t) => t.assignees?.some((a) => a.user_id === m.user_id) && t.status !== 'approved'
-      ).length,
-    })).sort((a, b) => b.count - a.count)
+    return members
+      .map((m) => ({
+        member: m,
+        count: filtered.filter((t) => t.assignees?.some((a) => a.user_id === m.user_id) && t.status !== 'approved').length,
+      }))
+      .sort((a, b) => b.count - a.count)
   }, [members, filtered])
 
+  const activeCol = COLUMNS.find((c) => c.id === mobileColumn)!
+
   return (
-    <div className="flex flex-col xl:flex-row gap-4">
-      <div className="flex-1 min-w-0 space-y-4">
+    <div className="flex flex-col xl:flex-row gap-4 min-w-0">
+      <div className="flex-1 min-w-0 space-y-3">
         {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-          <div className="relative flex-1 max-w-sm">
+        <div className="flex flex-col gap-3">
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search chores..."
@@ -115,7 +253,7 @@ export function TaskKanbanView({
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-1"><Zap className="h-3.5 w-3.5 text-indigo-500" /> {filtered.length} chores</span>
-            <span className="flex items-center gap-1"><Award className="h-3.5 w-3.5 text-amber-500" /> {totalPoints} pts available</span>
+            <span className="flex items-center gap-1"><Award className="h-3.5 w-3.5 text-amber-500" /> {totalPoints} pts open</span>
             {overdueCount > 0 && (
               <span className="flex items-center gap-1 text-rose-500 font-medium">
                 <AlertTriangle className="h-3.5 w-3.5" /> {overdueCount} overdue
@@ -124,149 +262,75 @@ export function TaskKanbanView({
           </div>
         </div>
 
-        {/* Kanban board */}
         {loading ? (
           <div className="studio-panel p-16 text-center text-muted-foreground text-sm animate-pulse">Loading board...</div>
         ) : (
-          <div className="w-full max-w-full scroll-x-contain lg:overflow-visible pb-1">
-            <div className="flex flex-col gap-3 lg:grid lg:grid-cols-4">
-              {COLUMNS.map((col) => (
-                <div
-                  key={col.id}
-                  className={cn(
-                    'w-full lg:min-w-0 studio-panel border-t-[3px] flex flex-col max-h-none lg:max-h-[calc(100vh-16rem)]',
-                    col.accent
-                  )}
+          <>
+            {/* Mobile: stage tabs */}
+            <div className="lg:hidden sticky top-[4.5rem] z-10 -mx-1 px-1 py-1 bg-background/95 backdrop-blur-sm border-b border-border/40">
+              <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-secondary/60">
+                {COLUMNS.map((col) => {
+                  const count = byColumn[col.id].length
+                  const active = mobileColumn === col.id
+                  return (
+                    <button
+                      key={col.id}
+                      type="button"
+                      onClick={() => setMobileColumn(col.id)}
+                      className={cn(
+                        'flex flex-col items-center py-2 px-1 rounded-lg transition-all min-w-0',
+                        active ? 'bg-background shadow-sm text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'
+                      )}
+                    >
+                      <div className={cn('h-1.5 w-1.5 rounded-full mb-1', col.dot, !active && 'opacity-50')} />
+                      <span className="text-[10px] font-semibold truncate w-full text-center">{col.mobileLabel}</span>
+                      <span className={cn('text-[9px] font-mono mt-0.5', active ? 'text-indigo-500' : 'text-muted-foreground')}>{count}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Mobile: single column */}
+            <div className="lg:hidden">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={mobileColumn}
+                  initial={{ opacity: 0, x: 8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -8 }}
+                  transition={{ duration: 0.2 }}
                 >
-                  <div className="p-3 border-b border-border/60 flex items-center justify-between shrink-0">
-                    <div className="flex items-center gap-2">
-                      <div className={cn('h-2 w-2 rounded-full', col.dot)} />
-                      <span className="text-xs font-semibold text-foreground">{col.label}</span>
-                    </div>
-                    <Badge variant="secondary" className="text-[10px] h-5 px-1.5 font-mono">
-                      {byColumn[col.id].length}
-                    </Badge>
-                  </div>
+                  <ColumnPanel
+                    col={activeCol}
+                    tasks={byColumn[mobileColumn]}
+                    members={members}
+                    onStatusChange={onStatusChange}
+                    onTaskClick={onTaskClick}
+                  />
+                </motion.div>
+              </AnimatePresence>
+            </div>
 
-                  <div className="flex-1 overflow-y-auto p-2 space-y-2 min-h-[120px]">
-                    {byColumn[col.id].length === 0 ? (
-                      <div className="py-8 px-3 text-center">
-                        <p className="text-[11px] text-muted-foreground">No chores here</p>
-                      </div>
-                    ) : (
-                      byColumn[col.id].map((task, idx) => {
-                        const isOverdue =
-                          task.due_date &&
-                          new Date(task.due_date) < new Date() &&
-                          col.id !== 'approved' &&
-                          col.id !== 'completed'
-
-                        return (
-                          <motion.div
-                            key={task.id}
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: idx * 0.03, duration: 0.25 }}
-                            className={cn(
-                              'rounded-lg border border-border/60 border-l-[3px] p-3 space-y-2 bg-card hover:shadow-md transition-shadow',
-                              PRIORITY_STYLES[task.priority]
-                            )}
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="text-sm font-medium text-foreground leading-snug">{task.title}</p>
-                              <span className="shrink-0 flex items-center gap-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-md">
-                                <Award className="h-3 w-3" /> {task.points}
-                              </span>
-                            </div>
-
-                            {task.description && (
-                              <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">{task.description}</p>
-                            )}
-
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {task.due_date && (
-                                <span
-                                  className={cn(
-                                    'text-[10px] flex items-center gap-0.5',
-                                    isOverdue ? 'text-rose-500 font-medium' : 'text-muted-foreground'
-                                  )}
-                                >
-                                  <Clock className="h-3 w-3" />
-                                  {new Date(task.due_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                                </span>
-                              )}
-                              <Badge variant="outline" className="text-[9px] capitalize h-4 px-1">{task.priority}</Badge>
-                            </div>
-
-                            {task.assignees && task.assignees.length > 0 && (
-                              <div className="flex items-center gap-1 pt-0.5">
-                                {task.assignees.slice(0, 3).map((a) => {
-                                  const m = members.find((mem) => mem.user_id === a.user_id)
-                                  return (
-                                    <Avatar key={a.user_id} className="h-5 w-5 ring-1 ring-background">
-                                      <AvatarImage src={m?.avatar_url || ''} />
-                                      <AvatarFallback className="text-[8px] bg-indigo-600 text-white">
-                                        {m?.full_name?.slice(0, 1) || '?'}
-                                      </AvatarFallback>
-                                    </Avatar>
-                                  )
-                                })}
-                                {task.assignees.length > 3 && (
-                                  <span className="text-[9px] text-muted-foreground">+{task.assignees.length - 3}</span>
-                                )}
-                              </div>
-                            )}
-
-                            {/* Column actions */}
-                            <div className="pt-1">
-                              {col.id === 'pending' && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="w-full h-7 text-[11px] rounded-md gap-1"
-                                  onClick={() => onStatusChange(task, 'in_progress')}
-                                >
-                                  <Play className="h-3 w-3" /> Start
-                                </Button>
-                              )}
-                              {col.id === 'in_progress' && (
-                                <Button
-                                  size="sm"
-                                  className="w-full h-7 text-[11px] teal-btn-primary rounded-md"
-                                  onClick={() => onStatusChange(task, 'completed')}
-                                >
-                                  Mark complete
-                                </Button>
-                              )}
-                              {col.id === 'completed' && (
-                                <Button
-                                  size="sm"
-                                  className="w-full h-7 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-md gap-1"
-                                  onClick={() => onStatusChange(task, 'approved')}
-                                >
-                                  <ShieldCheck className="h-3 w-3" /> Approve & award
-                                </Button>
-                              )}
-                              {col.id === 'approved' && (
-                                <div className="flex items-center justify-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium py-1">
-                                  <CheckCircle2 className="h-3.5 w-3.5" /> Points awarded
-                                </div>
-                              )}
-                            </div>
-                          </motion.div>
-                        )
-                      })
-                    )}
-                  </div>
-                </div>
+            {/* Desktop: 4-column grid */}
+            <div className="hidden lg:grid lg:grid-cols-4 gap-3">
+              {COLUMNS.map((col) => (
+                <ColumnPanel
+                  key={col.id}
+                  col={col}
+                  tasks={byColumn[col.id]}
+                  members={members}
+                  onStatusChange={onStatusChange}
+                  onTaskClick={onTaskClick}
+                />
               ))}
             </div>
-          </div>
+          </>
         )}
       </div>
 
-      {/* Sidebar */}
-      <div className="xl:w-64 shrink-0 space-y-4">
+      {/* Sidebar — desktop only */}
+      <div className="hidden xl:block xl:w-64 shrink-0 space-y-4">
         <div className="studio-panel p-4 space-y-3">
           <div className="flex items-center gap-2">
             <Trophy className="h-4 w-4 text-amber-500" />
@@ -278,7 +342,7 @@ export function TaskKanbanView({
             {COLUMNS.map((col) => (
               <div key={col.id} className="p-2 rounded-lg bg-secondary/50 text-center">
                 <p className="text-lg font-semibold font-mono">{byColumn[col.id].length}</p>
-                <p className="text-[9px] text-muted-foreground capitalize">{col.label.split(' ')[0]}</p>
+                <p className="text-[9px] text-muted-foreground">{col.mobileLabel}</p>
               </div>
             ))}
           </div>
@@ -290,24 +354,20 @@ export function TaskKanbanView({
               <AlertTriangle className="h-4 w-4" />
               <p className="text-sm font-semibold">{overdueCount} overdue</p>
             </div>
-            <p className="text-[11px] text-muted-foreground">These chores passed their due date. Nudge your family!</p>
+            <p className="text-[11px] text-muted-foreground">These chores passed their due date.</p>
           </div>
         )}
 
         {members.length > 0 && (
           <div className="studio-panel p-4 space-y-3">
-            <p className="section-label flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5" /> Workload
-            </p>
+            <p className="section-label flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> Workload</p>
             <div className="space-y-2">
               {memberWorkload.map(({ member, count }) => (
                 <div key={member.id} className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <Avatar className="h-6 w-6">
                       <AvatarImage src={member.avatar_url || ''} />
-                      <AvatarFallback className="text-[9px] bg-indigo-600 text-white">
-                        {member.full_name?.slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
+                      <AvatarFallback className="text-[9px] bg-indigo-600 text-white">{member.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <span className="text-xs font-medium truncate">{member.full_name?.split(' ')[0]}</span>
                   </div>
