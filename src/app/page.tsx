@@ -585,16 +585,16 @@ export default function LandingPage() {
       {/* Final CTA Section */}
       <ScrollReveal y={48}>
       <section className="container mx-auto px-4 py-20 max-w-4xl text-center relative z-10">
-        <div className="studio-panel p-8 sm:p-12 bg-gradient-to-br from-slate-900 via-teal-950 to-slate-950 text-white border-indigo-900/40 space-y-6 rounded-3xl shadow-2xl">
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tight">
+        <div className="studio-panel p-8 sm:p-12 space-y-6 rounded-2xl shadow-xl border border-indigo-500/20 bg-gradient-to-br from-indigo-50 via-violet-50/80 to-background dark:from-slate-900 dark:via-indigo-950/80 dark:to-slate-950 dark:border-indigo-500/20 dark:text-white">
+          <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-foreground dark:text-white">
             Ready for a smoother family routine?
           </h2>
-          <p className="text-teal-100/80 text-sm sm:text-base max-w-xl mx-auto font-medium">
+          <p className="text-muted-foreground dark:text-indigo-200/80 text-sm sm:text-base max-w-xl mx-auto">
             Create your family hub in 30 seconds. No credit card required, 100% free forever.
           </p>
           <div className="pt-2">
             <Link href="/register">
-              <Button size="lg" className="teal-btn-primary h-14 px-9 text-base font-extrabold rounded-2xl gap-2 mx-auto shadow-xl shadow-indigo-500/30">
+              <Button size="lg" className="teal-btn-primary h-12 px-8 text-base font-semibold rounded-xl gap-2 mx-auto">
                 Create Free Family Hub <ArrowRight className="h-5 w-5" />
               </Button>
             </Link>
@@ -605,38 +605,38 @@ export default function LandingPage() {
 
       {/* Footer */}
       <ScrollReveal y={24} delay={0.1}>
-      <footer className="bg-slate-950 text-slate-400 border-t border-slate-800/80 py-12 relative z-20">
+      <footer className="bg-secondary/50 dark:bg-zinc-950 text-muted-foreground border-t border-border py-12 relative z-20">
         <div className="container mx-auto px-4 max-w-6xl grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="space-y-3 md:col-span-2">
             <div className="flex items-center gap-3">
-              <div className="h-8 w-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center">
                 <Home className="h-4 w-4" />
               </div>
-              <span className="font-extrabold text-xl text-white">Homey</span>
+              <span className="font-semibold text-xl text-foreground">Homey</span>
             </div>
-            <p className="text-xs text-slate-400 max-w-xs leading-relaxed font-medium">
-              The modern studio operating system for household chores, shared calendars, real-time family chat, and lists.
+            <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
+              The modern operating system for household chores, shared calendars, real-time family chat, and lists.
             </p>
           </div>
 
-          <div className="space-y-2 text-xs font-semibold">
-            <span className="text-white font-bold block mb-3">Product</span>
-            <Link href="/login" className="block hover:text-white transition-colors">Sign In</Link>
-            <Link href="/register" className="block hover:text-white transition-colors">Register Hub</Link>
-            <Link href="/login" className="block hover:text-white transition-colors">Join with Code</Link>
+          <div className="space-y-2 text-xs font-medium">
+            <span className="text-foreground font-semibold block mb-3">Product</span>
+            <Link href="/login" className="block hover:text-foreground transition-colors">Sign In</Link>
+            <Link href="/register" className="block hover:text-foreground transition-colors">Register Hub</Link>
+            <Link href="/login" className="block hover:text-foreground transition-colors">Join with Code</Link>
           </div>
 
-          <div className="space-y-2 text-xs font-semibold">
-            <span className="text-white font-bold block mb-3">Platform</span>
-            <span className="block text-slate-500">Built with Next.js 16</span>
-            <span className="block text-slate-500">Powered by Supabase Realtime</span>
-            <span className="block text-slate-500">100% Open & Free</span>
+          <div className="space-y-2 text-xs font-medium">
+            <span className="text-foreground font-semibold block mb-3">Platform</span>
+            <span className="block text-muted-foreground">Built with Next.js 16</span>
+            <span className="block text-muted-foreground">Powered by Supabase Realtime</span>
+            <span className="block text-muted-foreground">100% Open & Free</span>
           </div>
         </div>
 
-        <div className="container mx-auto px-4 max-w-6xl pt-8 mt-8 border-t border-slate-800/80 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="container mx-auto px-4 max-w-6xl pt-8 mt-8 border-t border-border text-xs text-muted-foreground flex flex-col sm:flex-row items-center justify-between gap-4">
           <span>© {new Date().getFullYear()} Homey Family OS. All rights reserved.</span>
-          <span>Designed with seve.live studio precision.</span>
+          <span>Designed with care for modern families.</span>
         </div>
       </footer>
       </ScrollReveal>

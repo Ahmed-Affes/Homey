@@ -1,0 +1,323 @@
+'use client'
+
+import { useMemo } from 'react'
+import { motion } from 'framer-motion'
+import {
+  Clock,
+  Award,
+  AlertTriangle,
+  Trophy,
+  Users,
+  Zap,
+  ShieldCheck,
+  CheckCircle2,
+  Play,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Task } from '@/types/database'
+import type { Profile } from '@/types/database'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Input } from '@/components/ui/input'
+import { Search } from 'lucide-react'
+
+type ColumnId = 'pending' | 'in_progress' | 'completed' | 'approved'
+
+const COLUMNS: { id: ColumnId; label: string; accent: string; dot: string }[] = [
+  { id: 'pending', label: 'To do', accent: 'border-t-slate-400', dot: 'bg-slate-400' },
+  { id: 'in_progress', label: 'In progress', accent: 'border-t-indigo-500', dot: 'bg-indigo-500' },
+  { id: 'completed', label: 'Awaiting approval', accent: 'border-t-amber-500', dot: 'bg-amber-500' },
+  { id: 'approved', label: 'Done & rewarded', accent: 'border-t-emerald-500', dot: 'bg-emerald-500' },
+]
+
+const PRIORITY_STYLES = {
+  high: 'border-l-rose-500 bg-rose-500/5',
+  medium: 'border-l-amber-500 bg-amber-500/5',
+  low: 'border-l-slate-400 bg-secondary/30',
+}
+
+interface TaskKanbanViewProps {
+  tasks: Task[]
+  members: Profile[]
+  searchQuery: string
+  onSearchChange: (q: string) => void
+  onStatusChange: (task: Task, status: string) => void
+  loading?: boolean
+}
+
+export function TaskKanbanView({
+  tasks,
+  members,
+  searchQuery,
+  onSearchChange,
+  onStatusChange,
+  loading,
+}: TaskKanbanViewProps) {
+  const filtered = useMemo(() => {
+    const q = searchQuery.toLowerCase()
+    return tasks.filter(
+      (t) =>
+        t.title.toLowerCase().includes(q) ||
+        (t.description?.toLowerCase().includes(q) ?? false)
+    )
+  }, [tasks, searchQuery])
+
+  const byColumn = useMemo(() => {
+    const map: Record<ColumnId, Task[]> = {
+      pending: [],
+      in_progress: [],
+      completed: [],
+      approved: [],
+    }
+    filtered.forEach((t) => {
+      const col = t.status === 'completed' ? 'completed' : t.status as ColumnId
+      if (map[col]) map[col].push(t)
+    })
+    return map
+  }, [filtered])
+
+  const totalPoints = useMemo(
+    () => filtered.filter((t) => t.status !== 'approved').reduce((s, t) => s + t.points, 0),
+    [filtered]
+  )
+
+  const overdueCount = useMemo(() => {
+    const now = new Date()
+    now.setHours(0, 0, 0, 0)
+    return filtered.filter(
+      (t) => t.due_date && new Date(t.due_date) < now && t.status !== 'approved' && t.status !== 'completed'
+    ).length
+  }, [filtered])
+
+  const memberWorkload = useMemo(() => {
+    return members.map((m) => ({
+      member: m,
+      count: filtered.filter(
+        (t) => t.assignees?.some((a) => a.user_id === m.user_id) && t.status !== 'approved'
+      ).length,
+    })).sort((a, b) => b.count - a.count)
+  }, [members, filtered])
+
+  return (
+    <div className="flex flex-col xl:flex-row gap-4">
+      <div className="flex-1 min-w-0 space-y-4">
+        {/* Toolbar */}
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search chores..."
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              className="pl-9 h-9 rounded-lg"
+            />
+          </div>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1"><Zap className="h-3.5 w-3.5 text-indigo-500" /> {filtered.length} chores</span>
+            <span className="flex items-center gap-1"><Award className="h-3.5 w-3.5 text-amber-500" /> {totalPoints} pts available</span>
+            {overdueCount > 0 && (
+              <span className="flex items-center gap-1 text-rose-500 font-medium">
+                <AlertTriangle className="h-3.5 w-3.5" /> {overdueCount} overdue
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Kanban board */}
+        {loading ? (
+          <div className="studio-panel p-16 text-center text-muted-foreground text-sm animate-pulse">Loading board...</div>
+        ) : (
+          <div className="overflow-x-auto pb-2 -mx-1 px-1">
+            <div className="flex gap-3 min-w-[720px] lg:min-w-0 lg:grid lg:grid-cols-4">
+              {COLUMNS.map((col) => (
+                <div
+                  key={col.id}
+                  className={cn(
+                    'flex-1 min-w-[200px] lg:min-w-0 studio-panel border-t-[3px] flex flex-col max-h-[calc(100vh-16rem)]',
+                    col.accent
+                  )}
+                >
+                  <div className="p-3 border-b border-border/60 flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-2">
+                      <div className={cn('h-2 w-2 rounded-full', col.dot)} />
+                      <span className="text-xs font-semibold text-foreground">{col.label}</span>
+                    </div>
+                    <Badge variant="secondary" className="text-[10px] h-5 px-1.5 font-mono">
+                      {byColumn[col.id].length}
+                    </Badge>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-2 space-y-2 min-h-[120px]">
+                    {byColumn[col.id].length === 0 ? (
+                      <div className="py-8 px-3 text-center">
+                        <p className="text-[11px] text-muted-foreground">No chores here</p>
+                      </div>
+                    ) : (
+                      byColumn[col.id].map((task, idx) => {
+                        const isOverdue =
+                          task.due_date &&
+                          new Date(task.due_date) < new Date() &&
+                          col.id !== 'approved' &&
+                          col.id !== 'completed'
+
+                        return (
+                          <motion.div
+                            key={task.id}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: idx * 0.03, duration: 0.25 }}
+                            className={cn(
+                              'rounded-lg border border-border/60 border-l-[3px] p-3 space-y-2 bg-card hover:shadow-md transition-shadow',
+                              PRIORITY_STYLES[task.priority]
+                            )}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="text-sm font-medium text-foreground leading-snug">{task.title}</p>
+                              <span className="shrink-0 flex items-center gap-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-md">
+                                <Award className="h-3 w-3" /> {task.points}
+                              </span>
+                            </div>
+
+                            {task.description && (
+                              <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">{task.description}</p>
+                            )}
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {task.due_date && (
+                                <span
+                                  className={cn(
+                                    'text-[10px] flex items-center gap-0.5',
+                                    isOverdue ? 'text-rose-500 font-medium' : 'text-muted-foreground'
+                                  )}
+                                >
+                                  <Clock className="h-3 w-3" />
+                                  {new Date(task.due_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                                </span>
+                              )}
+                              <Badge variant="outline" className="text-[9px] capitalize h-4 px-1">{task.priority}</Badge>
+                            </div>
+
+                            {task.assignees && task.assignees.length > 0 && (
+                              <div className="flex items-center gap-1 pt-0.5">
+                                {task.assignees.slice(0, 3).map((a) => {
+                                  const m = members.find((mem) => mem.user_id === a.user_id)
+                                  return (
+                                    <Avatar key={a.user_id} className="h-5 w-5 ring-1 ring-background">
+                                      <AvatarImage src={m?.avatar_url || ''} />
+                                      <AvatarFallback className="text-[8px] bg-indigo-600 text-white">
+                                        {m?.full_name?.slice(0, 1) || '?'}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                  )
+                                })}
+                                {task.assignees.length > 3 && (
+                                  <span className="text-[9px] text-muted-foreground">+{task.assignees.length - 3}</span>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Column actions */}
+                            <div className="pt-1">
+                              {col.id === 'pending' && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="w-full h-7 text-[11px] rounded-md gap-1"
+                                  onClick={() => onStatusChange(task, 'in_progress')}
+                                >
+                                  <Play className="h-3 w-3" /> Start
+                                </Button>
+                              )}
+                              {col.id === 'in_progress' && (
+                                <Button
+                                  size="sm"
+                                  className="w-full h-7 text-[11px] teal-btn-primary rounded-md"
+                                  onClick={() => onStatusChange(task, 'completed')}
+                                >
+                                  Mark complete
+                                </Button>
+                              )}
+                              {col.id === 'completed' && (
+                                <Button
+                                  size="sm"
+                                  className="w-full h-7 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-md gap-1"
+                                  onClick={() => onStatusChange(task, 'approved')}
+                                >
+                                  <ShieldCheck className="h-3 w-3" /> Approve & award
+                                </Button>
+                              )}
+                              {col.id === 'approved' && (
+                                <div className="flex items-center justify-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium py-1">
+                                  <CheckCircle2 className="h-3.5 w-3.5" /> Points awarded
+                                </div>
+                              )}
+                            </div>
+                          </motion.div>
+                        )
+                      })
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Sidebar */}
+      <div className="xl:w-64 shrink-0 space-y-4">
+        <div className="studio-panel p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <Trophy className="h-4 w-4 text-amber-500" />
+            <p className="text-sm font-semibold">Points pool</p>
+          </div>
+          <p className="text-2xl font-semibold font-mono text-indigo-500">{totalPoints} pts</p>
+          <p className="text-[11px] text-muted-foreground">Available from open chores</p>
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            {COLUMNS.map((col) => (
+              <div key={col.id} className="p-2 rounded-lg bg-secondary/50 text-center">
+                <p className="text-lg font-semibold font-mono">{byColumn[col.id].length}</p>
+                <p className="text-[9px] text-muted-foreground capitalize">{col.label.split(' ')[0]}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {overdueCount > 0 && (
+          <div className="studio-panel p-4 border-rose-500/20 bg-rose-500/5 space-y-2">
+            <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
+              <AlertTriangle className="h-4 w-4" />
+              <p className="text-sm font-semibold">{overdueCount} overdue</p>
+            </div>
+            <p className="text-[11px] text-muted-foreground">These chores passed their due date. Nudge your family!</p>
+          </div>
+        )}
+
+        {members.length > 0 && (
+          <div className="studio-panel p-4 space-y-3">
+            <p className="section-label flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5" /> Workload
+            </p>
+            <div className="space-y-2">
+              {memberWorkload.map(({ member, count }) => (
+                <div key={member.id} className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Avatar className="h-6 w-6">
+                      <AvatarImage src={member.avatar_url || ''} />
+                      <AvatarFallback className="text-[9px] bg-indigo-600 text-white">
+                        {member.full_name?.slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-xs font-medium truncate">{member.full_name?.split(' ')[0]}</span>
+                  </div>
+                  <span className="text-xs font-mono text-muted-foreground shrink-0">{count} open</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
