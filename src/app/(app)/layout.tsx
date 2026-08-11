@@ -55,6 +55,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         if (profile) {
           setUserProfile(profile)
 
+          if (profile.role_setup_complete !== true) {
+            router.replace(`/onboarding/role?next=${encodeURIComponent(pathname)}`)
+            return
+          }
+
           if (profile.household_id) {
             const { data: household } = await supabase
               .from('households')

@@ -115,3 +115,7 @@ export function getSignupRoleLabel(role: SignupRole): string {
 export function getSignupRoleHint(role: SignupRole): string {
   return SIGNUP_ROLE_OPTIONS.find((o) => o.value === role)?.hint ?? ''
 }
+
+export function needsRoleSetup(profile: { role_setup_complete?: boolean } | null | undefined): boolean {
+  return profile?.role_setup_complete !== true
+}

@@ -10,6 +10,7 @@ create table if not exists profiles (
   birthday date,
   role text not null default 'member' check (role in ('owner','admin','member','child','guest')),
   household_id uuid,
+  role_setup_complete boolean not null default false,
   created_at timestamptz default now()
 );
 
@@ -450,17 +451,17 @@ create policy "Authenticated users can insert points transactions"
 -- Automatic Profile Creation Trigger on Auth Signup
 create or replace function public.handle_new_user()
 returns trigger as $$
+declare
+  signup_role text := new.raw_user_meta_data->>'role';
+  has_signup_role boolean := signup_role in ('admin', 'member', 'child');
 begin
-  insert into public.profiles (user_id, full_name, avatar_url, role)
+  insert into public.profiles (user_id, full_name, avatar_url, role, role_setup_complete)
   values (
     new.id,
     coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)),
     new.raw_user_meta_data->>'avatar_url',
-    case
-      when new.raw_user_meta_data->>'role' in ('admin', 'member', 'child')
-        then new.raw_user_meta_data->>'role'
-      else 'member'
-    end
+    case when has_signup_role then signup_role else 'member' end,
+    has_signup_role
   );
   return new;
 end;

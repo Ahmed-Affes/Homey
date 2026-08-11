@@ -13,6 +13,7 @@ export interface Profile {
   birthday: string | null
   role: UserRole
   household_id: string | null
+  role_setup_complete?: boolean
   created_at: string
 }
 

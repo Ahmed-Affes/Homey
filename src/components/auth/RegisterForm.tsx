@@ -52,7 +52,7 @@ export function RegisterForm() {
         email,
         password,
         options: {
-          data: { full_name: fullName, role: signupRole },
+          data: { full_name: fullName, role: signupRole, role_setup_complete: true },
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}`,
         },
       })
