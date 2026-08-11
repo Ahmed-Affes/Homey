@@ -3,14 +3,13 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Bell, CheckCheck, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { buttonVariants } from '@/components/ui/button'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
-import { useNotifications } from '@/lib/hooks/useNotifications'
 import { formatNotificationText } from '@/lib/notifications/types'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import type { Notification } from '@/types/database'
@@ -26,10 +25,15 @@ function timeAgo(iso: string, locale: string) {
   return `${Math.floor(hrs / 24)}d`
 }
 
-export function NotificationBell() {
+interface NotificationBellProps {
+  refresh: () => Promise<Notification[] | undefined>
+  markAllRead: () => Promise<void>
+  markRead: (ids: string[]) => Promise<void>
+}
+
+export function NotificationBell({ refresh, markAllRead, markRead }: NotificationBellProps) {
   const { unreadCount } = useHouseholdStore()
   const { locale, t } = useTranslation()
-  const { refresh, markAllRead, markRead } = useNotifications()
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<Notification[]>([])
   const [loading, setLoading] = useState(false)
@@ -53,13 +57,11 @@ export function NotificationBell() {
   return (
     <DropdownMenu open={open} onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="relative h-9 w-9 rounded-lg text-muted-foreground hover:text-foreground"
-          />
-        }
+        className={cn(
+          buttonVariants({ variant: 'ghost', size: 'icon' }),
+          'relative h-9 w-9 rounded-lg text-muted-foreground hover:text-foreground'
+        )}
+        aria-label={t('notifications.title')}
       >
         <Bell className="h-4.5 w-4.5" />
         {unreadCount > 0 && (

@@ -1,0 +1,122 @@
+-- ============================================================
+-- HOMEY — run this entire file once in Supabase SQL Editor
+-- Dashboard → SQL → New query → paste → Run
+-- ============================================================
+
+-- 1) Signup roles (admin / member / child)
+create or replace function public.handle_new_user()
+returns trigger as $$
+declare
+  signup_role text := new.raw_user_meta_data->>'role';
+  has_signup_role boolean := signup_role in ('admin', 'member', 'child');
+begin
+  insert into public.profiles (user_id, full_name, avatar_url, role, role_setup_complete)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)),
+    new.raw_user_meta_data->>'avatar_url',
+    case when has_signup_role then signup_role else 'member' end,
+    has_signup_role
+  );
+  return new;
+end;
+$$ language plpgsql security definer;
+
+-- 2) Role setup flag (Google OAuth onboarding)
+alter table profiles
+  add column if not exists role_setup_complete boolean not null default false;
+
+update profiles set role_setup_complete = true where role_setup_complete = false;
+
+-- 3) Notifications + push
+alter table profiles
+  add column if not exists push_enabled boolean not null default false,
+  add column if not exists email_notifications boolean not null default true;
+
+alter table notifications
+  add column if not exists type text,
+  add column if not exists household_id uuid references households(id) on delete cascade,
+  add column if not exists metadata jsonb default '{}'::jsonb;
+
+create table if not exists push_subscriptions (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  endpoint text unique not null,
+  p256dh text not null,
+  auth text not null,
+  user_agent text,
+  created_at timestamptz default now()
+);
+
+alter table push_subscriptions enable row level security;
+
+drop policy if exists "Users manage own push subscriptions" on push_subscriptions;
+create policy "Users manage own push subscriptions"
+  on push_subscriptions for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "System/Users can insert notifications" on notifications;
+drop policy if exists "Authenticated can insert notifications" on notifications;
+create policy "Authenticated can insert notifications"
+  on notifications for insert with check (auth.role() = 'authenticated');
+
+drop policy if exists "Users can delete own notifications" on notifications;
+create policy "Users can delete own notifications"
+  on notifications for delete using (user_id = auth.uid());
+
+-- 4) Household member policies + DM chat
+drop policy if exists "Users can leave household" on household_members;
+create policy "Users can leave household"
+  on household_members for delete using (user_id = auth.uid());
+
+drop policy if exists "Owners and admins can remove members" on household_members;
+create policy "Owners and admins can remove members"
+  on household_members for delete using (
+    user_id != auth.uid()
+    and exists (
+      select 1 from household_members hm
+      where hm.household_id = household_members.household_id
+      and hm.user_id = auth.uid()
+      and hm.role in ('owner', 'admin')
+    )
+    and not exists (
+      select 1 from household_members target
+      where target.household_id = household_members.household_id
+      and target.user_id = household_members.user_id
+      and target.role = 'owner'
+    )
+  );
+
+drop policy if exists "Household members can view conversation members" on conversation_members;
+create policy "Household members can view conversation members"
+  on conversation_members for select using (
+    exists (
+      select 1 from conversations c
+      where c.id = conversation_members.conversation_id
+      and is_household_member(c.household_id)
+    )
+  );
+
+drop policy if exists "Users can join conversations in their household" on conversation_members;
+create policy "Users can join conversations in their household"
+  on conversation_members for insert with check (
+    exists (
+      select 1 from conversations c
+      where c.id = conversation_members.conversation_id
+      and is_household_member(c.household_id)
+    )
+    and (
+      user_id = auth.uid()
+      or exists (
+        select 1 from profiles p
+        where p.user_id = conversation_members.user_id
+        and p.household_id = (
+          select c2.household_id from conversations c2 where c2.id = conversation_members.conversation_id
+        )
+      )
+    )
+  );
+
+-- 5) Realtime (ignore if already added)
+do $$ begin alter publication supabase_realtime add table profiles; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table household_members; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table notifications; exception when duplicate_object then null; end $$;

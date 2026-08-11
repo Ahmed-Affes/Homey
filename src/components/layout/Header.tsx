@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { UserMenu } from '@/components/layout/UserMenu'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
+import type { useNotifications } from '@/lib/hooks/useNotifications'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { getRoleLabel } from '@/lib/roles'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -24,9 +25,14 @@ function useIsMobile() {
   return isMobile
 }
 
-export function Header() {
+export function Header({
+  notifications,
+}: {
+  notifications: Pick<ReturnType<typeof useNotifications>, 'refresh' | 'markAllRead' | 'markRead'>
+}) {
   const { currentHousehold, userProfile } = useHouseholdStore()
   const { t } = useTranslation()
+  const { refresh, markAllRead, markRead } = notifications
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const isMobile = useIsMobile()
 
@@ -79,7 +85,7 @@ export function Header() {
           </Link>
 
           <LanguageSwitcher compact />
-          <NotificationBell />
+          <NotificationBell refresh={refresh} markAllRead={markAllRead} markRead={markRead} />
 
           {isMobile ? (
             <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open account menu">

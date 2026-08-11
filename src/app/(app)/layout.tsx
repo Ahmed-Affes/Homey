@@ -40,7 +40,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useHouseholdSync()
-  useNotifications()
+  const notifications = useNotifications()
 
   useEffect(() => {
     async function loadUserData() {
@@ -102,7 +102,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="fixed inset-0 mesh-grid-bg pointer-events-none opacity-60" />
       <Sidebar />
       <div className="flex-1 md:pl-[260px] flex flex-col min-h-screen min-w-0 overflow-x-hidden pb-nav-safe md:pb-0 relative">
-        <Header />
+        <Header notifications={notifications} />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto min-w-0 overflow-x-hidden">
           {children}
         </main>

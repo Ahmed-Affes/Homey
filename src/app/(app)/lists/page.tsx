@@ -178,9 +178,7 @@ export default function ListsPage() {
           description={t('lists.description')}
           actions={
             <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-              <DialogTrigger
-                render={<Button className="teal-btn-primary gap-2 rounded-lg" />}
-              >
+              <DialogTrigger className="teal-btn-primary gap-2 rounded-lg inline-flex items-center h-9 px-4 text-sm font-medium">
                 <Plus className="h-4 w-4" /> {t('lists.newList')}
               </DialogTrigger>
               <DialogContent className="rounded-xl max-w-md">

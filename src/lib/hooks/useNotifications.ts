@@ -55,7 +55,7 @@ export function useNotifications() {
           )
 
           if (!initialLoad.current && typeof window !== 'undefined' && document.visibilityState === 'visible') {
-            if (Notification.permission === 'granted') {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
               try {
                 new Notification(title, {
                   body: n.body || undefined,

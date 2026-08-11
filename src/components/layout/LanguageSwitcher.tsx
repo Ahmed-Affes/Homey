@@ -9,7 +9,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 export function LanguageSwitcher({ compact }: { compact?: boolean }) {
   const { locale, setLocale } = useTranslation()
@@ -18,14 +19,11 @@ export function LanguageSwitcher({ compact }: { compact?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size={compact ? 'icon' : 'sm'}
-            className="h-9 rounded-lg gap-1.5 text-xs font-medium"
-            aria-label="Change language"
-          />
-        }
+        className={cn(
+          buttonVariants({ variant: 'ghost', size: compact ? 'icon' : 'sm' }),
+          'h-9 rounded-lg gap-1.5 text-xs font-medium'
+        )}
+        aria-label="Change language"
       >
         <Globe className="h-4 w-4 text-indigo-500" />
         {!compact && <span>{current?.native ?? 'EN'}</span>}
