@@ -42,7 +42,7 @@ export function FamilyRosterView({
   const rest = members.filter((m) => m.role !== 'owner' && m.role !== 'admin')
 
   return (
-    <div className="flex flex-col xl:flex-row gap-6">
+    <div className="flex flex-col xl:flex-row gap-6 min-w-0 w-full">
       <div className="flex-1 min-w-0 space-y-6">
         {/* Org chart style — leadership row */}
         {owners.length > 0 && (
@@ -55,7 +55,7 @@ export function FamilyRosterView({
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: i * 0.05 }}
-                  className="studio-panel p-4 flex flex-col items-center text-center w-[140px] relative"
+                  className="studio-panel p-4 flex flex-col items-center text-center w-full sm:w-[140px] relative"
                 >
                   {m.role === 'owner' && <Crown className="absolute top-2 right-2 h-4 w-4 text-amber-500" />}
                   <Avatar className="h-14 w-14 ring-2 ring-indigo-500/20 mb-2">

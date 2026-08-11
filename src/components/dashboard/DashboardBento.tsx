@@ -76,15 +76,15 @@ export function DashboardBento({
         animate={{ opacity: 1, y: 0 }}
         className="md:col-span-6 lg:col-span-8 studio-panel ambient-glow-bg p-5 sm:p-6"
       >
-        <div className="flex items-center gap-4">
-          <Avatar className="h-12 w-12 ring-2 ring-indigo-500/20">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <Avatar className="h-12 w-12 ring-2 ring-indigo-500/20 shrink-0">
             <AvatarImage src={userProfile?.avatar_url || ''} />
             <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-violet-600 text-white">{userName?.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-muted-foreground">{greeting}</p>
-            <h2 className="text-xl font-semibold">{userName}</h2>
-            <p className="text-xs text-muted-foreground">{householdName}</p>
+            <h2 className="text-lg sm:text-xl font-semibold truncate">{userName}</h2>
+            <p className="text-xs text-muted-foreground truncate">{householdName}</p>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">

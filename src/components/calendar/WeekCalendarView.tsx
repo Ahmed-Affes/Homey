@@ -172,16 +172,16 @@ export function WeekCalendarView({
       {/* Main calendar grid */}
       <div className="flex-1 min-w-0 studio-panel overflow-hidden">
         {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border-b border-border/60">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 sm:p-4 border-b border-border/60">
+          <div className="flex items-center gap-2 min-w-0">
             <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" onClick={() => onWeekChange(weekOffset - 1)}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" onClick={() => onWeekChange(weekOffset + 1)}>
               <ChevronRight className="h-4 w-4" />
             </Button>
-            <div className="ml-1">
-              <p className="text-sm font-semibold text-foreground">{weekLabel}</p>
+            <div className="ml-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground truncate">{weekLabel}</p>
               <p className="text-[10px] text-muted-foreground">Week total · {formatDuration(weekTotalMs)}</p>
             </div>
           </div>
@@ -234,9 +234,9 @@ export function WeekCalendarView({
           </div>
         )}
 
-        {/* Scrollable grid */}
-        <div className="overflow-x-auto">
-          <div className="min-w-[640px]">
+        {/* Scrollable grid — contained horizontal scroll on tablet only */}
+        <div className="w-full max-w-full scroll-x-contain lg:overflow-visible">
+          <div className="min-w-[560px] lg:min-w-0">
             {/* Day headers */}
             <div className="grid border-b border-border/60" style={{ gridTemplateColumns: `56px repeat(${dayCount}, 1fr)` }}>
               <div className="p-2" />

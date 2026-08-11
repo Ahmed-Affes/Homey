@@ -113,7 +113,7 @@ export function TaskKanbanView({
               className="pl-9 h-9 rounded-lg"
             />
           </div>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-1"><Zap className="h-3.5 w-3.5 text-indigo-500" /> {filtered.length} chores</span>
             <span className="flex items-center gap-1"><Award className="h-3.5 w-3.5 text-amber-500" /> {totalPoints} pts available</span>
             {overdueCount > 0 && (
@@ -128,13 +128,13 @@ export function TaskKanbanView({
         {loading ? (
           <div className="studio-panel p-16 text-center text-muted-foreground text-sm animate-pulse">Loading board...</div>
         ) : (
-          <div className="overflow-x-auto pb-2 -mx-1 px-1">
-            <div className="flex gap-3 min-w-[720px] lg:min-w-0 lg:grid lg:grid-cols-4">
+          <div className="w-full max-w-full scroll-x-contain lg:overflow-visible pb-1">
+            <div className="flex flex-col gap-3 lg:grid lg:grid-cols-4">
               {COLUMNS.map((col) => (
                 <div
                   key={col.id}
                   className={cn(
-                    'flex-1 min-w-[200px] lg:min-w-0 studio-panel border-t-[3px] flex flex-col max-h-[calc(100vh-16rem)]',
+                    'w-full lg:min-w-0 studio-panel border-t-[3px] flex flex-col max-h-none lg:max-h-[calc(100vh-16rem)]',
                     col.accent
                   )}
                 >

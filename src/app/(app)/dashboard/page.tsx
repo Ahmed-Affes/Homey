@@ -231,13 +231,13 @@ export default function DashboardPage() {
   return (
     <PageTransition>
       <div className="space-y-4">
-        <div className="flex items-center justify-end gap-2">
-          <Button onClick={handleCopyInviteCode} variant="outline" size="sm" className="rounded-lg gap-1.5 text-xs">
-            <Copy className="h-3.5 w-3.5" /> Copy invite code
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-2">
+          <Button onClick={handleCopyInviteCode} variant="outline" size="sm" className="rounded-lg gap-1.5 text-xs w-full sm:w-auto">
+            <Copy className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Copy invite code</span>
           </Button>
-          <Link href="/tasks">
-            <Button className="teal-btn-primary h-9 px-4 text-xs rounded-lg gap-1.5">
-              Add chore <ArrowRight className="h-3.5 w-3.5" />
+          <Link href="/tasks" className="w-full sm:w-auto">
+            <Button className="teal-btn-primary h-9 px-4 text-xs rounded-lg gap-1.5 w-full sm:w-auto">
+              Add chore <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </Button>
           </Link>
         </div>

@@ -310,6 +310,22 @@
   .pb-nav-safe {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
+
+  /* ── Mobile overflow helpers ── */
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scroll-x-contain {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 @keyframes fadeInUp {
@@ -360,11 +376,11 @@
   }
 
   html {
-    @apply font-sans scroll-smooth;
+    @apply font-sans scroll-smooth overflow-x-hidden;
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground font-sans antialiased overflow-x-hidden;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 

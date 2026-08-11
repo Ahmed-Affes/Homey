@@ -21,9 +21,9 @@ export function SettingsShell({ children, onSignOut }: SettingsShellProps) {
   const [section, setSection] = useState<SettingsSection>('profile')
 
   return (
-    <div className="max-w-2xl space-y-5">
+    <div className="max-w-2xl w-full min-w-0 space-y-5">
       {/* Horizontal tabs — sits under page title, not a side rail */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+      <div className="flex flex-wrap gap-2">
         {NAV.map((item) => (
           <button
             key={item.id}

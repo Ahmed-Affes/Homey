@@ -309,8 +309,8 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-7rem)] sm:h-[calc(100dvh-6rem)] -mx-4 sm:-mx-6 lg:-mx-8">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-4 flex-1 min-h-0 px-4 sm:px-6 lg:px-8">
+    <div className="flex flex-col h-[calc(100dvh-8.5rem)] sm:h-[calc(100dvh-7.5rem)] min-w-0 w-full">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 flex-1 min-h-0 min-w-0">
         {/* Sidebar */}
         <div
           className={`lg:col-span-4 studio-panel flex flex-col min-h-0 rounded-xl lg:rounded-xl overflow-hidden ${
@@ -498,13 +498,13 @@ export default function ChatPage() {
             ))}
           </div>
 
-          <form onSubmit={(e) => handleSendMessage(e, 'text')} className="p-3 border-t border-border/60 flex items-center gap-2 shrink-0">
+          <form onSubmit={(e) => handleSendMessage(e, 'text')} className="p-2 sm:p-3 border-t border-border/60 flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
             <Button
               type="button"
               variant="ghost"
               size="icon"
               onClick={recording ? stopVoiceRecording : startVoiceRecording}
-              className={`h-10 w-10 rounded-lg shrink-0 ${recording ? 'text-rose-500 animate-pulse' : ''}`}
+              className={`h-9 w-9 sm:h-10 sm:w-10 rounded-lg shrink-0 ${recording ? 'text-rose-500 animate-pulse' : ''}`}
             >
               {recording ? <StopCircle className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
             </Button>
@@ -513,10 +513,11 @@ export default function ChatPage() {
               value={content}
               disabled={recording}
               onChange={(e) => setContent(e.target.value)}
-              className="flex-1 h-10 rounded-lg text-sm"
+              className="flex-1 min-w-0 h-9 sm:h-10 rounded-lg text-sm"
             />
-            <Button type="submit" disabled={sending || (!content.trim() && !recording)} className="h-10 px-4 teal-btn-primary rounded-lg gap-1.5 shrink-0">
-              <Send className="h-4 w-4" /> Send
+            <Button type="submit" disabled={sending || (!content.trim() && !recording)} className="h-9 w-9 sm:h-10 sm:w-auto sm:px-4 teal-btn-primary rounded-lg gap-1.5 shrink-0 p-0 sm:p-2">
+              <Send className="h-4 w-4" />
+              <span className="hidden sm:inline">Send</span>
             </Button>
           </form>
         </div>

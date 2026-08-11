@@ -55,7 +55,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, badge, actions, className }: PageHeaderProps) {
   return (
-    <div className={cn('flex flex-col sm:flex-row sm:items-end justify-between gap-4', className)}>
+    <div className={cn('flex flex-col sm:flex-row sm:items-end justify-between gap-4 min-w-0', className)}>
       <div className="space-y-1">
         {badge && (
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium teal-badge mb-2">
@@ -65,7 +65,7 @@ export function PageHeader({ title, description, badge, actions, className }: Pa
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">{title}</h1>
         {description && <p className="text-sm text-muted-foreground max-w-lg">{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
     </div>
   )
 }

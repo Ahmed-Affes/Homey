@@ -47,12 +47,13 @@ export function ProfileView({
   const isTarget = (p: Profile) => p.user_id === targetUserId || p.id === targetUserId
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto min-w-0 w-full">
       {/* Hero banner */}
       <div className="studio-panel overflow-hidden relative">
         <div className="h-24 sm:h-32 bg-gradient-to-r from-indigo-500/20 via-violet-500/15 to-transparent" />
-        <div className="px-5 sm:px-8 pb-6 -mt-12 sm:-mt-14 flex flex-col sm:flex-row sm:items-end gap-4">
-          <div className="relative">
+        <div className="px-5 sm:px-8 pb-6 -mt-12 sm:-mt-14 flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+          <div className="relative shrink-0">
             <Avatar className="h-24 w-24 ring-4 ring-background shadow-xl">
               <AvatarImage src={profile?.avatar_url || ''} />
               <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-2xl">
@@ -65,33 +66,34 @@ export function ProfileView({
               </div>
             )}
           </div>
-          <div className="flex-1 pb-1">
+          <div className="flex-1 pb-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl font-semibold">{profile?.full_name || 'Member'}</h1>
+              <h1 className="text-xl sm:text-2xl font-semibold truncate">{profile?.full_name || 'Member'}</h1>
               {userRank && (
                 <Badge className="teal-badge text-[10px] gap-1"><Trophy className="h-3 w-3" /> Rank #{userRank}</Badge>
               )}
             </div>
             <Badge variant="secondary" className="text-[10px] capitalize mt-1">{profile?.role || 'Member'}</Badge>
           </div>
-          <div className="flex gap-4 sm:gap-6">
+          <div className="flex flex-wrap gap-4 sm:gap-6 sm:ml-auto">
             {[
               { label: 'Points', value: totalPoints, icon: Award, color: 'text-amber-500' },
               { label: 'Done', value: completedTasksCount, icon: CheckSquare, color: 'text-emerald-500' },
               { label: 'Rate', value: `${completionRate}%`, icon: TrendingUp, color: 'text-indigo-500' },
             ].map((s) => (
-              <div key={s.label} className="text-center">
+              <div key={s.label} className="text-center min-w-[4.5rem]">
                 <s.icon className={cn('h-4 w-4 mx-auto mb-0.5', s.color)} />
                 <p className="text-lg font-semibold font-mono">{s.value}</p>
                 <p className="text-[9px] text-muted-foreground">{s.label}</p>
               </div>
             ))}
           </div>
+          </div>
         </div>
       </div>
 
       {/* Tab pills */}
-      <div className="flex gap-1 p-1 rounded-lg bg-secondary/50 w-fit">
+      <div className="flex flex-wrap gap-1 p-1 rounded-lg bg-secondary/50 w-full sm:w-fit max-w-full">
         {([
           ['overview', 'Leaderboard', Trophy],
           ['tasks', `Chores (${tasks.length})`, CheckSquare],
