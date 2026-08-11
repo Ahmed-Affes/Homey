@@ -124,3 +124,12 @@ do $$ begin alter publication supabase_realtime add table notifications; excepti
 -- 6) Presence last seen
 alter table profiles add column if not exists last_seen_at timestamptz;
 create index if not exists idx_profiles_last_seen on profiles (last_seen_at desc);
+
+-- 7) Task proof workflow
+alter table tasks add column if not exists proof_type text default 'photo'
+  check (proof_type in ('photo', 'text', 'none'));
+alter table task_assignees add column if not exists completion_note text;
+alter table task_assignees drop constraint if exists task_assignees_status_check;
+alter table task_assignees add constraint task_assignees_status_check
+  check (status in ('pending', 'in_progress', 'completed', 'approved'));
+insert into storage.buckets (id, name, public) values ('task-proofs', 'task-proofs', true) on conflict (id) do nothing;

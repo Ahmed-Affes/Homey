@@ -215,7 +215,9 @@ export default function DashboardPage() {
                 <DialogTrigger
                   nativeButton={false}
                   className="w-full"
-                  render={<div className="teal-btn-primary w-full py-2.5 text-sm font-semibold rounded-lg cursor-pointer" />}
+                  render={
+                    <div className="teal-btn-primary w-full py-2.5 text-sm font-semibold rounded-lg cursor-pointer flex items-center justify-center text-center px-4" />
+                  }
                 >
                   {t('dashboard.createNew')}
                 </DialogTrigger>
@@ -242,7 +244,7 @@ export default function DashboardPage() {
                   nativeButton={false}
                   className="w-full"
                   render={
-                    <div className="w-full py-2.5 text-sm font-semibold rounded-lg border border-border bg-secondary/50 hover:bg-secondary transition-colors cursor-pointer" />
+                    <div className="w-full py-2.5 text-sm font-semibold rounded-lg border border-border bg-secondary/50 hover:bg-secondary transition-colors cursor-pointer flex items-center justify-center text-center px-4" />
                   }
                 >
                   {t('dashboard.enterCode')}

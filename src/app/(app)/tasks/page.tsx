@@ -17,20 +17,16 @@ import { PageHeader } from '@/components/design/cards'
 import { EmptyState } from '@/components/design/EmptyState'
 import { TaskKanbanView } from '@/components/tasks/TaskKanbanView'
 import { TaskDetailDialog } from '@/components/tasks/TaskDetailDialog'
-import { TaskRewardDialog, type TaskRewardAward } from '@/components/tasks/TaskRewardDialog'
-import { Task } from '@/types/database'
+import { TaskCompleteDialog, type TaskCompletionPayload } from '@/components/tasks/TaskCompleteDialog'
+import { Task, TaskProofType } from '@/types/database'
 import { emitNotification } from '@/lib/notifications/client'
 import { useTranslation } from '@/components/providers/I18nProvider'
-
-function taskStatusLabel(status: string, t: (key: string) => string): string {
-  const map: Record<string, string> = {
-    pending: t('tasks.statusTodo'),
-    in_progress: t('tasks.statusInProgress'),
-    completed: t('tasks.statusReview'),
-    approved: t('tasks.statusDone'),
-  }
-  return map[status] ?? status.replace('_', ' ')
-}
+import {
+  deriveTaskStatus,
+  getAssigneeRecord,
+  isTaskCreator,
+  assigneesAwaitingApproval,
+} from '@/lib/tasks/taskHelpers'
 
 export default function TasksPage() {
   const supabase = createClient()
@@ -44,8 +40,8 @@ export default function TasksPage() {
   const [submitting, setSubmitting] = useState(false)
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
-  const [rewardTask, setRewardTask] = useState<Task | null>(null)
-  const [rewardOpen, setRewardOpen] = useState(false)
+  const [completeTask, setCompleteTask] = useState<Task | null>(null)
+  const [completeOpen, setCompleteOpen] = useState(false)
   const [approving, setApproving] = useState(false)
 
   const [title, setTitle] = useState('')
@@ -53,10 +49,16 @@ export default function TasksPage() {
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium')
   const [points, setPoints] = useState(10)
   const [dueDate, setDueDate] = useState('')
+  const [proofType, setProofType] = useState<TaskProofType>('photo')
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([])
 
+  const userId = userProfile?.user_id
+
   useEffect(() => {
-    if (!currentHousehold) { setLoading(false); return }
+    if (!currentHousehold) {
+      setLoading(false)
+      return
+    }
     fetchTasks()
   }, [currentHousehold])
 
@@ -75,9 +77,23 @@ export default function TasksPage() {
     }
   }
 
-  const toggleAssignee = (userId: string) => {
+  async function syncTaskStatus(taskId: string, assignees: Task['assignees']) {
+    const status = deriveTaskStatus(assignees)
+    await supabase.from('tasks').update({ status }).eq('id', taskId)
+  }
+
+  async function uploadProofFile(file: File, taskId: string, assigneeId: string) {
+    const ext = file.name.split('.').pop() || 'jpg'
+    const path = `${taskId}/${assigneeId}-${Date.now()}.${ext}`
+    const { error } = await supabase.storage.from('task-proofs').upload(path, file, { upsert: true })
+    if (error) throw error
+    const { data } = supabase.storage.from('task-proofs').getPublicUrl(path)
+    return data.publicUrl
+  }
+
+  const toggleAssignee = (uid: string) => {
     setSelectedAssignees((prev) =>
-      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
+      prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]
     )
   }
 
@@ -87,6 +103,7 @@ export default function TasksPage() {
     setPriority('medium')
     setPoints(10)
     setDueDate('')
+    setProofType('photo')
     setSelectedAssignees([])
   }
 
@@ -109,13 +126,14 @@ export default function TasksPage() {
           points: Number(points) || 0,
           due_date: dueDate ? new Date(dueDate).toISOString() : null,
           created_by: userProfile.user_id,
+          proof_type: proofType,
           status: 'pending',
         })
         .select()
         .single()
       if (taskErr) throw taskErr
       await supabase.from('task_assignees').insert(
-        selectedAssignees.map((uId) => ({ task_id: task.id, user_id: uId }))
+        selectedAssignees.map((uId) => ({ task_id: task.id, user_id: uId, status: 'pending' }))
       )
       toast.success(t('tasks.added'))
       void emitNotification({
@@ -134,43 +152,144 @@ export default function TasksPage() {
     }
   }
 
-  const finalizeApproval = async (taskObj: Task, awards: TaskRewardAward[]) => {
+  const handleStartTask = async (taskObj: Task) => {
+    if (!userId) return
+    const mine = getAssigneeRecord(taskObj, userId)
+    if (!mine || mine.status !== 'pending') {
+      toast.error(t('tasks.notAssignee'))
+      return
+    }
+    try {
+      await supabase
+        .from('task_assignees')
+        .update({ status: 'in_progress' })
+        .eq('task_id', taskObj.id)
+        .eq('user_id', userId)
+
+      const nextAssignees = (taskObj.assignees ?? []).map((a) =>
+        a.user_id === userId ? { ...a, status: 'in_progress' as const } : a
+      )
+      await syncTaskStatus(taskObj.id, nextAssignees)
+
+      void emitNotification({
+        householdId: currentHousehold!.id,
+        type: 'task.started',
+        metadata: { title: taskObj.title },
+        targetUserIds: taskObj.created_by ? [taskObj.created_by] : undefined,
+      })
+      toast.success(t('tasks.started'))
+      fetchTasks()
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('tasks.failedUpdate'))
+    }
+  }
+
+  const handleCompleteSubmit = async (payload: TaskCompletionPayload) => {
+    if (!completeTask || !userId) return
+    const mine = getAssigneeRecord(completeTask, userId)
+    if (!mine || mine.status !== 'in_progress') {
+      toast.error(t('tasks.notAssignee'))
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      let photoProofUrl = payload.photoProofUrl ?? null
+      if (payload.file) {
+        photoProofUrl = await uploadProofFile(payload.file, completeTask.id, userId)
+      }
+
+      await supabase
+        .from('task_assignees')
+        .update({
+          status: 'completed',
+          completed_at: new Date().toISOString(),
+          photo_proof_url: photoProofUrl,
+          completion_note: payload.completionNote ?? null,
+        })
+        .eq('task_id', completeTask.id)
+        .eq('user_id', userId)
+
+      const nextAssignees = (completeTask.assignees ?? []).map((a) =>
+        a.user_id === userId
+          ? {
+              ...a,
+              status: 'completed' as const,
+              completed_at: new Date().toISOString(),
+              photo_proof_url: photoProofUrl,
+              completion_note: payload.completionNote ?? null,
+            }
+          : a
+      )
+      await syncTaskStatus(completeTask.id, nextAssignees)
+
+      void emitNotification({
+        householdId: currentHousehold!.id,
+        type: 'task.completed',
+        metadata: { title: completeTask.title },
+        targetUserIds: completeTask.created_by ? [completeTask.created_by] : undefined,
+      })
+
+      toast.success(t('tasks.submittedForApproval'))
+      setCompleteOpen(false)
+      setCompleteTask(null)
+      setIsDetailOpen(false)
+      fetchTasks()
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('tasks.failedUpdate'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const approveAssignee = async (taskObj: Task, assigneeUserId: string) => {
+    if (!isTaskCreator(taskObj, userId)) {
+      toast.error(t('tasks.creatorOnlyApprove'))
+      return
+    }
+    const assignee = taskObj.assignees?.find((a) => a.user_id === assigneeUserId)
+    if (!assignee || assignee.status !== 'completed') {
+      toast.error(t('tasks.noCompletionToApprove'))
+      return
+    }
+
     setApproving(true)
     try {
-      const { error } = await supabase.from('tasks').update({ status: 'approved' }).eq('id', taskObj.id)
-      if (error) throw error
+      await supabase
+        .from('task_assignees')
+        .update({ status: 'approved' })
+        .eq('task_id', taskObj.id)
+        .eq('user_id', assigneeUserId)
+
+      const nextAssignees = (taskObj.assignees ?? []).map((a) =>
+        a.user_id === assigneeUserId ? { ...a, status: 'approved' as const } : a
+      )
+      await syncTaskStatus(taskObj.id, nextAssignees)
+
+      if (taskObj.points > 0) {
+        await supabase.from('points_transactions').insert({
+          user_id: assigneeUserId,
+          points: taskObj.points,
+          reason: `Completed task: ${taskObj.title}`,
+        })
+        void emitNotification({
+          householdId: currentHousehold!.id,
+          type: 'points.earned',
+          metadata: { title: taskObj.title, points: taskObj.points },
+          targetUserIds: [assigneeUserId],
+        })
+        toast.success(t('tasks.approvedPts', { pts: taskObj.points }))
+      } else {
+        toast.success(t('tasks.approved'))
+      }
 
       void emitNotification({
         householdId: currentHousehold!.id,
         type: 'task.approved',
         metadata: { title: taskObj.title },
+        targetUserIds: [assigneeUserId],
       })
 
-      const withPoints = awards.filter((a) => a.points > 0)
-      if (withPoints.length > 0) {
-        await supabase.from('points_transactions').insert(
-          withPoints.map((a) => ({
-            user_id: a.userId,
-            points: a.points,
-            reason: `Completed task: ${taskObj.title}`,
-          }))
-        )
-        for (const a of withPoints) {
-          void emitNotification({
-            householdId: currentHousehold!.id,
-            type: 'points.earned',
-            metadata: { title: taskObj.title, points: a.points },
-            targetUserIds: [a.userId],
-          })
-        }
-        const total = withPoints.reduce((s, a) => s + a.points, 0)
-        toast.success(t('tasks.approvedPtsSplit', { pts: total, count: withPoints.length }))
-      } else {
-        toast.success(t('tasks.approved'))
-      }
-
-      setRewardOpen(false)
-      setRewardTask(null)
       setIsDetailOpen(false)
       fetchTasks()
     } catch (err: unknown) {
@@ -181,57 +300,30 @@ export default function TasksPage() {
   }
 
   const handleApproveRequest = (taskObj: Task) => {
-    const count = taskObj.assignees?.length ?? 0
-    if (count > 1) {
-      setRewardTask(taskObj)
-      setRewardOpen(true)
+    const awaiting = assigneesAwaitingApproval(taskObj)
+    if (awaiting.length === 1) {
+      void approveAssignee(taskObj, awaiting[0].user_id)
       return
     }
-    const userId = taskObj.assignees?.[0]?.user_id
-    if (!userId) {
-      toast.error(t('tasks.assigneeRequired'))
-      return
-    }
-    void finalizeApproval(taskObj, [{ userId, points: taskObj.points }])
+    setSelectedTask(taskObj)
+    setIsDetailOpen(true)
   }
 
-  const handleUpdateStatus = async (taskObj: Task, newStatus: string) => {
-    if (newStatus === 'approved') {
-      handleApproveRequest(taskObj)
-      return
-    }
-
-    try {
-      const { error } = await supabase.from('tasks').update({ status: newStatus }).eq('id', taskObj.id)
-      if (error) throw error
-
-      if (newStatus === 'completed') {
-        void emitNotification({
-          householdId: currentHousehold!.id,
-          type: 'task.completed',
-          metadata: { title: taskObj.title },
-        })
-        toast.success(t('tasks.movedTo', { status: taskStatusLabel(newStatus, t) }))
-      } else if (newStatus === 'in_progress') {
-        void emitNotification({
-          householdId: currentHousehold!.id,
-          type: 'task.started',
-          metadata: { title: taskObj.title },
-        })
-        toast.success(t('tasks.movedTo', { status: taskStatusLabel(newStatus, t) }))
-      } else {
-        toast.success(t('tasks.movedTo', { status: taskStatusLabel(newStatus, t) }))
-      }
-      fetchTasks()
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : t('tasks.failedUpdate'))
-    }
+  const handleCompleteRequest = (taskObj: Task) => {
+    setCompleteTask(taskObj)
+    setCompleteOpen(true)
   }
 
   if (!currentHousehold && !loading) {
     return (
       <PageTransition>
-        <EmptyState icon={CheckSquare} title={t('common.noHousehold')} description={t('empty.noHouseholdTasks')} actionLabel={t('common.goToDashboard')} actionHref="/dashboard" />
+        <EmptyState
+          icon={CheckSquare}
+          title={t('common.noHousehold')}
+          description={t('empty.noHouseholdTasks')}
+          actionLabel={t('common.goToDashboard')}
+          actionHref="/dashboard"
+        />
       </PageTransition>
     )
   }
@@ -281,6 +373,17 @@ export default function TasksPage() {
                   </div>
                 </div>
                 <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">{t('tasks.proofType')}</Label>
+                  <Select value={proofType} onValueChange={(v) => setProofType(v as TaskProofType)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="photo">{t('tasks.proofTypePhoto')}</SelectItem>
+                      <SelectItem value="text">{t('tasks.proofTypeText')}</SelectItem>
+                      <SelectItem value="none">{t('tasks.proofTypeNone')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
                   <Label className="text-xs font-medium">{t('tasks.dueDate')}</Label>
                   <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
                 </div>
@@ -297,13 +400,7 @@ export default function TasksPage() {
                             onClick={() => toggleAssignee(m.user_id)}
                             className={`flex items-center gap-2 p-2 rounded-lg text-left text-xs border transition-all ${selected ? 'bg-indigo-500/10 border-indigo-500/40' : 'border-transparent hover:bg-secondary'}`}
                           >
-                            <UserAvatar
-                              userId={m.user_id}
-                              name={m.full_name}
-                              src={m.avatar_url}
-                              className="h-6 w-6"
-                              fallbackClassName="bg-indigo-600 text-white text-[9px]"
-                            />
+                            <UserAvatar userId={m.user_id} name={m.full_name} src={m.avatar_url} className="h-6 w-6" fallbackClassName="bg-indigo-600 text-white text-[9px]" />
                             <span className="truncate">{m.full_name}</span>
                             {selected && <Check className="h-3 w-3 text-indigo-500 ml-auto" />}
                           </button>
@@ -325,20 +422,16 @@ export default function TasksPage() {
       />
 
       {!loading && tasks.length === 0 ? (
-        <EmptyState
-          icon={CheckSquare}
-          title={t('tasks.boardEmpty')}
-          description={t('tasks.boardEmptyDesc')}
-          actionLabel={t('tasks.addChore')}
-          onAction={() => setIsCreateOpen(true)}
-        />
+        <EmptyState icon={CheckSquare} title={t('tasks.boardEmpty')} description={t('tasks.boardEmptyDesc')} actionLabel={t('tasks.addChore')} onAction={() => setIsCreateOpen(true)} />
       ) : (
         <TaskKanbanView
           tasks={tasks}
           members={members}
+          currentUserId={userId}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          onStatusChange={handleUpdateStatus}
+          onStartTask={handleStartTask}
+          onCompleteRequest={handleCompleteRequest}
           onApproveRequest={handleApproveRequest}
           onTaskClick={(task) => { setSelectedTask(task); setIsDetailOpen(true) }}
           loading={loading}
@@ -350,17 +443,19 @@ export default function TasksPage() {
         open={isDetailOpen}
         onOpenChange={setIsDetailOpen}
         members={members}
-        onStatusChange={handleUpdateStatus}
-        onApproveRequest={handleApproveRequest}
+        currentUserId={userId}
+        onStartTask={handleStartTask}
+        onCompleteRequest={handleCompleteRequest}
+        onApproveAssignee={approveAssignee}
+        approving={approving}
       />
 
-      <TaskRewardDialog
-        task={rewardTask}
-        members={members}
-        open={rewardOpen}
-        onOpenChange={setRewardOpen}
-        onConfirm={(awards) => rewardTask && void finalizeApproval(rewardTask, awards)}
-        submitting={approving}
+      <TaskCompleteDialog
+        task={completeTask}
+        open={completeOpen}
+        onOpenChange={setCompleteOpen}
+        onSubmit={(payload) => void handleCompleteSubmit(payload)}
+        submitting={submitting}
       />
     </PageTransition>
   )

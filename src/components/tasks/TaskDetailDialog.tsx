@@ -10,6 +10,7 @@ import {
   CalendarDays,
   Users,
   Circle,
+  UserPen,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getRoleLabelI18n } from '@/lib/roles'
@@ -20,6 +21,11 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import type { Task, Profile } from '@/types/database'
 import { useMemo } from 'react'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import {
+  getAssigneeRecord,
+  isTaskCreator,
+  creatorName,
+} from '@/lib/tasks/taskHelpers'
 
 type ColumnId = 'pending' | 'in_progress' | 'completed' | 'approved'
 
@@ -42,13 +48,23 @@ function buildPriorityConfig(t: (key: string) => string) {
   }
 }
 
+const ASSIGNEE_STATUS_LABEL: Record<string, string> = {
+  pending: 'tasks.assigneePending',
+  in_progress: 'tasks.assigneeActive',
+  completed: 'tasks.assigneeReview',
+  approved: 'tasks.assigneeDone',
+}
+
 interface TaskDetailDialogProps {
   task: Task | null
   open: boolean
   onOpenChange: (open: boolean) => void
   members: Profile[]
-  onStatusChange: (task: Task, status: string) => void
-  onApproveRequest?: (task: Task) => void
+  currentUserId?: string
+  onStartTask: (task: Task) => void
+  onCompleteRequest: (task: Task) => void
+  onApproveAssignee: (task: Task, assigneeUserId: string) => void
+  approving?: boolean
 }
 
 function getStepIndex(status: string): number {
@@ -63,8 +79,11 @@ export function TaskDetailDialog({
   open,
   onOpenChange,
   members,
-  onStatusChange,
-  onApproveRequest,
+  currentUserId,
+  onStartTask,
+  onCompleteRequest,
+  onApproveAssignee,
+  approving,
 }: TaskDetailDialogProps) {
   const { t } = useTranslation()
   const STATUS_STEPS = useMemo(() => buildStatusSteps(t), [t])
@@ -80,19 +99,9 @@ export function TaskDetailDialog({
     task.status !== 'approved' &&
     task.status !== 'completed'
 
-  const assigneeProfiles = (task.assignees || [])
-    .map((a) => members.find((m) => m.user_id === a.user_id))
-    .filter(Boolean) as Profile[]
-
-  const handleAction = (status: string) => {
-    if (status === 'approved' && onApproveRequest) {
-      onApproveRequest(task)
-      if ((task.assignees?.length ?? 0) <= 1) onOpenChange(false)
-      return
-    }
-    onStatusChange(task, status)
-    onOpenChange(false)
-  }
+  const myAssignee = getAssigneeRecord(task, currentUserId)
+  const isCreator = isTaskCreator(task, currentUserId)
+  const publisher = creatorName(task, members)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -100,7 +109,6 @@ export function TaskDetailDialog({
         className="p-0 gap-0 max-w-[min(100%-2rem,28rem)] overflow-hidden max-h-[90dvh] flex flex-col [&_[data-slot=dialog-close]]:top-5 [&_[data-slot=dialog-close]]:right-5"
         showCloseButton
       >
-        {/* Header */}
         <div className="px-6 pt-6 pb-5 border-b border-border/60 shrink-0">
           <div className="flex items-start gap-4 pr-10">
             <div className="min-w-0 flex-1 space-y-2">
@@ -111,6 +119,12 @@ export function TaskDetailDialog({
                 <Badge className={cn('text-[10px] border capitalize', priority.className)}>{priority.label}</Badge>
               </div>
               <h2 className="text-xl font-semibold leading-snug">{task.title}</h2>
+              {publisher && (
+                <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                  <UserPen className="h-3.5 w-3.5" />
+                  {t('tasks.publishedBy', { name: publisher })}
+                </p>
+              )}
               <p className="text-sm text-muted-foreground">{STATUS_STEPS[currentStep]?.label}</p>
             </div>
             <div className="shrink-0 flex flex-col items-center justify-center w-14 h-14 rounded-xl bg-amber-500/10 border border-amber-500/20">
@@ -154,7 +168,6 @@ export function TaskDetailDialog({
           </div>
         </div>
 
-        {/* Body */}
         <div className="px-6 py-5 space-y-4 overflow-y-auto flex-1 min-h-0">
           {task.description && (
             <div className="rounded-xl border border-border/60 bg-secondary/30 p-4">
@@ -185,54 +198,78 @@ export function TaskDetailDialog({
             </div>
           </div>
 
-          {assigneeProfiles.length > 0 && (
+          {(task.assignees?.length ?? 0) > 0 && (
             <div className="rounded-xl border border-border/60 bg-secondary/30 p-4 space-y-3">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                 <Users className="h-3 w-3" /> {t('tasks.assignedTo')}
               </p>
-              <div className="space-y-2">
-                {assigneeProfiles.map((m) => (
-                  <div key={m.id} className="flex items-center gap-3">
-                    <UserAvatar
-                      userId={m.user_id}
-                      name={m.full_name}
-                      src={m.avatar_url}
-                      className="h-8 w-8"
-                      fallbackClassName="bg-indigo-600 text-white text-[10px]"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">{m.full_name}</p>
-                      <p className="text-[10px] text-muted-foreground">{getRoleLabelI18n(m.role, t)}</p>
+              <div className="space-y-3">
+                {task.assignees!.map((a) => {
+                  const m = members.find((mem) => mem.user_id === a.user_id)
+                  if (!m) return null
+                  const statusKey = ASSIGNEE_STATUS_LABEL[a.status] ?? 'tasks.assigneePending'
+                  return (
+                    <div key={a.user_id} className="rounded-lg border border-border/50 bg-background/40 p-3 space-y-2">
+                      <div className="flex items-center gap-3">
+                        <UserAvatar userId={m.user_id} name={m.full_name} src={m.avatar_url} className="h-8 w-8" fallbackClassName="bg-indigo-600 text-white text-[10px]" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium truncate">{m.full_name}</p>
+                          <p className="text-[10px] text-muted-foreground">{getRoleLabelI18n(m.role, t)} · {t(statusKey)}</p>
+                        </div>
+                        {isCreator && a.status === 'completed' && (
+                          <Button
+                            size="sm"
+                            className="h-8 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white shrink-0"
+                            disabled={approving}
+                            onClick={() => onApproveAssignee(task, a.user_id)}
+                          >
+                            <ShieldCheck className="h-3 w-3 mr-1" />
+                            {t('tasks.approvePts', { n: task.points })}
+                          </Button>
+                        )}
+                      </div>
+                      {a.photo_proof_url && (
+                        <a href={a.photo_proof_url} target="_blank" rel="noopener noreferrer" className="block">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={a.photo_proof_url} alt="" className="rounded-lg max-h-32 w-full object-cover border border-border/60" />
+                        </a>
+                      )}
+                      {a.completion_note && (
+                        <p className="text-xs text-muted-foreground bg-secondary/50 rounded-lg p-2 whitespace-pre-wrap">{a.completion_note}</p>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
           )}
         </div>
 
-        {/* Footer */}
         <div className="px-6 py-4 border-t border-border/60 bg-secondary/20 shrink-0">
-          {task.status === 'pending' && (
-            <Button className="w-full teal-btn-primary rounded-lg gap-2 h-10" onClick={() => handleAction('in_progress')}>
+          {myAssignee?.status === 'pending' && (
+            <Button className="w-full teal-btn-primary rounded-lg gap-2 h-10" onClick={() => onStartTask(task)}>
               <Play className="h-4 w-4" /> {t('tasks.startChore')}
             </Button>
           )}
-          {task.status === 'in_progress' && (
-            <Button className="w-full teal-btn-primary rounded-lg h-10" onClick={() => handleAction('completed')}>
+          {myAssignee?.status === 'in_progress' && (
+            <Button className="w-full teal-btn-primary rounded-lg h-10" onClick={() => onCompleteRequest(task)}>
               {t('tasks.markAsComplete')}
             </Button>
           )}
-          {task.status === 'completed' && (
-            <Button className="w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg gap-2 h-10" onClick={() => handleAction('approved')}>
-              <ShieldCheck className="h-4 w-4" /> {t('tasks.approvePts', { n: task.points })}
-            </Button>
+          {myAssignee?.status === 'completed' && (
+            <div className="flex items-center justify-center gap-2 py-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400">
+              <Clock className="h-4 w-4" />
+              <span className="text-sm font-medium">{t('tasks.waitingPublisher')}</span>
+            </div>
           )}
-          {task.status === 'approved' && (
+          {myAssignee?.status === 'approved' && (
             <div className="flex items-center justify-center gap-2 py-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
               <CheckCircle2 className="h-4 w-4" />
               <span className="text-sm font-medium">{t('tasks.completedAwarded')}</span>
             </div>
+          )}
+          {!myAssignee && isCreator && task.status === 'completed' && (
+            <p className="text-xs text-center text-muted-foreground py-2">{t('tasks.reviewAssigneeProof')}</p>
           )}
         </div>
       </DialogContent>

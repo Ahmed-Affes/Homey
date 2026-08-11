@@ -22,6 +22,13 @@ import { Badge } from '@/components/ui/badge'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Input } from '@/components/ui/input'
 import { Search } from 'lucide-react'
+import {
+  deriveTaskStatus,
+  getAssigneeRecord,
+  isTaskCreator,
+  creatorName,
+  assigneesAwaitingApproval,
+} from '@/lib/tasks/taskHelpers'
 import { useTranslation } from '@/components/providers/I18nProvider'
 
 type ColumnId = 'pending' | 'in_progress' | 'completed' | 'approved'
@@ -53,9 +60,11 @@ const PRIORITY_STYLES = {
 interface TaskKanbanViewProps {
   tasks: Task[]
   members: Profile[]
+  currentUserId?: string
   searchQuery: string
   onSearchChange: (q: string) => void
-  onStatusChange: (task: Task, status: string) => void
+  onStartTask: (task: Task) => void
+  onCompleteRequest: (task: Task) => void
   onApproveRequest?: (task: Task) => void
   onTaskClick?: (task: Task) => void
   loading?: boolean
@@ -65,8 +74,10 @@ function TaskCard({
   task,
   col,
   members,
+  currentUserId,
   idx,
-  onStatusChange,
+  onStartTask,
+  onCompleteRequest,
   onApproveRequest,
   onTaskClick,
   t,
@@ -74,12 +85,18 @@ function TaskCard({
   task: Task
   col: ColumnDef
   members: Profile[]
+  currentUserId?: string
   idx: number
-  onStatusChange: (task: Task, status: string) => void
+  onStartTask: (task: Task) => void
+  onCompleteRequest: (task: Task) => void
   onApproveRequest?: (task: Task) => void
   onTaskClick?: (task: Task) => void
   t: (key: string, params?: Record<string, string | number>) => string
 }) {
+  const myAssignee = getAssigneeRecord(task, currentUserId)
+  const isCreator = isTaskCreator(task, currentUserId)
+  const awaitingCount = assigneesAwaitingApproval(task).length
+  const publisher = creatorName(task, members)
   const isOverdue =
     task.due_date &&
     new Date(task.due_date) < new Date() &&
@@ -119,6 +136,11 @@ function TaskCard({
             </span>
           )}
           <Badge variant="outline" className="text-[9px] capitalize h-4 px-1">{task.priority}</Badge>
+          {publisher && (
+            <span className="text-[9px] text-muted-foreground truncate max-w-[120px]">
+              {t('tasks.byPublisher', { name: publisher.split(' ')[0] })}
+            </span>
+          )}
         </div>
         {task.assignees && task.assignees.length > 0 && (
           <div className="flex items-center gap-1 pt-0.5">
@@ -143,24 +165,27 @@ function TaskCard({
       </button>
 
       <div className="px-3 pb-3 pt-0">
-        {col.id === 'pending' && (
-          <Button size="sm" variant="outline" className="w-full h-8 text-[11px] rounded-md gap-1" onClick={() => onStatusChange(task, 'in_progress')}>
+        {col.id === 'pending' && myAssignee?.status === 'pending' && (
+          <Button size="sm" variant="outline" className="w-full h-8 text-[11px] rounded-md gap-1" onClick={() => onStartTask(task)}>
             <Play className="h-3 w-3" /> {t('tasks.start')}
           </Button>
         )}
-        {col.id === 'in_progress' && (
-          <Button size="sm" className="w-full h-8 text-[11px] teal-btn-primary rounded-md" onClick={() => onStatusChange(task, 'completed')}>
+        {col.id === 'in_progress' && myAssignee?.status === 'in_progress' && (
+          <Button size="sm" className="w-full h-8 text-[11px] teal-btn-primary rounded-md" onClick={() => onCompleteRequest(task)}>
             {t('tasks.markComplete')}
           </Button>
         )}
-        {col.id === 'completed' && (
+        {col.id === 'completed' && isCreator && awaitingCount > 0 && (
           <Button
             size="sm"
             className="w-full h-8 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-md gap-1"
-            onClick={() => (onApproveRequest ?? ((tsk) => onStatusChange(tsk, 'approved')))(task)}
+            onClick={() => onApproveRequest?.(task)}
           >
-            <ShieldCheck className="h-3 w-3" /> {t('tasks.approveAward')}
+            <ShieldCheck className="h-3 w-3" /> {awaitingCount > 1 ? t('tasks.reviewCompletions', { n: awaitingCount }) : t('tasks.approveAward')}
           </Button>
+        )}
+        {col.id === 'completed' && !isCreator && (
+          <p className="text-[10px] text-center text-muted-foreground py-1">{t('tasks.waitingPublisher')}</p>
         )}
         {col.id === 'approved' && (
           <div className="flex items-center justify-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium py-1">
@@ -176,7 +201,9 @@ function ColumnPanel({
   col,
   tasks,
   members,
-  onStatusChange,
+  currentUserId,
+  onStartTask,
+  onCompleteRequest,
   onApproveRequest,
   onTaskClick,
   className,
@@ -185,7 +212,9 @@ function ColumnPanel({
   col: ColumnDef
   tasks: Task[]
   members: Profile[]
-  onStatusChange: (task: Task, status: string) => void
+  currentUserId?: string
+  onStartTask: (task: Task) => void
+  onCompleteRequest: (task: Task) => void
   onApproveRequest?: (task: Task) => void
   onTaskClick?: (task: Task) => void
   className?: string
@@ -207,7 +236,19 @@ function ColumnPanel({
           </div>
         ) : (
           tasks.map((task, idx) => (
-            <TaskCard key={task.id} task={task} col={col} members={members} idx={idx} onStatusChange={onStatusChange} onApproveRequest={onApproveRequest} onTaskClick={onTaskClick} t={t} />
+            <TaskCard
+              key={task.id}
+              task={task}
+              col={col}
+              members={members}
+              currentUserId={currentUserId}
+              idx={idx}
+              onStartTask={onStartTask}
+              onCompleteRequest={onCompleteRequest}
+              onApproveRequest={onApproveRequest}
+              onTaskClick={onTaskClick}
+              t={t}
+            />
           ))
         )}
       </div>
@@ -218,9 +259,11 @@ function ColumnPanel({
 export function TaskKanbanView({
   tasks,
   members,
+  currentUserId,
   searchQuery,
   onSearchChange,
-  onStatusChange,
+  onStartTask,
+  onCompleteRequest,
   onApproveRequest,
   onTaskClick,
   loading,
@@ -238,9 +281,10 @@ export function TaskKanbanView({
 
   const byColumn = useMemo(() => {
     const map: Record<ColumnId, Task[]> = { pending: [], in_progress: [], completed: [], approved: [] }
-    filtered.forEach((t) => {
-      const col = t.status === 'completed' ? 'completed' : (t.status as ColumnId)
-      if (map[col]) map[col].push(t)
+    filtered.forEach((task) => {
+      const status = deriveTaskStatus(task.assignees) || task.status
+      const col = (status === 'completed' ? 'completed' : status) as ColumnId
+      if (map[col]) map[col].push(task)
     })
     return map
   }, [filtered])
@@ -337,7 +381,9 @@ export function TaskKanbanView({
                     col={activeCol}
                     tasks={byColumn[mobileColumn]}
                     members={members}
-                    onStatusChange={onStatusChange}
+                    currentUserId={currentUserId}
+                    onStartTask={onStartTask}
+                    onCompleteRequest={onCompleteRequest}
                     onApproveRequest={onApproveRequest}
                     onTaskClick={onTaskClick}
                     t={t}
@@ -354,7 +400,9 @@ export function TaskKanbanView({
                   col={col}
                   tasks={byColumn[col.id]}
                   members={members}
-                  onStatusChange={onStatusChange}
+                  currentUserId={currentUserId}
+                  onStartTask={onStartTask}
+                  onCompleteRequest={onCompleteRequest}
                   onApproveRequest={onApproveRequest}
                   onTaskClick={onTaskClick}
                   t={t}

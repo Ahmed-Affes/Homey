@@ -64,6 +64,9 @@ export interface Message {
   sender?: Profile
 }
 
+export type TaskProofType = 'photo' | 'text' | 'none'
+export type AssigneeStatus = 'pending' | 'in_progress' | 'completed' | 'approved'
+
 export interface Task {
   id: string
   household_id: string
@@ -75,6 +78,7 @@ export interface Task {
   recurring_rule: string | null
   status: TaskStatus
   points: number
+  proof_type?: TaskProofType | null
   created_at: string
   assignees?: TaskAssignee[]
 }
@@ -82,9 +86,10 @@ export interface Task {
 export interface TaskAssignee {
   task_id: string
   user_id: string
-  status: TaskStatus
+  status: AssigneeStatus
   completed_at: string | null
   photo_proof_url: string | null
+  completion_note: string | null
   profile?: Profile
 }
 
