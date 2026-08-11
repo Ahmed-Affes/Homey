@@ -7,6 +7,7 @@ import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { UserMenu } from '@/components/layout/UserMenu'
+import { getRoleLabel } from '@/lib/roles'
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(false)
@@ -37,7 +38,7 @@ export function Header() {
         <p className="text-xs font-medium text-foreground leading-none truncate max-w-[90px]">
           {userProfile?.full_name?.split(' ')[0] || 'User'}
         </p>
-        <p className="text-[10px] text-muted-foreground capitalize mt-0.5">{userProfile?.role || 'Member'}</p>
+        <p className="text-[10px] text-muted-foreground mt-0.5">{getRoleLabel(userProfile?.role)}</p>
       </div>
       <ChevronDown className="h-3.5 w-3.5 text-muted-foreground hidden sm:block" />
     </div>

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
+import { getRoleLabel } from '@/lib/roles'
 import {
   User,
   Home,
@@ -112,7 +113,7 @@ export function SettingsShell({
             </Avatar>
             <div className="min-w-0">
               <p className="text-sm font-medium truncate">{userProfile?.full_name}</p>
-              <Badge className="teal-badge text-[9px] capitalize mt-0.5">{userProfile?.role}</Badge>
+              <Badge className="teal-badge text-[9px] mt-0.5">{getRoleLabel(userProfile?.role)}</Badge>
             </div>
           </div>
           <button
@@ -181,7 +182,7 @@ export function SettingsShell({
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium truncate">{m.full_name}</p>
-                    <p className="text-[10px] text-muted-foreground capitalize">{m.role}</p>
+                    <p className="text-[10px] text-muted-foreground">{getRoleLabel(m.role)}</p>
                   </div>
                   <div className="flex gap-1 shrink-0">
                     <Link href={`/profile/${m.user_id}`}>

@@ -286,7 +286,7 @@ export default function CalendarPage() {
                 <Plus className="h-4 w-4" /> Add event
               </Button>
             </DialogTrigger>
-            <DialogContent className="rounded-xl max-w-md">
+            <DialogContent className="rounded-xl max-w-md max-h-[90dvh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Add calendar event</DialogTitle>
               </DialogHeader>
@@ -314,7 +314,7 @@ export default function CalendarPage() {
 
       {/* Edit dialog */}
       <Dialog open={isEditOpen} onOpenChange={(open) => { setIsEditOpen(open); if (!open) resetForm() }}>
-        <DialogContent className="rounded-xl max-w-md">
+        <DialogContent className="rounded-xl max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader><DialogTitle>Edit event</DialogTitle></DialogHeader>
           <EventFormFields onSubmit={handleUpdateEvent} submitLabel="Save changes" />
         </DialogContent>

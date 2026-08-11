@@ -12,7 +12,7 @@ import { toast } from 'sonner'
 import {
   Loader2, Mail, Lock, User, ArrowRight, AlertCircle, RefreshCw, Sparkles,
 } from 'lucide-react'
-import { UserRole } from '@/types/database'
+import { SIGNUP_PROFILE_OPTIONS, type SignupProfileType } from '@/lib/roles'
 
 export function RegisterForm() {
   const router = useRouter()
@@ -27,7 +27,8 @@ export function RegisterForm() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState<UserRole>('member')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [profileType, setProfileType] = useState<SignupProfileType>('member')
   const [loading, setLoading] = useState(false)
   const [resending, setResending] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
@@ -35,6 +36,10 @@ export function RegisterForm() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (password !== confirmPassword) {
+      toast.error('Passwords do not match.')
+      return
+    }
     setLoading(true)
     setRateLimitError(false)
     try {
@@ -42,7 +47,7 @@ export function RegisterForm() {
         email,
         password,
         options: {
-          data: { full_name: fullName, role },
+          data: { full_name: fullName, role: profileType },
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}`,
         },
       })
@@ -177,16 +182,37 @@ export function RegisterForm() {
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Role</Label>
-          <Select value={role} onValueChange={(val) => val && setRole(val as UserRole)}>
-            <SelectTrigger className="h-10 rounded-lg"><SelectValue placeholder="Select role" /></SelectTrigger>
+          <Label className="text-xs font-medium">Confirm password</Label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-indigo-500" />
+            <Input
+              type="password"
+              required
+              placeholder="Re-enter your password"
+              minLength={6}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="pl-9 h-10 rounded-lg"
+              aria-invalid={confirmPassword.length > 0 && password !== confirmPassword}
+            />
+          </div>
+          {confirmPassword.length > 0 && password !== confirmPassword && (
+            <p className="text-[11px] text-destructive">Passwords do not match.</p>
+          )}
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-xs font-medium">I am an…</Label>
+          <Select value={profileType} onValueChange={(val) => val && setProfileType(val as SignupProfileType)}>
+            <SelectTrigger className="h-10 rounded-lg"><SelectValue placeholder="Select profile type" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="owner">Owner</SelectItem>
-              <SelectItem value="admin">Parent / Admin</SelectItem>
-              <SelectItem value="member">Adult / Member</SelectItem>
-              <SelectItem value="child">Child / Teen</SelectItem>
+              {SIGNUP_PROFILE_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
+          <p className="text-[10px] text-muted-foreground leading-relaxed">
+            Household permissions (Owner, Parent) are assigned when you create or join a family — not at signup.
+          </p>
         </div>
         <Button type="submit" disabled={loading} className="w-full h-10 teal-btn-primary font-semibold rounded-lg gap-2 mt-1">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Create account <ArrowRight className="h-4 w-4" /></>}

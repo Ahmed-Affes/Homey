@@ -14,6 +14,7 @@ import {
   LogOut,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { getRoleLabel } from '@/lib/roles'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -74,7 +75,7 @@ export function Sidebar() {
               </p>
             </div>
             <Badge variant="secondary" className="teal-badge text-[10px] px-2 py-0 shrink-0 capitalize">
-              {userProfile?.role || 'Member'}
+              {getRoleLabel(userProfile?.role)}
             </Badge>
           </div>
         </div>

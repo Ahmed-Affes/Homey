@@ -19,6 +19,7 @@ import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { getRoleLabel } from '@/lib/roles'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -109,7 +110,7 @@ function MenuBody({
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold truncate">{userProfile?.full_name || 'User'}</p>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <Badge className="teal-badge text-[9px] capitalize">{userProfile?.role || 'Member'}</Badge>
+              <Badge className="teal-badge text-[9px]">{getRoleLabel(userProfile?.role)}</Badge>
               {unreadCount > 0 && (
                 <span className="inline-flex items-center gap-1 text-[10px] text-indigo-500 font-medium">
                   <Bell className="h-3 w-3" /> {unreadCount} new
@@ -243,7 +244,7 @@ export function UserMenuTrigger({
         <p className="text-xs font-medium text-foreground leading-none truncate max-w-[90px]">
           {userProfile?.full_name?.split(' ')[0] || 'User'}
         </p>
-        <p className="text-[10px] text-muted-foreground capitalize mt-0.5">{userProfile?.role || 'Member'}</p>
+        <p className="text-[10px] text-muted-foreground mt-0.5">{getRoleLabel(userProfile?.role)}</p>
       </div>
     </button>
   )

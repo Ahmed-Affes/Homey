@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { Crown, Medal, Award, CheckSquare, Clock, TrendingUp, Trophy, History, MessageSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { getRoleLabel } from '@/lib/roles'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -81,7 +82,7 @@ export function ProfileView({
                   <Badge className="teal-badge text-[10px] gap-1"><Trophy className="h-3 w-3" /> Rank #{userRank}</Badge>
                 )}
               </div>
-              <Badge variant="secondary" className="text-[10px] capitalize mt-1">{profile?.role || 'Member'}</Badge>
+              <Badge variant="secondary" className="text-[10px] mt-1">{getRoleLabel(profile?.role)}</Badge>
               {!isOwnProfile && profile?.user_id && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
@@ -198,7 +199,7 @@ export function ProfileView({
                   </Avatar>
                   <div>
                     <p className="text-sm font-medium">{item.profile.full_name} {isTarget(item.profile) && <span className="text-[10px] text-indigo-500">(you)</span>}</p>
-                    <p className="text-[10px] text-muted-foreground capitalize">{item.profile.role}</p>
+                    <p className="text-[10px] text-muted-foreground">{getRoleLabel(item.profile.role)}</p>
                   </div>
                 </div>
                 <Badge variant="secondary" className="text-xs font-mono text-amber-600">+{item.points} pts</Badge>

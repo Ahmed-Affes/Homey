@@ -15,6 +15,7 @@ import {
   Activity,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { getRoleLabel } from '@/lib/roles'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -218,7 +219,7 @@ export function DashboardBento({
                 </div>
                 <div>
                   <p className="text-xs font-medium">{m.full_name?.split(' ')[0]}</p>
-                  <p className="text-[9px] text-muted-foreground capitalize">{m.role}</p>
+                  <p className="text-[9px] text-muted-foreground">{getRoleLabel(m.role)}</p>
                 </div>
               </div>
             </Link>

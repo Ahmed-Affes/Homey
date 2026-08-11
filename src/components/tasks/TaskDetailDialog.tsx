@@ -12,6 +12,7 @@ import {
   Circle,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { getRoleLabel } from '@/lib/roles'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -179,7 +180,7 @@ export function TaskDetailDialog({
                     </Avatar>
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{m.full_name}</p>
-                      <p className="text-[10px] text-muted-foreground capitalize">{m.role}</p>
+                      <p className="text-[10px] text-muted-foreground">{getRoleLabel(m.role)}</p>
                     </div>
                   </div>
                 ))}

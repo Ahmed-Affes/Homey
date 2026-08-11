@@ -456,7 +456,11 @@ begin
     new.id,
     coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)),
     new.raw_user_meta_data->>'avatar_url',
-    'member'
+    case
+      when new.raw_user_meta_data->>'role' in ('member', 'child')
+        then new.raw_user_meta_data->>'role'
+      else 'member'
+    end
   );
   return new;
 end;

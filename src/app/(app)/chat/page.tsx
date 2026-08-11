@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
+import { getRoleLabel } from '@/lib/roles'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -373,7 +374,7 @@ function ChatPageContent() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-medium truncate">{m.full_name}</p>
-                        <p className="text-[10px] text-muted-foreground capitalize">{m.role}</p>
+                        <p className="text-[10px] text-muted-foreground">{getRoleLabel(m.role)}</p>
                       </div>
                     </button>
                   )

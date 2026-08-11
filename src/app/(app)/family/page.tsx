@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { createClient } from '@/lib/supabase/client'
 import { copyToClipboard } from '@/lib/utils/clipboard'
+import { isOwnerOrAdmin } from '@/lib/roles'
 import { toast } from 'sonner'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
@@ -87,7 +88,7 @@ export default function FamilyPage() {
           members={members}
           inviteCode={currentHousehold?.invite_code}
           inviteUrl={inviteUrl}
-          isOwnerOrAdmin={userProfile?.role === 'owner'}
+          isOwnerOrAdmin={isOwnerOrAdmin(userProfile?.role)}
           currentUserId={userProfile?.user_id}
           actorRole={userProfile?.role}
           kickingId={kickingId}

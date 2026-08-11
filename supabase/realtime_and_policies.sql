@@ -1,4 +1,5 @@
 -- Run this in Supabase SQL Editor if your database was created before these policies existed.
+-- Prefer: supabase/migrations/20260811120000_signup_role_and_household_policies.sql
 
 -- Household: leave / kick
 drop policy if exists "Users can leave household" on household_members;
@@ -53,6 +54,25 @@ create policy "Users can join conversations in their household"
       )
     )
   );
+
+-- Signup profile type (adult vs child) from auth metadata
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.profiles (user_id, full_name, avatar_url, role)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)),
+    new.raw_user_meta_data->>'avatar_url',
+    case
+      when new.raw_user_meta_data->>'role' in ('member', 'child')
+        then new.raw_user_meta_data->>'role'
+      else 'member'
+    end
+  );
+  return new;
+end;
+$$ language plpgsql security definer;
 
 -- Enable realtime for live household sync (run once per table)
 alter publication supabase_realtime add table profiles;

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import type { Profile } from '@/types/database'
+import { getRoleLabel, ROLE_DESCRIPTIONS } from '@/lib/roles'
 import { getDirectMessageHref } from '@/lib/chat/dm'
 
 const ROLE_COLORS: Record<string, string> = {
@@ -80,7 +81,7 @@ export function FamilyRosterView({
                     <AvatarFallback className="bg-indigo-600 text-white">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <p className="text-sm font-medium truncate w-full">{m.full_name}</p>
-                  <Badge className={cn('text-[9px] capitalize mt-1 border', ROLE_COLORS[m.role] || ROLE_COLORS.member)}>{m.role}</Badge>
+                  <Badge className={cn('text-[9px] mt-1 border', ROLE_COLORS[m.role] || ROLE_COLORS.member)}>{getRoleLabel(m.role)}</Badge>
                   <div className="flex gap-1.5 mt-2">
                     <Link href={`/profile/${m.user_id}`}>
                       <Button variant="outline" size="sm" className="h-7 text-[10px] gap-1 px-2">
@@ -129,7 +130,7 @@ export function FamilyRosterView({
                     {m.full_name}
                     {m.role === 'owner' && <Crown className="h-3 w-3 text-amber-500 shrink-0" />}
                   </p>
-                  <p className="text-[10px] text-muted-foreground capitalize">{m.role}</p>
+                  <p className="text-[10px] text-muted-foreground">{getRoleLabel(m.role)}</p>
                 </div>
                 <div className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
                 <div className="flex gap-1 shrink-0">
@@ -197,6 +198,19 @@ export function FamilyRosterView({
               Regenerate code
             </Button>
           )}
+        </div>
+
+        <div className="studio-panel p-4 space-y-3">
+          <p className="section-label">Household roles</p>
+          <ul className="text-[11px] text-muted-foreground space-y-2">
+            {(['owner', 'admin', 'member', 'child'] as const).map((role) => (
+              <li key={role}>
+                <span className="font-medium text-foreground">{getRoleLabel(role)}</span>
+                {' — '}
+                {ROLE_DESCRIPTIONS[role]}
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div className="studio-panel p-4 space-y-2">
