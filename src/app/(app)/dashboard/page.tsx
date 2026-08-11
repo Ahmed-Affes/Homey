@@ -6,31 +6,13 @@ import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { createClient } from '@/lib/supabase/client'
 import { copyToClipboard } from '@/lib/utils/clipboard'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { toast } from 'sonner'
-import {
-  CheckSquare,
-  Plus,
-  Users,
-  Copy,
-  Sparkles,
-  Clock,
-  Home,
-  ArrowRight,
-  Activity,
-  ChevronRight,
-  ListTodo,
-  Trophy,
-  CalendarDays,
-  Zap,
-} from 'lucide-react'
+import { Plus, Users, Copy, Home, ArrowRight } from 'lucide-react'
 import { Task, Event, List } from '@/types/database'
-import { PageTransition, StaggerContainer, StaggerItem } from '@/components/design/motion'
-import { EmptyState } from '@/components/design/EmptyState'
-import { StatCard, SectionCard } from '@/components/design/cards'
+import { PageTransition } from '@/components/design/motion'
+import { DashboardBento } from '@/components/dashboard/DashboardBento'
 
 interface ActivityItem {
   id: string
@@ -182,11 +164,6 @@ export default function DashboardPage() {
   const totalTasksCount = tasks.length
   const completionPercent = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0
 
-  const displayedTasks = tasks.slice(0, 4)
-  const displayedActivities = recentActivities.slice(0, 4)
-  const displayedMembers = members.slice(0, 4)
-  const displayedLists = lists.slice(0, 4)
-
   if (!currentHousehold && !loading) {
     return (
       <PageTransition>
@@ -253,209 +230,33 @@ export default function DashboardPage() {
 
   return (
     <PageTransition>
-      <StaggerContainer className="space-y-6 sm:space-y-8">
-        {/* Hero welcome card */}
-        <StaggerItem>
-          <div className="studio-panel ambient-glow-bg p-5 sm:p-7 relative overflow-hidden">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-              <div className="flex items-center gap-4">
-                <Avatar className="h-14 w-14 sm:h-16 sm:w-16 ring-2 ring-indigo-500/20">
-                  <AvatarImage src={userProfile?.avatar_url || ''} />
-                  <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-lg font-medium">
-                    {userProfile?.full_name?.slice(0, 2).toUpperCase() || 'HM'}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <Badge className="teal-badge text-[10px] gap-1"><Sparkles className="h-3 w-3" /> {greetingTime}</Badge>
-                    <Badge variant="secondary" className="text-[10px] capitalize">{userProfile?.role || 'Member'}</Badge>
-                  </div>
-                  <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">{userProfile?.full_name || 'Family Member'}</h1>
-                  <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                    {currentHousehold?.name} · Code <span className="font-mono text-indigo-500 dark:text-indigo-400">{currentHousehold?.invite_code}</span>
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button onClick={handleCopyInviteCode} variant="outline" size="sm" className="rounded-lg gap-1.5 text-xs">
-                  <Copy className="h-3.5 w-3.5" /> Copy code
-                </Button>
-                <Link href="/tasks">
-                  <Button className="teal-btn-primary h-9 px-4 text-xs rounded-lg gap-1.5">
-                    Add chore <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </StaggerItem>
-
-        {/* Stats */}
-        <StaggerItem>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <StatCard label="Points" value={userPoints !== null ? `${userPoints} pts` : '—'} hint="Your balance this month" icon={Trophy} accent loading={userPoints === null && loading} />
-            <StatCard label="Due today" value={tasksDueTodayCount ?? '—'} hint="Tasks awaiting you" icon={Zap} loading={tasksDueTodayCount === null && loading} />
-            <StatCard label="Family" value={members.length} hint="Active members" icon={Users} />
-            <StatCard label="Events" value={upcomingEventsCount ?? '—'} hint="Upcoming on calendar" icon={CalendarDays} accent loading={upcomingEventsCount === null && loading} />
-          </div>
-        </StaggerItem>
-
-        {/* Main grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            <StaggerItem>
-              <SectionCard
-                title="Active tasks"
-                description="Chores and duties for your household"
-                icon={CheckSquare}
-                action={
-                  <Link href="/tasks">
-                    <Button variant="ghost" size="sm" className="text-xs text-indigo-500 gap-1 h-8">
-                      View all ({tasks.length}) <ChevronRight className="h-3.5 w-3.5" />
-                    </Button>
-                  </Link>
-                }
-              >
-                {displayedTasks.length === 0 ? (
-                  <EmptyState
-                    variant="compact"
-                    icon={CheckSquare}
-                    title="No tasks yet"
-                    description="Create your first chore and assign it to a family member."
-                    actionLabel="Create task"
-                    actionHref="/tasks"
-                  />
-                ) : (
-                  <div className="space-y-2">
-                    {displayedTasks.map((task) => (
-                      <div key={task.id} className="interactive-row flex items-center justify-between p-3.5 group">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="h-2 w-2 rounded-full bg-indigo-500 shrink-0 group-hover:scale-125 transition-transform" />
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">{task.title}</p>
-                            {task.due_date && (
-                              <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                                <Clock className="h-3 w-3" /> Due {new Date(task.due_date).toLocaleDateString()}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                          <Badge variant="secondary" className="text-[10px] bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20">+{task.points}</Badge>
-                          <Badge className="teal-badge text-[10px] capitalize">{task.status.replace('_', ' ')}</Badge>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </SectionCard>
-            </StaggerItem>
-
-            <StaggerItem>
-              <SectionCard title="Recent activity" description="Latest updates from your household" icon={Activity}>
-                {displayedActivities.length === 0 ? (
-                  <EmptyState variant="compact" icon={Activity} title="All quiet" description="Activity will appear here as your family uses Homey." />
-                ) : (
-                  <div className="space-y-2">
-                    {displayedActivities.map((act) => (
-                      <div key={act.id} className="interactive-row flex items-center justify-between p-3 text-xs">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="h-1.5 w-1.5 rounded-full bg-indigo-500 shrink-0" />
-                          <span className="font-medium truncate">{act.title}</span>
-                        </div>
-                        <span className="text-muted-foreground font-mono shrink-0 ml-2">
-                          {new Date(act.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </SectionCard>
-            </StaggerItem>
-          </div>
-
-          {/* Sidebar widgets */}
-          <div className="space-y-6">
-            <StaggerItem>
-              <div className="studio-panel p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <p className="section-label">Chore completion</p>
-                  <span className="text-sm font-semibold font-mono text-indigo-500">{completionPercent}%</span>
-                </div>
-                <div className="w-full bg-secondary h-2 rounded-full overflow-hidden">
-                  <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-700" style={{ width: `${completionPercent}%` }} />
-                </div>
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div className="p-3 rounded-lg bg-secondary/60 text-center">
-                    <p className="text-lg font-semibold font-mono">{totalTasksCount}</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Total</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-emerald-500/10 text-center">
-                    <p className="text-lg font-semibold font-mono text-emerald-600 dark:text-emerald-400">{completedTasksCount}</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Done</p>
-                  </div>
-                </div>
-              </div>
-            </StaggerItem>
-
-            <StaggerItem>
-              <SectionCard
-                title={`Family (${members.length})`}
-                icon={Users}
-                action={
-                  <Link href="/family"><Button variant="ghost" size="sm" className="text-xs text-indigo-500 h-8">View all</Button></Link>
-                }
-              >
-                {displayedMembers.length === 0 ? (
-                  <EmptyState variant="compact" icon={Users} title="Just you for now" description="Invite family members to join." actionLabel="Invite" actionHref="/family" />
-                ) : (
-                  <div className="space-y-2">
-                    {displayedMembers.map((m) => (
-                      <Link key={m.id} href={`/profile/${m.user_id}`}>
-                        <div className="interactive-row flex items-center gap-3 p-2.5 group">
-                          <Avatar className="h-8 w-8">
-                            <AvatarImage src={m.avatar_url || ''} />
-                            <AvatarFallback className="bg-indigo-600 text-white text-[10px]">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="text-xs font-medium group-hover:text-indigo-500 transition-colors">{m.full_name}</p>
-                            <p className="text-[10px] text-muted-foreground capitalize">{m.role}</p>
-                          </div>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </SectionCard>
-            </StaggerItem>
-
-            <StaggerItem>
-              <SectionCard
-                title={`Lists (${lists.length})`}
-                icon={ListTodo}
-                action={
-                  <Link href="/lists"><Button variant="ghost" size="sm" className="text-xs text-indigo-500 h-8">View all</Button></Link>
-                }
-              >
-                {displayedLists.length === 0 ? (
-                  <EmptyState variant="compact" icon={ListTodo} title="No lists yet" description="Create a grocery or todo list." actionLabel="Create list" actionHref="/lists" />
-                ) : (
-                  <div className="space-y-2">
-                    {displayedLists.map((l) => (
-                      <Link key={l.id} href={`/lists/${l.id}`}>
-                        <div className="interactive-row flex items-center justify-between p-3 text-xs">
-                          <span className="font-medium">{l.title}</span>
-                          <Badge variant="outline" className="text-[10px] capitalize">{l.type}</Badge>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </SectionCard>
-            </StaggerItem>
-          </div>
+      <div className="space-y-4">
+        <div className="flex items-center justify-end gap-2">
+          <Button onClick={handleCopyInviteCode} variant="outline" size="sm" className="rounded-lg gap-1.5 text-xs">
+            <Copy className="h-3.5 w-3.5" /> Copy invite code
+          </Button>
+          <Link href="/tasks">
+            <Button className="teal-btn-primary h-9 px-4 text-xs rounded-lg gap-1.5">
+              Add chore <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </Link>
         </div>
-      </StaggerContainer>
+        <DashboardBento
+          greeting={greetingTime}
+          userName={userProfile?.full_name || 'Family Member'}
+          householdName={currentHousehold?.name || ''}
+          userProfile={userProfile}
+          members={members}
+          tasks={tasks}
+          events={events}
+          lists={lists}
+          userPoints={userPoints}
+          tasksDueToday={tasksDueTodayCount}
+          upcomingEvents={upcomingEventsCount}
+          activities={recentActivities}
+          completionPercent={completionPercent}
+        />
+      </div>
     </PageTransition>
   )
 }
