@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,16 @@ import {
 import { Message, Profile, Conversation } from '@/types/database'
 
 export default function ChatPage() {
+  return (
+    <Suspense fallback={<div className="text-center py-16 text-muted-foreground text-sm">Loading chat...</div>}>
+      <ChatPageContent />
+    </Suspense>
+  )
+}
+
+function ChatPageContent() {
+  const searchParams = useSearchParams()
+  const dmUserId = searchParams.get('dm')
   const supabase = createClient()
   const { currentHousehold, userProfile, members } = useHouseholdStore()
 
@@ -147,14 +158,13 @@ export default function ChatPage() {
     setMobileView('chat')
   }
 
-  const selectDmUser = async (targetUser: Profile) => {
+  const selectDmUser = useCallback(async (targetUser: Profile) => {
     if (!currentHousehold || !userProfile) return
     setActiveTab('dm')
     setSelectedDmUser(targetUser)
     setMobileView('chat')
 
     try {
-      // Find existing private conversation between these 2 users
       const { data: convs } = await supabase
         .from('conversations')
         .select('id')
@@ -181,7 +191,6 @@ export default function ChatPage() {
         }
       }
 
-      // If no private conversation exists yet, create one
       if (!dmConvId) {
         const { data: newConv } = await supabase
           .from('conversations')
@@ -206,10 +215,18 @@ export default function ChatPage() {
         setActiveConvId(dmConvId)
         fetchMessages(dmConvId)
       }
-    } catch (err: any) {
+    } catch {
       toast.error('Failed to open private DM')
     }
-  }
+  }, [currentHousehold, userProfile, supabase])
+
+  // Open DM from ?dm=userId query param (e.g. from profile or family page)
+  useEffect(() => {
+    if (!dmUserId || loading || !userProfile || members.length === 0) return
+    if (dmUserId === userProfile.user_id) return
+    const target = members.find((m) => m.user_id === dmUserId)
+    if (target) selectDmUser(target)
+  }, [dmUserId, loading, userProfile, members, selectDmUser])
 
   const scrollToBottom = () => {
     setTimeout(() => {

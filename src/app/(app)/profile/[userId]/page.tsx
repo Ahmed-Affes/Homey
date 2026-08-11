@@ -16,7 +16,7 @@ interface LeaderboardMember {
 export default function UserProfilePage({ params }: { params: Promise<{ userId: string }> }) {
   const { userId } = use(params)
   const supabase = createClient()
-  const { currentHousehold, members } = useHouseholdStore()
+  const { currentHousehold, members, userProfile } = useHouseholdStore()
 
   const [profile, setProfile] = useState<Profile | null>(null)
   const [tasks, setTasks] = useState<Task[]>([])
@@ -108,6 +108,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ userId: 
         transactions={transactions}
         leaderboard={leaderboard}
         targetUserId={profile?.user_id || userId}
+        currentUserId={userProfile?.user_id}
       />
     </PageTransition>
   )

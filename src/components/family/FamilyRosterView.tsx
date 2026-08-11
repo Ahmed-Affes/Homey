@@ -1,13 +1,15 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { Crown, Key, Share2, RefreshCw, Loader2, Mail } from 'lucide-react'
+import { Crown, Key, Share2, RefreshCw, Loader2, Mail, MessageSquare, User } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import type { Profile } from '@/types/database'
+import { getDirectMessageHref } from '@/lib/chat/dm'
 
 const ROLE_COLORS: Record<string, string> = {
   owner: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
@@ -23,6 +25,7 @@ interface FamilyRosterViewProps {
   inviteUrl: string
   isOwnerOrAdmin: boolean
   regenerating: boolean
+  currentUserId?: string
   onCopyCode: () => void
   onCopyLink: () => void
   onRegenerate: () => void
@@ -34,10 +37,12 @@ export function FamilyRosterView({
   inviteUrl,
   isOwnerOrAdmin,
   regenerating,
+  currentUserId,
   onCopyCode,
   onCopyLink,
   onRegenerate,
 }: FamilyRosterViewProps) {
+  const router = useRouter()
   const owners = members.filter((m) => m.role === 'owner' || m.role === 'admin')
   const rest = members.filter((m) => m.role !== 'owner' && m.role !== 'admin')
 
@@ -64,7 +69,23 @@ export function FamilyRosterView({
                   </Avatar>
                   <p className="text-sm font-medium truncate w-full">{m.full_name}</p>
                   <Badge className={cn('text-[9px] capitalize mt-1 border', ROLE_COLORS[m.role] || ROLE_COLORS.member)}>{m.role}</Badge>
-                  <Link href={`/profile/${m.user_id}`} className="text-[10px] text-indigo-500 mt-2 hover:underline">View profile</Link>
+                  <div className="flex gap-1.5 mt-2">
+                    <Link href={`/profile/${m.user_id}`}>
+                      <Button variant="outline" size="sm" className="h-7 text-[10px] gap-1 px-2">
+                        <User className="h-3 w-3" /> Profile
+                      </Button>
+                    </Link>
+                    {m.user_id !== currentUserId && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-[10px] gap-1 px-2 text-indigo-500 border-indigo-500/30"
+                        onClick={() => router.push(getDirectMessageHref(m.user_id))}
+                      >
+                        <MessageSquare className="h-3 w-3" /> Message
+                      </Button>
+                    )}
+                  </div>
                 </motion.div>
               ))}
             </div>
@@ -99,9 +120,23 @@ export function FamilyRosterView({
                   <p className="text-[10px] text-muted-foreground capitalize">{m.role}</p>
                 </div>
                 <div className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                <Link href={`/profile/${m.user_id}`}>
-                  <Button variant="ghost" size="sm" className="h-7 text-[11px] opacity-0 group-hover:opacity-100 transition-opacity">Profile</Button>
-                </Link>
+                <div className="flex gap-1 shrink-0">
+                  <Link href={`/profile/${m.user_id}`}>
+                    <Button variant="ghost" size="sm" className="h-7 text-[11px] gap-1 px-2">
+                      <User className="h-3 w-3" /> Profile
+                    </Button>
+                  </Link>
+                  {m.user_id !== currentUserId && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-[11px] gap-1 px-2 text-indigo-500"
+                      onClick={() => router.push(getDirectMessageHref(m.user_id))}
+                    >
+                      <MessageSquare className="h-3 w-3" /> Message
+                    </Button>
+                  )}
+                </div>
               </motion.div>
             ))}
           </div>

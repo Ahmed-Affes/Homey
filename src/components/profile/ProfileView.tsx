@@ -1,12 +1,16 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { Crown, Medal, Award, CheckSquare, Clock, TrendingUp, Trophy, History } from 'lucide-react'
+import { Crown, Medal, Award, CheckSquare, Clock, TrendingUp, Trophy, History, MessageSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import type { Profile, Task, PointsTransaction } from '@/types/database'
+import { getDirectMessageHref } from '@/lib/chat/dm'
 
 interface LeaderboardMember {
   profile: Profile
@@ -25,6 +29,7 @@ interface ProfileViewProps {
   transactions: PointsTransaction[]
   leaderboard: LeaderboardMember[]
   targetUserId: string
+  currentUserId?: string
 }
 
 type Tab = 'overview' | 'tasks' | 'ledger'
@@ -40,11 +45,14 @@ export function ProfileView({
   transactions,
   leaderboard,
   targetUserId,
+  currentUserId,
 }: ProfileViewProps) {
   const [tab, setTab] = useState<Tab>('overview')
+  const router = useRouter()
 
   const top3 = leaderboard.slice(0, 3)
   const isTarget = (p: Profile) => p.user_id === targetUserId || p.id === targetUserId
+  const isOwnProfile = !currentUserId || profile?.user_id === currentUserId
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto min-w-0 w-full">
@@ -75,6 +83,14 @@ export function ProfileView({
             </div>
             <Badge variant="secondary" className="text-[10px] capitalize mt-1">{profile?.role || 'Member'}</Badge>
           </div>
+          {!isOwnProfile && profile?.user_id && (
+            <Button
+              className="teal-btn-primary rounded-lg gap-2 h-9 shrink-0 self-start sm:self-end"
+              onClick={() => router.push(getDirectMessageHref(profile.user_id))}
+            >
+              <MessageSquare className="h-4 w-4" /> Message
+            </Button>
+          )}
           <div className="flex flex-wrap gap-4 sm:gap-6 sm:ml-auto">
             {[
               { label: 'Points', value: totalPoints, icon: Award, color: 'text-amber-500' },
@@ -173,6 +189,21 @@ export function ProfileView({
                   </div>
                 </div>
                 <Badge variant="secondary" className="text-xs font-mono text-amber-600">+{item.points} pts</Badge>
+                {item.profile.user_id !== currentUserId && (
+                  <div className="flex gap-1 ml-2 shrink-0">
+                    <Link href={`/profile/${item.profile.user_id}`}>
+                      <Button variant="ghost" size="sm" className="h-7 text-[10px]">View</Button>
+                    </Link>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-[10px] text-indigo-500"
+                      onClick={() => router.push(getDirectMessageHref(item.profile.user_id))}
+                    >
+                      Message
+                    </Button>
+                  </div>
+                )}
               </div>
             ))}
           </div>

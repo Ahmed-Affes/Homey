@@ -15,7 +15,7 @@ import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm'
 
 export default function SettingsPage() {
   const supabase = createClient()
-  const { currentHousehold, userProfile, setCurrentHousehold, setUserProfile } = useHouseholdStore()
+  const { currentHousehold, userProfile, members, setCurrentHousehold, setUserProfile } = useHouseholdStore()
 
   const [fullName, setFullName] = useState(userProfile?.full_name || '')
   const [avatarUrl, setAvatarUrl] = useState(userProfile?.avatar_url || '')
@@ -86,12 +86,17 @@ export default function SettingsPage() {
 
   return (
     <PageTransition>
-      <div className="space-y-5">
+      <div className="space-y-5 max-w-[1400px] mx-auto w-full">
         <PageHeader
           title="Settings"
           description="Manage your profile, household, and data."
         />
-        <SettingsShell onSignOut={handleSignOut}>
+        <SettingsShell
+          onSignOut={handleSignOut}
+          userProfile={userProfile}
+          currentHousehold={currentHousehold}
+          members={members}
+        >
           {(section) => {
             if (section === 'profile') {
               return (
@@ -100,39 +105,51 @@ export default function SettingsPage() {
                     <h2 className="text-lg font-semibold">Profile & security</h2>
                     <p className="text-xs text-muted-foreground mt-0.5">Update your name, avatar, and password.</p>
                   </div>
-                  <form onSubmit={handleUpdateProfile} className="space-y-4">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Full name</Label>
-                      <Input required value={fullName} onChange={(e) => setFullName(e.target.value)} />
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <form onSubmit={handleUpdateProfile} className="space-y-4 studio-panel p-4 md:bg-transparent md:p-0 md:border-0">
+                      <h3 className="text-sm font-semibold md:hidden">Profile details</h3>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Full name</Label>
+                        <Input required value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Avatar URL (optional)</Label>
+                        <Input placeholder="https://..." value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} />
+                      </div>
+                      <Button type="submit" disabled={updatingProfile} className="teal-btn-primary gap-2 rounded-lg">
+                        <Save className="h-4 w-4" /> {updatingProfile ? 'Saving...' : 'Save profile'}
+                      </Button>
+                    </form>
+
+                    <div className="space-y-4">
+                      <div className="space-y-3">
+                        <h3 className="text-sm font-semibold">Change password</h3>
+                        <p className="text-[10px] text-muted-foreground">Re-enter your current password to set a new one.</p>
+                        <ChangePasswordForm />
+                      </div>
                     </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Avatar URL (optional)</Label>
-                      <Input placeholder="https://..." value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} />
-                    </div>
-                    <Button type="submit" disabled={updatingProfile} className="teal-btn-primary gap-2 rounded-lg">
-                      <Save className="h-4 w-4" /> {updatingProfile ? 'Saving...' : 'Save profile'}
-                    </Button>
-                  </form>
-                  <div className="pt-4 border-t border-border space-y-3">
-                    <h3 className="text-sm font-semibold">Change password</h3>
-                    <p className="text-[10px] text-muted-foreground">Re-enter your current password to set a new one.</p>
-                    <ChangePasswordForm />
                   </div>
-                  <div className="pt-4 border-t border-border space-y-3">
-                    <h3 className="text-sm font-semibold flex items-center gap-2"><Bell className="h-4 w-4 text-indigo-500" /> Notifications</h3>
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/50">
-                      <div>
-                        <p className="text-xs font-medium">Email summaries</p>
-                        <p className="text-[10px] text-muted-foreground">Weekly chore digests</p>
+
+                  <div className="pt-4 border-t border-border">
+                    <h3 className="text-sm font-semibold flex items-center gap-2 mb-3">
+                      <Bell className="h-4 w-4 text-indigo-500" /> Notifications
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/50">
+                        <div>
+                          <p className="text-xs font-medium">Email summaries</p>
+                          <p className="text-[10px] text-muted-foreground">Weekly chore digests</p>
+                        </div>
+                        <Switch checked={emailNotifs} onCheckedChange={setEmailNotifs} />
                       </div>
-                      <Switch checked={emailNotifs} onCheckedChange={setEmailNotifs} />
-                    </div>
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/50">
-                      <div>
-                        <p className="text-xs font-medium">Push alerts</p>
-                        <p className="text-[10px] text-muted-foreground">Instant chore updates</p>
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/50">
+                        <div>
+                          <p className="text-xs font-medium">Push alerts</p>
+                          <p className="text-[10px] text-muted-foreground">Instant chore updates</p>
+                        </div>
+                        <Switch checked={pushNotifs} onCheckedChange={setPushNotifs} />
                       </div>
-                      <Switch checked={pushNotifs} onCheckedChange={setPushNotifs} />
                     </div>
                   </div>
                 </div>
@@ -145,18 +162,25 @@ export default function SettingsPage() {
                     <h2 className="text-lg font-semibold">Household</h2>
                     <p className="text-xs text-muted-foreground mt-0.5">Manage your household name and invite code.</p>
                   </div>
-                  <form onSubmit={handleUpdateHousehold} className="space-y-4">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Household name</Label>
-                      <Input required value={householdName} onChange={(e) => setHouseholdName(e.target.value)} />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <form onSubmit={handleUpdateHousehold} className="space-y-4">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Household name</Label>
+                        <Input required value={householdName} onChange={(e) => setHouseholdName(e.target.value)} />
+                      </div>
+                      <Button type="submit" disabled={updatingHousehold} className="teal-btn-primary gap-2 rounded-lg">
+                        <Save className="h-4 w-4" /> {updatingHousehold ? 'Saving...' : 'Update name'}
+                      </Button>
+                    </form>
+                    <div className="space-y-3">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Invite code</Label>
+                        <Input readOnly value={currentHousehold?.invite_code || ''} className="font-mono text-indigo-500" />
+                      </div>
+                      <p className="text-[10px] text-muted-foreground leading-relaxed">
+                        Share this code or use the Family page to copy an invite link. Only the household owner can regenerate the code.
+                      </p>
                     </div>
-                    <Button type="submit" disabled={updatingHousehold} className="teal-btn-primary gap-2 rounded-lg">
-                      <Save className="h-4 w-4" /> {updatingHousehold ? 'Saving...' : 'Update name'}
-                    </Button>
-                  </form>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">Invite code</Label>
-                    <Input readOnly value={currentHousehold?.invite_code || ''} className="font-mono text-indigo-500" />
                   </div>
                 </div>
               )
@@ -167,22 +191,22 @@ export default function SettingsPage() {
                   <h2 className="text-lg font-semibold">Backups & reports</h2>
                   <p className="text-xs text-muted-foreground mt-0.5">Export data or print a summary.</p>
                 </div>
-                <div className="space-y-3">
-                  <div className="p-4 rounded-lg bg-secondary/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-lg bg-secondary/50 flex flex-col gap-3 h-full">
                     <div>
                       <p className="text-sm font-medium">JSON backup</p>
-                      <p className="text-[10px] text-muted-foreground">Export household and profile data</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Export household and profile data</p>
                     </div>
-                    <Button onClick={handleExportDataJSON} className="teal-btn-primary gap-2 shrink-0">
+                    <Button onClick={handleExportDataJSON} className="teal-btn-primary gap-2 mt-auto w-fit">
                       <Download className="h-4 w-4" /> Export
                     </Button>
                   </div>
-                  <div className="p-4 rounded-lg bg-secondary/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="p-4 rounded-lg bg-secondary/50 flex flex-col gap-3 h-full">
                     <div>
                       <p className="text-sm font-medium">Print report</p>
-                      <p className="text-[10px] text-muted-foreground">Printable schedule summary</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Printable schedule summary</p>
                     </div>
-                    <Button variant="outline" onClick={() => window.print()} className="gap-2 shrink-0">
+                    <Button variant="outline" onClick={() => window.print()} className="gap-2 mt-auto w-fit">
                       <FileText className="h-4 w-4" /> Print
                     </Button>
                   </div>

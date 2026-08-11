@@ -67,6 +67,7 @@ export default function FamilyPage() {
           inviteCode={currentHousehold?.invite_code}
           inviteUrl={inviteUrl}
           isOwnerOrAdmin={userProfile?.role === 'owner'}
+          currentUserId={userProfile?.user_id}
           regenerating={regenerating}
           onCopyCode={handleCopyCode}
           onCopyLink={handleCopyLink}
