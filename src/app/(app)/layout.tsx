@@ -7,7 +7,25 @@ import { Header } from '@/components/layout/Header'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
-import { Loader2 } from 'lucide-react'
+import { motion } from 'framer-motion'
+
+function LoadingScreen() {
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="flex flex-col items-center gap-4"
+      >
+        <div className="relative h-12 w-12">
+          <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 animate-pulse" />
+          <div className="absolute inset-0 rounded-xl border-2 border-transparent border-t-white/40 animate-spin" />
+        </div>
+        <p className="text-sm text-muted-foreground font-medium">Loading Homey...</p>
+      </motion.div>
+    </div>
+  )
+}
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -25,7 +43,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           return
         }
 
-        // Load profile
         const { data: profile } = await supabase
           .from('profiles')
           .select('*')
@@ -35,7 +52,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         if (profile) {
           setUserProfile(profile)
 
-          // Load active household
           if (profile.household_id) {
             const { data: household } = await supabase
               .from('households')
@@ -43,19 +59,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               .eq('id', profile.household_id)
               .single()
 
-            if (household) {
-              setCurrentHousehold(household)
-            }
+            if (household) setCurrentHousehold(household)
 
-            // Load household members
             const { data: members } = await supabase
               .from('profiles')
               .select('*')
               .eq('household_id', profile.household_id)
 
-            if (members) {
-              setMembers(members)
-            }
+            if (members) setMembers(members)
           }
         }
       } catch (err) {
@@ -68,25 +79,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     loadUserData()
   }, [])
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-slate-900 dark:text-slate-100 transition-colors">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-12 w-12 rounded-2xl bg-teal-600 flex items-center justify-center shadow-lg shadow-teal-600/30 animate-pulse">
-            <Loader2 className="h-6 w-6 text-white animate-spin" />
-          </div>
-          <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Loading Homey...</span>
-        </div>
-      </div>
-    )
-  }
+  if (loading) return <LoadingScreen />
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col md:flex-row transition-colors">
+    <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row relative">
+      <div className="fixed inset-0 mesh-grid-bg pointer-events-none opacity-60" />
       <Sidebar />
-      <div className="flex-1 md:pl-64 flex flex-col min-h-screen pb-24 md:pb-0">
+      <div className="flex-1 md:pl-[260px] flex flex-col min-h-screen pb-nav-safe md:pb-0 relative">
         <Header />
-        <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          {children}
+        </main>
       </div>
       <BottomNav />
     </div>

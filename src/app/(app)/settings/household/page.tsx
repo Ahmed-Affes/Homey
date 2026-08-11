@@ -88,7 +88,7 @@ export default function HouseholdSettingsPage() {
     <div className="max-w-2xl mx-auto space-y-6 animate-fade-in-up">
       <div>
         <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
-          <Home className="h-7 w-7 text-teal-600 dark:text-teal-400" /> Household Settings
+          <Home className="h-7 w-7 text-indigo-500 dark:text-indigo-400" /> Household Settings
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Manage household parameters, name, and invite parameters</p>
       </div>
@@ -114,7 +114,7 @@ export default function HouseholdSettingsPage() {
         <div className="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-4">
           <div className="space-y-1">
             <Label className="text-xs text-slate-700 dark:text-slate-300 font-extrabold flex items-center gap-1.5">
-              <Key className="h-4 w-4 text-teal-600 dark:text-teal-400" /> Active Household Invite Code
+              <Key className="h-4 w-4 text-indigo-500 dark:text-indigo-400" /> Active Household Invite Code
             </Label>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
               Share this 8-character code or invite link with your family members to let them join.
@@ -125,14 +125,14 @@ export default function HouseholdSettingsPage() {
             <Input
               readOnly
               value={currentHousehold?.invite_code || ''}
-              className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-teal-600 dark:text-teal-400 font-mono font-black text-sm rounded-2xl h-11 text-center sm:text-left"
+              className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-indigo-500 dark:text-indigo-400 font-mono font-black text-sm rounded-2xl h-11 text-center sm:text-left"
             />
             <div className="flex items-center gap-2 shrink-0">
               <Button variant="outline" onClick={copyCode} className="flex-1 sm:flex-none border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold rounded-2xl h-11 px-4 text-xs gap-1.5 shadow-xs">
                 <Copy className="h-4 w-4" /> Copy Code
               </Button>
               <Button variant="outline" onClick={copyLink} className="flex-1 sm:flex-none border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold rounded-2xl h-11 px-4 text-xs gap-1.5 shadow-xs">
-                <Share2 className="h-4 w-4 text-teal-600 dark:text-teal-400" /> Copy Link
+                <Share2 className="h-4 w-4 text-indigo-500 dark:text-indigo-400" /> Copy Link
               </Button>
             </div>
           </div>

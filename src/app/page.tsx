@@ -92,24 +92,18 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300 relative overflow-hidden ambient-glow-bg">
-      {/* Structural Grid Mesh */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#0d948810_1px,transparent_1px),linear-gradient(to_bottom,#0d948810_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none" />
+    <div className="min-h-screen bg-background text-foreground relative overflow-hidden ambient-glow-bg">
+      <div className="absolute inset-0 mesh-grid-bg pointer-events-none opacity-70" />
 
-      {/* Sticky Top Landing Header */}
-      <header className="sticky top-0 z-50 w-full backdrop-blur-xl bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800/80 transition-all py-3.5 shadow-sm">
+      <header className="sticky top-0 z-50 w-full glass-panel border-b border-border/60 py-3">
         <div className="container mx-auto px-4 max-w-6xl flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white shadow-lg shadow-teal-500/25 shrink-0">
+            <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 shrink-0">
               <Home className="h-5 w-5" />
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white leading-none">
-                Homey
-              </span>
-              <span className="text-[9px] uppercase font-black tracking-widest text-teal-600 dark:text-teal-400 mt-1">
-                Studio Family OS
-              </span>
+              <span className="font-semibold text-lg tracking-tight text-foreground leading-none">Homey</span>
+              <span className="text-[10px] uppercase font-medium tracking-wider text-muted-foreground mt-0.5">Family OS</span>
             </div>
           </div>
 
@@ -121,7 +115,7 @@ export default function LandingPage() {
               </Button>
             </Link>
             <Link href="/register">
-              <Button className="teal-btn-primary px-5 h-10 text-xs sm:text-sm font-extrabold rounded-2xl gap-1.5 shadow-md shadow-teal-600/30">
+              <Button className="teal-btn-primary px-5 h-10 text-xs sm:text-sm font-extrabold rounded-2xl gap-1.5 shadow-md shadow-indigo-500/30">
                 Get Started <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
@@ -131,24 +125,22 @@ export default function LandingPage() {
 
       {/* Hero Section */}
       <section className="container mx-auto px-4 pt-16 sm:pt-24 pb-16 text-center max-w-5xl relative z-10">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full teal-badge text-[11px] sm:text-xs font-extrabold uppercase tracking-wider mb-8 shadow-sm">
-          <Sparkles className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400 shrink-0 animate-pulse" /> Studio-Grade Household Management
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full teal-badge text-[11px] sm:text-xs font-medium mb-8">
+          <Sparkles className="h-3.5 w-3.5 text-indigo-500 shrink-0" /> Modern household management
         </div>
 
-        <h1 className="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight leading-[1.1] text-slate-900 dark:text-white mb-6">
+        <h1 className="text-4xl sm:text-6xl md:text-7xl font-semibold tracking-tight leading-[1.05] text-foreground mb-6">
           Your family operating system,{' '}
-          <span className="bg-clip-text text-transparent bg-gradient-to-r from-teal-500 via-emerald-400 to-indigo-500">
-            reimagined for modern living.
-          </span>
+          <span className="text-gradient">reimagined for modern living.</span>
         </h1>
 
-        <p className="text-base sm:text-lg md:text-xl text-slate-600 dark:text-slate-300 max-w-2xl mx-auto mb-10 leading-relaxed font-medium">
+        <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
           Coordinate chores with photo proof approvals, live shopping checklists, shared calendars, real-time family chat, and earned point rewards — 100% free forever.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-5 w-full max-w-md mx-auto sm:max-w-none mb-12">
           <Link href="/register" className="w-full sm:w-auto">
-            <Button size="lg" className="w-full sm:w-auto teal-btn-primary h-14 px-9 text-base font-extrabold rounded-2xl gap-2 shadow-xl shadow-teal-600/25">
+            <Button size="lg" className="w-full sm:w-auto teal-btn-primary h-14 px-9 text-base font-extrabold rounded-2xl gap-2 shadow-xl shadow-indigo-500/25">
               Create Your Family Hub <ArrowRight className="h-5 w-5" />
             </Button>
           </Link>
@@ -182,7 +174,7 @@ export default function LandingPage() {
         </div>
 
         {/* Seve.live Style Interactive Editor Demo Canvas */}
-        <div className="p-4 sm:p-6 text-left max-w-5xl mx-auto rounded-3xl shadow-2xl relative overflow-hidden bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-800">
+        <div className="p-4 sm:p-6 text-left max-w-5xl mx-auto rounded-2xl shadow-2xl relative overflow-hidden studio-panel">
           {/* Top Window Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2">
@@ -197,7 +189,7 @@ export default function LandingPage() {
               <button
                 onClick={() => setActiveTab('dashboard')}
                 className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-                  activeTab === 'dashboard' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  activeTab === 'dashboard' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Dashboard
@@ -205,7 +197,7 @@ export default function LandingPage() {
               <button
                 onClick={() => setActiveTab('chores')}
                 className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-                  activeTab === 'chores' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  activeTab === 'chores' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Chores & Points
@@ -213,7 +205,7 @@ export default function LandingPage() {
               <button
                 onClick={() => setActiveTab('lists')}
                 className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-                  activeTab === 'lists' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  activeTab === 'lists' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Live Lists
@@ -221,7 +213,7 @@ export default function LandingPage() {
               <button
                 onClick={() => setActiveTab('calendar')}
                 className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-                  activeTab === 'calendar' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  activeTab === 'calendar' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Calendar
@@ -229,7 +221,7 @@ export default function LandingPage() {
               <button
                 onClick={() => setActiveTab('chat')}
                 className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-                  activeTab === 'chat' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  activeTab === 'chat' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Group Chat
@@ -244,7 +236,7 @@ export default function LandingPage() {
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Today&apos;s Chores</span>
-                    <span className="text-[10px] font-extrabold text-teal-600 dark:text-teal-400 bg-teal-100 dark:bg-teal-950 px-2 py-0.5 rounded-full border border-teal-300 dark:border-teal-800">+15 pts</span>
+                    <span className="text-[10px] font-extrabold text-indigo-500 dark:text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full border border-teal-300 dark:border-indigo-900">+15 pts</span>
                   </div>
                   <div className="space-y-2">
                     <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-xs">
@@ -269,7 +261,7 @@ export default function LandingPage() {
                         <span className="text-xs font-extrabold text-amber-500">#1</span>
                         <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Alex Morgan</span>
                       </div>
-                      <span className="text-xs font-extrabold text-teal-600 dark:text-teal-400">140 pts</span>
+                      <span className="text-xs font-extrabold text-indigo-500 dark:text-indigo-400">140 pts</span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-xs">
                       <div className="flex items-center gap-2">
@@ -284,7 +276,7 @@ export default function LandingPage() {
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Weekly Groceries</span>
-                    <span className="text-xs font-mono font-extrabold text-teal-600 dark:text-teal-400">75%</span>
+                    <span className="text-xs font-mono font-extrabold text-indigo-500 dark:text-indigo-400">75%</span>
                   </div>
                   <div className="h-2 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div className="h-full bg-gradient-to-r from-teal-500 to-emerald-400 w-3/4 rounded-full" />
@@ -308,7 +300,7 @@ export default function LandingPage() {
                     <img src="https://images.unsplash.com/photo-1558317374-067fb5f30001?auto=format&fit=crop&w=200&q=80" alt="Proof" className="h-16 w-20 rounded-lg object-cover border border-slate-200 dark:border-slate-700" />
                     <div className="space-y-1">
                       <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">Submitted by Sam (Child)</span>
-                      <span className="text-[11px] text-teal-600 dark:text-teal-400 font-extrabold flex items-center gap-1"><Award className="h-3.5 w-3.5 text-amber-500" /> +25 Reward Points</span>
+                      <span className="text-[11px] text-indigo-500 dark:text-indigo-400 font-extrabold flex items-center gap-1"><Award className="h-3.5 w-3.5 text-amber-500" /> +25 Reward Points</span>
                     </div>
                   </div>
                 </div>
@@ -319,7 +311,7 @@ export default function LandingPage() {
               <div className="space-y-3">
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <CheckSquare className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+                    <CheckSquare className="h-5 w-5 text-indigo-500 dark:text-indigo-400" />
                     <div>
                       <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-200">Weekend Groceries List</h4>
                       <span className="text-xs text-slate-500 dark:text-slate-400">8 of 10 items bought • Real-time Sync</span>
@@ -334,7 +326,7 @@ export default function LandingPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-teal-600 dark:text-teal-400">Today at 4:30 PM</span>
+                    <span className="text-xs font-extrabold text-indigo-500 dark:text-indigo-400">Today at 4:30 PM</span>
                     <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">Dr. Smith Clinic</span>
                   </div>
                   <h4 className="font-extrabold text-base text-slate-900 dark:text-slate-200">Pediatric Dental Checkup</h4>
@@ -355,9 +347,9 @@ export default function LandingPage() {
             {activeTab === 'chat' && (
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-3">
                 <div className="flex items-center gap-3">
-                  <img src="https://i.pravatar.cc/32?img=1" alt="Mom" className="h-8 w-8 rounded-full border border-teal-500" />
+                  <img src="https://i.pravatar.cc/32?img=1" alt="Mom" className="h-8 w-8 rounded-full border border-indigo-500" />
                   <div className="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-slate-200 shadow-xs">
-                    <span className="font-extrabold text-teal-600 dark:text-teal-400 block mb-0.5">Mom</span>
+                    <span className="font-extrabold text-indigo-500 dark:text-indigo-400 block mb-0.5">Mom</span>
                     Can someone pick up fresh apples on the way back from school? 🍎
                   </div>
                 </div>
@@ -378,7 +370,7 @@ export default function LandingPage() {
         <div className="studio-panel p-6 sm:p-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800 shadow-xl">
           <div className="space-y-1 p-2">
             {loadingStats ? (
-              <Loader2 className="h-6 w-6 animate-spin mx-auto text-teal-600" />
+              <Loader2 className="h-6 w-6 animate-spin mx-auto text-indigo-500" />
             ) : (
               <div className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white font-mono">
                 {formatStatNumber(stats.families)}
@@ -389,7 +381,7 @@ export default function LandingPage() {
 
           <div className="space-y-1 p-2 pt-4 sm:pt-2">
             {loadingStats ? (
-              <Loader2 className="h-6 w-6 animate-spin mx-auto text-teal-600" />
+              <Loader2 className="h-6 w-6 animate-spin mx-auto text-indigo-500" />
             ) : (
               <div className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white font-mono">
                 {formatStatNumber(stats.members)}
@@ -400,7 +392,7 @@ export default function LandingPage() {
 
           <div className="space-y-1 p-2 pt-4 sm:pt-2">
             {loadingStats ? (
-              <Loader2 className="h-6 w-6 animate-spin mx-auto text-teal-600" />
+              <Loader2 className="h-6 w-6 animate-spin mx-auto text-indigo-500" />
             ) : (
               <div className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white font-mono">
                 {formatStatNumber(stats.choresCompleted)}
@@ -411,7 +403,7 @@ export default function LandingPage() {
 
           <div className="space-y-1 p-2 pt-4 sm:pt-2">
             {loadingStats ? (
-              <Loader2 className="h-6 w-6 animate-spin mx-auto text-teal-600" />
+              <Loader2 className="h-6 w-6 animate-spin mx-auto text-indigo-500" />
             ) : (
               <div className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white font-mono">
                 {formatStatNumber(stats.listsCount)}
@@ -435,40 +427,40 @@ export default function LandingPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="studio-panel studio-panel-hover p-6 text-left space-y-4">
-            <div className="h-12 w-12 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
               <CheckSquare className="h-6 w-6" />
             </div>
             <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">Chores & Photo Proof</h3>
             <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed font-normal">
               Assign chores with reward points and due dates. Kids upload photo proof before parents approve, building healthy household routines.
             </p>
-            <Link href="/register" className="inline-flex items-center text-xs font-extrabold text-teal-600 dark:text-teal-400 hover:underline gap-1 pt-2">
+            <Link href="/register" className="inline-flex items-center text-xs font-extrabold text-indigo-500 dark:text-indigo-400 hover:underline gap-1 pt-2">
               Get Started <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           <div className="studio-panel studio-panel-hover p-6 text-left space-y-4">
-            <div className="h-12 w-12 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
               <MessageSquare className="h-6 w-6" />
             </div>
             <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">Real-Time Messaging</h3>
             <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed font-normal">
               Family group channels and direct 1-on-1 private messaging with instant Supabase Realtime updates, voice notes, and quick emoji reactions.
             </p>
-            <Link href="/register" className="inline-flex items-center text-xs font-extrabold text-teal-600 dark:text-teal-400 hover:underline gap-1 pt-2">
+            <Link href="/register" className="inline-flex items-center text-xs font-extrabold text-indigo-500 dark:text-indigo-400 hover:underline gap-1 pt-2">
               Get Started <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           <div className="studio-panel studio-panel-hover p-6 text-left space-y-4">
-            <div className="h-12 w-12 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
               <Calendar className="h-6 w-6" />
             </div>
             <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">Calendar & Shared Lists</h3>
             <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed font-normal">
               Coordinate family schedules, doctor visits, and check off grocery items together live at the supermarket with percentage progress meters.
             </p>
-            <Link href="/register" className="inline-flex items-center text-xs font-extrabold text-teal-600 dark:text-teal-400 hover:underline gap-1 pt-2">
+            <Link href="/register" className="inline-flex items-center text-xs font-extrabold text-indigo-500 dark:text-indigo-400 hover:underline gap-1 pt-2">
               Get Started <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -478,13 +470,13 @@ export default function LandingPage() {
       {/* How It Works (3 Steps) */}
       <section className="container mx-auto px-4 py-16 max-w-5xl relative z-10">
         <div className="text-center mb-12 space-y-2">
-          <span className="text-xs font-black uppercase tracking-widest text-teal-600 dark:text-teal-400">Simple Setup</span>
+          <span className="text-xs font-black uppercase tracking-widest text-indigo-500 dark:text-indigo-400">Simple Setup</span>
           <h2 className="text-3xl font-black text-slate-900 dark:text-white">How Homey Works</h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
           <div className="studio-panel p-6 space-y-3">
-            <div className="text-2xl font-black text-teal-600 dark:text-teal-400 font-mono">01.</div>
+            <div className="text-2xl font-black text-indigo-500 dark:text-indigo-400 font-mono">01.</div>
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">Create Your Family Hub</h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
               Start a new household or join an existing family using a simple 8-character invite code in under 30 seconds.
@@ -492,7 +484,7 @@ export default function LandingPage() {
           </div>
 
           <div className="studio-panel p-6 space-y-3">
-            <div className="text-2xl font-black text-teal-600 dark:text-teal-400 font-mono">02.</div>
+            <div className="text-2xl font-black text-indigo-500 dark:text-indigo-400 font-mono">02.</div>
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">Assign Chores & Events</h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
               Add chores with reward points, set calendar appointments, and share live grocery checklists.
@@ -500,7 +492,7 @@ export default function LandingPage() {
           </div>
 
           <div className="studio-panel p-6 space-y-3">
-            <div className="text-2xl font-black text-teal-600 dark:text-teal-400 font-mono">03.</div>
+            <div className="text-2xl font-black text-indigo-500 dark:text-indigo-400 font-mono">03.</div>
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">Earn Rewards & Connect</h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
               Kids submit photo proof, parents approve points, and everyone stays in sync with real-time chat.
@@ -512,7 +504,7 @@ export default function LandingPage() {
       {/* Testimonials */}
       <section className="container mx-auto px-4 py-16 max-w-6xl relative z-10">
         <div className="text-center mb-14 space-y-2">
-          <span className="text-xs font-black uppercase tracking-widest text-teal-600 dark:text-teal-400">Loved By Families</span>
+          <span className="text-xs font-black uppercase tracking-widest text-indigo-500 dark:text-indigo-400">Loved By Families</span>
           <h2 className="text-3xl font-black text-slate-900 dark:text-white">What Household Owners Say</h2>
         </div>
 
@@ -563,7 +555,7 @@ export default function LandingPage() {
 
       {/* Final CTA Section */}
       <section className="container mx-auto px-4 py-20 max-w-4xl text-center relative z-10">
-        <div className="studio-panel p-8 sm:p-12 bg-gradient-to-br from-slate-900 via-teal-950 to-slate-950 text-white border-teal-800/40 space-y-6 rounded-3xl shadow-2xl">
+        <div className="studio-panel p-8 sm:p-12 bg-gradient-to-br from-slate-900 via-teal-950 to-slate-950 text-white border-indigo-900/40 space-y-6 rounded-3xl shadow-2xl">
           <h2 className="text-3xl sm:text-5xl font-black tracking-tight">
             Ready for a smoother family routine?
           </h2>
@@ -572,7 +564,7 @@ export default function LandingPage() {
           </p>
           <div className="pt-2">
             <Link href="/register">
-              <Button size="lg" className="teal-btn-primary h-14 px-9 text-base font-extrabold rounded-2xl gap-2 mx-auto shadow-xl shadow-teal-600/30">
+              <Button size="lg" className="teal-btn-primary h-14 px-9 text-base font-extrabold rounded-2xl gap-2 mx-auto shadow-xl shadow-indigo-500/30">
                 Create Free Family Hub <ArrowRight className="h-5 w-5" />
               </Button>
             </Link>
@@ -585,7 +577,7 @@ export default function LandingPage() {
         <div className="container mx-auto px-4 max-w-6xl grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="space-y-3 md:col-span-2">
             <div className="flex items-center gap-3">
-              <div className="h-8 w-8 rounded-xl bg-teal-600 text-white flex items-center justify-center">
+              <div className="h-8 w-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
                 <Home className="h-4 w-4" />
               </div>
               <span className="font-extrabold text-xl text-white">Homey</span>

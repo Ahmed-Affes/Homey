@@ -320,12 +320,12 @@ export default function ChatPage() {
       <div className="studio-panel ambient-glow-bg p-6 border-slate-200/80 dark:border-slate-800/80 text-slate-900 dark:text-white shadow-xl rounded-3xl relative overflow-hidden bg-white/80 dark:bg-slate-900/80">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative z-10">
           <div className="flex items-center gap-3.5">
-            <div className="h-12 w-12 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center shadow-inner">
+            <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center shadow-inner">
               <MessageSquare className="h-6 w-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-widest text-teal-600 dark:text-teal-400">
+                <span className="text-[10px] font-black uppercase tracking-widest text-indigo-500 dark:text-indigo-400">
                   STUDIO MESSAGING
                 </span>
                 <Badge className="teal-badge text-[9px] uppercase font-black px-2 py-0.5">Live Sync</Badge>
@@ -337,7 +337,7 @@ export default function ChatPage() {
           </div>
 
           <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
-            <Users className="h-4 w-4 text-teal-500" />
+            <Users className="h-4 w-4 text-indigo-500" />
             <span>{members.length} Household Members</span>
           </div>
         </div>
@@ -358,7 +358,7 @@ export default function ChatPage() {
               placeholder="Search members or channels..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl h-10 text-xs font-medium focus:border-teal-500"
+              className="pl-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl h-10 text-xs font-medium focus:border-indigo-500"
             />
           </div>
 
@@ -372,12 +372,12 @@ export default function ChatPage() {
                 onClick={selectGroupChat}
                 className={`flex items-center justify-between p-3 rounded-2xl cursor-pointer transition-all border ${
                   activeTab === 'group'
-                    ? 'bg-teal-500/10 dark:bg-teal-950/50 border-teal-500/50 text-slate-900 dark:text-white font-extrabold shadow-sm'
+                    ? 'bg-indigo-500/10 dark:bg-indigo-950/50 border-indigo-500/50 text-slate-900 dark:text-white font-extrabold shadow-sm'
                     : 'bg-slate-50/60 dark:bg-slate-950/60 border-slate-200/60 dark:border-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 font-black">
+                  <div className="h-9 w-9 rounded-xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center shrink-0 font-black">
                     <Hash className="h-5 w-5" />
                   </div>
                   <div className="flex flex-col">
@@ -397,7 +397,7 @@ export default function ChatPage() {
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
                   PRIVATE 1-ON-1 DMS
                 </span>
-                <span className="text-[10px] font-mono text-teal-600 dark:text-teal-400 font-bold">
+                <span className="text-[10px] font-mono text-indigo-500 dark:text-indigo-400 font-bold">
                   {otherMembers.length} available
                 </span>
               </div>
@@ -413,15 +413,15 @@ export default function ChatPage() {
                       onClick={() => selectDmUser(m)}
                       className={`flex items-center justify-between p-2.5 rounded-2xl cursor-pointer transition-all border ${
                         isSelected
-                          ? 'bg-teal-500/10 dark:bg-teal-950/50 border-teal-500/50 text-slate-900 dark:text-white font-extrabold shadow-sm'
+                          ? 'bg-indigo-500/10 dark:bg-indigo-950/50 border-indigo-500/50 text-slate-900 dark:text-white font-extrabold shadow-sm'
                           : 'bg-slate-50/60 dark:bg-slate-950/60 border-slate-200/60 dark:border-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <div className="relative">
-                          <Avatar className="h-9 w-9 ring-2 ring-teal-500/20">
+                          <Avatar className="h-9 w-9 ring-2 ring-indigo-500/20">
                             <AvatarImage src={m.avatar_url || ''} />
-                            <AvatarFallback className="bg-teal-600 text-white font-bold text-xs">
+                            <AvatarFallback className="bg-indigo-600 text-white font-bold text-xs">
                               {m.full_name?.slice(0, 2).toUpperCase() || 'FM'}
                             </AvatarFallback>
                           </Avatar>
@@ -430,7 +430,7 @@ export default function ChatPage() {
 
                         <div className="flex flex-col">
                           <span className="text-xs font-extrabold">{m.full_name}</span>
-                          <span className="text-[10px] text-teal-600 dark:text-teal-400 font-bold capitalize">{m.role}</span>
+                          <span className="text-[10px] text-indigo-500 dark:text-indigo-400 font-bold capitalize">{m.role}</span>
                         </div>
                       </div>
 
@@ -463,7 +463,7 @@ export default function ChatPage() {
 
               {activeTab === 'group' ? (
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-2xl bg-teal-600 text-white flex items-center justify-center font-black shadow-md shadow-teal-600/20">
+                  <div className="h-10 w-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-black shadow-md shadow-indigo-500/20">
                     <Hash className="h-5 w-5" />
                   </div>
                   <div>
@@ -473,9 +473,9 @@ export default function ChatPage() {
                 </div>
               ) : (
                 <div className="flex items-center gap-3">
-                  <Avatar className="h-10 w-10 ring-2 ring-teal-500/30">
+                  <Avatar className="h-10 w-10 ring-2 ring-indigo-500/30">
                     <AvatarImage src={selectedDmUser?.avatar_url || ''} />
-                    <AvatarFallback className="bg-teal-600 text-white font-bold text-xs">
+                    <AvatarFallback className="bg-indigo-600 text-white font-bold text-xs">
                       {selectedDmUser?.full_name?.slice(0, 2).toUpperCase() || 'DM'}
                     </AvatarFallback>
                   </Avatar>
@@ -521,9 +521,9 @@ export default function ChatPage() {
                 return (
                   <div key={msg.id} className={`flex items-end gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}`}>
                     {!isMe && (
-                      <Avatar className="h-8 w-8 shrink-0 ring-2 ring-teal-500/20">
+                      <Avatar className="h-8 w-8 shrink-0 ring-2 ring-indigo-500/20">
                         <AvatarImage src={sender?.avatar_url || ''} />
-                        <AvatarFallback className="bg-teal-600 text-white text-[10px] font-bold">
+                        <AvatarFallback className="bg-indigo-600 text-white text-[10px] font-bold">
                           {sender?.full_name?.slice(0, 2).toUpperCase() || 'FM'}
                         </AvatarFallback>
                       </Avatar>
@@ -557,7 +557,7 @@ export default function ChatPage() {
                         <span className="text-[9px] text-slate-400 font-mono">
                           {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
-                        {isMe && <CheckCheck className="h-3 w-3 text-teal-500" />}
+                        {isMe && <CheckCheck className="h-3 w-3 text-indigo-500" />}
                       </div>
                     </div>
                   </div>
@@ -598,7 +598,7 @@ export default function ChatPage() {
               value={content}
               disabled={recording}
               onChange={(e) => setContent(e.target.value)}
-              className="flex-1 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl h-11 text-xs sm:text-sm font-medium focus:border-teal-500"
+              className="flex-1 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl h-11 text-xs sm:text-sm font-medium focus:border-indigo-500"
             />
 
             <Button

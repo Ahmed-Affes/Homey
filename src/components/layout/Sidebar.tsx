@@ -12,7 +12,6 @@ import {
   Settings,
   Home,
   LogOut,
-  Sparkles,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
@@ -21,6 +20,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
+import { motion } from 'framer-motion'
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -45,99 +45,95 @@ export function Sidebar() {
       setUserProfile(null)
       toast.success('Signed out successfully')
       window.location.href = '/login'
-    } catch (err) {
+    } catch {
       window.location.href = '/login'
     }
   }
 
   return (
-    <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 z-30 bg-white/70 dark:bg-slate-900/70 backdrop-blur-2xl border-r border-slate-200/80 dark:border-slate-800/80 text-slate-900 dark:text-slate-100 shadow-2xl transition-colors">
-      {/* Brand Header */}
-      <div className="flex items-center gap-3 px-6 h-20 border-b border-slate-200/80 dark:border-slate-800/80">
-        <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white shadow-lg shadow-teal-500/20 shrink-0">
-          <Home className="h-5 w-5" />
+    <aside className="hidden md:flex md:w-[260px] md:flex-col md:fixed md:inset-y-0 z-30 glass-panel border-r border-border/60">
+      {/* Brand */}
+      <div className="flex items-center gap-3 px-5 h-[4.5rem] border-b border-border/60">
+        <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 shrink-0">
+          <Home className="h-4.5 w-4.5" />
         </div>
-        <div className="flex flex-col">
-          <span className="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white leading-none">
-            Homey
-          </span>
-          <span className="text-[9px] uppercase font-black tracking-widest text-teal-600 dark:text-teal-400 mt-1">
-            Studio Family OS
-          </span>
+        <div>
+          <span className="font-semibold text-base tracking-tight text-foreground">Homey</span>
+          <p className="text-[10px] text-muted-foreground font-medium tracking-wide uppercase">Family OS</p>
         </div>
       </div>
 
-      {/* Active Household Banner */}
-      <div className="px-4 py-3 mx-3 my-4 rounded-2xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between shadow-sm">
-        <div className="flex flex-col truncate">
-          <span className="text-[9px] uppercase font-extrabold text-slate-500 dark:text-slate-400 tracking-wider">Household</span>
-          <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
-            {currentHousehold?.name || 'My Family'}
-          </span>
+      {/* Household pill */}
+      <div className="px-4 pt-4">
+        <div className="px-3.5 py-3 rounded-xl bg-secondary/60 border border-border/60">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="section-label mb-0.5">Household</p>
+              <p className="text-sm font-medium text-foreground truncate">
+                {currentHousehold?.name || 'My Family'}
+              </p>
+            </div>
+            <Badge variant="secondary" className="teal-badge text-[10px] px-2 py-0 shrink-0 capitalize">
+              {userProfile?.role || 'Member'}
+            </Badge>
+          </div>
         </div>
-        <Badge className="teal-badge text-[9px] uppercase px-2.5 py-0.5 font-extrabold shrink-0">
-          {userProfile?.role || 'Member'}
-        </Badge>
       </div>
 
-      {/* Main Navigation */}
-      <nav className="flex-1 px-3 space-y-1.5 overflow-y-auto py-2">
+      {/* Nav */}
+      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         {navigation.map((item) => {
           const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
           return (
-            <Link
-              key={item.name}
-              href={item.href}
-              className={cn(
-                'group flex items-center gap-3 px-4 py-2.5 text-xs font-extrabold rounded-2xl transition-all duration-200',
-                isActive
-                  ? 'teal-btn-primary text-white shadow-md shadow-teal-600/25 scale-[1.02]'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-slate-800/50'
+            <Link key={item.name} href={item.href} className="block relative">
+              {isActive && (
+                <motion.div
+                  layoutId="sidebar-active"
+                  className="absolute inset-0 rounded-lg bg-indigo-500/10 border border-indigo-500/20"
+                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                />
               )}
-            >
-              <item.icon
+              <span
                 className={cn(
-                  'h-4 w-4 transition-transform duration-200 group-hover:scale-110 shrink-0',
-                  isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400 group-hover:text-teal-600 dark:group-hover:text-teal-400'
+                  'relative flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors',
+                  isActive
+                    ? 'text-indigo-600 dark:text-indigo-400'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
                 )}
-              />
-              <span className="truncate">{item.name}</span>
+              >
+                <item.icon className={cn('h-4 w-4 shrink-0', isActive && 'text-indigo-500 dark:text-indigo-400')} />
+                {item.name}
+              </span>
             </Link>
           )
         })}
       </nav>
 
-      {/* User Footer Profile */}
-      <div className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-2">
-        <Link
-          href={`/profile/${userProfile?.user_id}`}
-          className="flex items-center gap-2.5 flex-1 p-1.5 rounded-2xl hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-all truncate group"
-        >
-          <Avatar className="h-9 w-9 ring-2 ring-teal-500/30 shrink-0">
-            <AvatarImage src={userProfile?.avatar_url || ''} />
-            <AvatarFallback className="bg-teal-600 text-white font-extrabold text-xs">
-              {userProfile?.full_name?.slice(0, 2).toUpperCase() || 'ME'}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex flex-col truncate">
-            <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate group-hover:text-teal-600 dark:group-hover:text-teal-300">
-              {userProfile?.full_name || 'Family Member'}
-            </span>
-            <span className="text-[10px] text-teal-600 dark:text-teal-400 font-extrabold capitalize">
-              View Profile
-            </span>
-          </div>
-        </Link>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={handleSignOut}
-          className="h-8 w-8 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl shrink-0"
-          title="Sign Out"
-        >
-          <LogOut className="h-4 w-4" />
-        </Button>
+      {/* Profile footer */}
+      <div className="p-3 border-t border-border/60">
+        <div className="flex items-center gap-2 p-2 rounded-xl hover:bg-secondary/50 transition-colors">
+          <Link href={`/profile/${userProfile?.user_id}`} className="flex items-center gap-2.5 flex-1 min-w-0">
+            <Avatar className="h-8 w-8 ring-2 ring-indigo-500/20 shrink-0">
+              <AvatarImage src={userProfile?.avatar_url || ''} />
+              <AvatarFallback className="bg-indigo-600 text-white text-xs font-medium">
+                {userProfile?.full_name?.slice(0, 2).toUpperCase() || 'ME'}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground truncate">{userProfile?.full_name || 'Member'}</p>
+              <p className="text-[11px] text-indigo-500 dark:text-indigo-400">View profile</p>
+            </div>
+          </Link>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleSignOut}
+            className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
+            title="Sign out"
+          >
+            <LogOut className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </aside>
   )

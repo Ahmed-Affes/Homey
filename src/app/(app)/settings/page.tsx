@@ -140,13 +140,13 @@ export default function SettingsPage() {
       {/* Settings Multi-Tab System */}
       <Tabs defaultValue="profile" className="w-full space-y-6">
         <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex flex-wrap sm:flex-nowrap items-center gap-2 w-full text-xs font-bold h-auto shadow-sm">
-          <TabsTrigger value="profile" className="rounded-xl px-4 py-2.5 data-[state=active]:bg-teal-600 data-[state=active]:text-white flex-1 justify-center gap-1.5">
+          <TabsTrigger value="profile" className="rounded-xl px-4 py-2.5 data-[state=active]:bg-indigo-600 data-[state=active]:text-white flex-1 justify-center gap-1.5">
             <User className="h-4 w-4" /> Profile & Security
           </TabsTrigger>
-          <TabsTrigger value="household" className="rounded-xl px-4 py-2.5 data-[state=active]:bg-teal-600 data-[state=active]:text-white flex-1 justify-center gap-1.5">
+          <TabsTrigger value="household" className="rounded-xl px-4 py-2.5 data-[state=active]:bg-indigo-600 data-[state=active]:text-white flex-1 justify-center gap-1.5">
             <Home className="h-4 w-4" /> Household Admin
           </TabsTrigger>
-          <TabsTrigger value="backups" className="rounded-xl px-4 py-2.5 data-[state=active]:bg-teal-600 data-[state=active]:text-white flex-1 justify-center gap-1.5">
+          <TabsTrigger value="backups" className="rounded-xl px-4 py-2.5 data-[state=active]:bg-indigo-600 data-[state=active]:text-white flex-1 justify-center gap-1.5">
             <Download className="h-4 w-4" /> Backups & Reports
           </TabsTrigger>
         </TabsList>
@@ -186,7 +186,7 @@ export default function SettingsPage() {
 
             <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
               <h4 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <Bell className="h-4 w-4 text-teal-600 dark:text-teal-400" /> Notifications & Alerts
+                <Bell className="h-4 w-4 text-indigo-500 dark:text-indigo-400" /> Notifications & Alerts
               </h4>
 
               <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
@@ -242,7 +242,7 @@ export default function SettingsPage() {
               <Input
                 readOnly
                 value={currentHousehold?.invite_code || ''}
-                className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-teal-600 dark:text-teal-400 font-mono rounded-xl h-11 text-sm font-bold"
+                className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-indigo-500 dark:text-indigo-400 font-mono rounded-xl h-11 text-sm font-bold"
               />
             </div>
           </Card>
@@ -268,7 +268,7 @@ export default function SettingsPage() {
                   <p className="text-xs text-slate-500 font-medium">Generate a printable schedule & chore list report</p>
                 </div>
                 <Button onClick={handleGeneratePDFReport} variant="outline" className="border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 h-10 px-5 text-xs font-extrabold rounded-2xl gap-2 shrink-0 shadow-sm">
-                  <FileText className="h-4 w-4 text-teal-600 dark:text-teal-400" /> Print PDF Report
+                  <FileText className="h-4 w-4 text-indigo-500 dark:text-indigo-400" /> Print PDF Report
                 </Button>
               </div>
             </div>

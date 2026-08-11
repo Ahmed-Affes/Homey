@@ -96,7 +96,7 @@ export default function FamilyPage() {
               variant="outline"
               className="border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 font-extrabold rounded-2xl gap-2 text-xs shadow-sm"
             >
-              <Key className="h-4 w-4 text-teal-600 dark:text-teal-400" /> Copy Code ({currentHousehold?.invite_code})
+              <Key className="h-4 w-4 text-indigo-500 dark:text-indigo-400" /> Copy Code ({currentHousehold?.invite_code})
             </Button>
             <Button
               onClick={handleCopyLink}
@@ -122,7 +122,7 @@ export default function FamilyPage() {
         <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="space-y-1 text-center sm:text-left">
             <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Invite Link URL (Multi-Use)</h4>
-            <p className="text-xs font-mono text-teal-600 dark:text-teal-400 truncate max-w-md">
+            <p className="text-xs font-mono text-indigo-500 dark:text-indigo-400 truncate max-w-md">
               {typeof window !== 'undefined' ? `${window.location.origin}/invite/${currentHousehold?.invite_code}` : ''}
             </p>
           </div>
@@ -137,7 +137,7 @@ export default function FamilyPage() {
       {/* Roster Cards Grid */}
       <div className="space-y-4">
         <h3 className="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-          <Users className="h-5 w-5 text-teal-600 dark:text-teal-400" /> Current Members ({members.length})
+          <Users className="h-5 w-5 text-indigo-500 dark:text-indigo-400" /> Current Members ({members.length})
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -145,9 +145,9 @@ export default function FamilyPage() {
             const isOwner = member.role === 'owner'
             return (
               <Card key={member.id} className="studio-panel studio-panel-hover p-6 border-slate-200/80 dark:border-slate-800/80 text-center space-y-4 relative overflow-hidden bg-white/90 dark:bg-slate-900/90 rounded-3xl">
-                <Avatar className="h-20 w-20 mx-auto shadow-md ring-4 ring-teal-500/20">
+                <Avatar className="h-20 w-20 mx-auto shadow-md ring-4 ring-indigo-500/20">
                   <AvatarImage src={member.avatar_url || ''} />
-                  <AvatarFallback className="bg-teal-600 text-white font-extrabold text-xl">
+                  <AvatarFallback className="bg-indigo-600 text-white font-extrabold text-xl">
                     {member.full_name?.slice(0, 2).toUpperCase() || 'FM'}
                   </AvatarFallback>
                 </Avatar>

@@ -26,6 +26,9 @@ import {
   Check,
   ShieldCheck,
 } from 'lucide-react'
+import { PageTransition } from '@/components/design/motion'
+import { PageHeader } from '@/components/design/cards'
+import { EmptyState } from '@/components/design/EmptyState'
 import { Task } from '@/types/database'
 
 export default function TasksPage() {
@@ -187,33 +190,22 @@ export default function TasksPage() {
   const approvedCount = tasks.filter((t) => t.status === 'approved' || t.status === 'completed').length
 
   return (
-    <div className="space-y-8 animate-fade-in-up">
-      {/* Studio Header Banner (Vibrant Light Mode & Dark Mode with pure Teal accents) */}
-      <div className="studio-panel ambient-glow-bg p-6 md:p-8 border-slate-200/80 dark:border-slate-800/80 text-slate-900 dark:text-white shadow-xl rounded-3xl relative overflow-hidden bg-white/80 dark:bg-slate-900/80">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-teal-600 dark:text-teal-400 animate-pulse" />
-              <span className="text-xs font-black uppercase tracking-widest text-teal-600 dark:text-teal-400">
-                HOUSEHOLD OPERATIONS
-              </span>
-            </div>
-            <h1 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight">Chores & Tasks</h1>
-            <p className="text-slate-500 dark:text-slate-400 text-xs md:text-sm font-medium">
-              Assign chores, track completion status, and award points
-            </p>
-          </div>
-
+    <PageTransition className="space-y-6 sm:space-y-8">
+      <PageHeader
+        badge="Household operations"
+        title="Chores & Tasks"
+        description="Assign chores, track completion, and award points to your family."
+        actions={
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger>
-              <div className="teal-btn-primary px-6 py-3 text-white font-black text-xs md:text-sm cursor-pointer rounded-2xl flex items-center gap-2 shadow-xl hover:scale-[1.02] transition-transform">
-                <Plus className="h-5 w-5" /> Add New Task
-              </div>
+              <Button className="teal-btn-primary h-9 px-4 text-sm rounded-lg gap-2">
+                <Plus className="h-4 w-4" /> Add task
+              </Button>
             </DialogTrigger>
             <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl">
               <DialogHeader>
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
                     <CheckSquare className="h-5 w-5" />
                   </div>
                   <div>
@@ -296,18 +288,18 @@ export default function TasksPage() {
                           onClick={() => toggleAssignee(m.user_id)}
                           className={`flex items-center gap-2.5 p-2 rounded-xl cursor-pointer transition-all border ${
                             selected
-                              ? 'bg-teal-100 dark:bg-teal-950 border-teal-500 text-teal-900 dark:text-white font-bold'
+                              ? 'bg-indigo-500/10 border-indigo-500 text-teal-900 dark:text-white font-bold'
                               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                           }`}
                         >
                           <Avatar className="h-7 w-7 shrink-0">
                             <AvatarImage src={m.avatar_url || ''} />
-                            <AvatarFallback className="bg-teal-600 text-white text-[10px] font-bold">
+                            <AvatarFallback className="bg-indigo-600 text-white text-[10px] font-bold">
                               {m.full_name?.slice(0, 2).toUpperCase() || 'FM'}
                             </AvatarFallback>
                           </Avatar>
                           <span className="text-xs truncate">{m.full_name}</span>
-                          {selected && <Check className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400 ml-auto shrink-0" />}
+                          {selected && <Check className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400 ml-auto shrink-0" />}
                         </div>
                       )
                     })}
@@ -324,15 +316,15 @@ export default function TasksPage() {
               </form>
             </DialogContent>
           </Dialog>
-        </div>
-      </div>
+        }
+      />
 
-      {/* 4 Metric Summary Cards */}
+      {/* Metric summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-gradient-to-br from-teal-500/10 via-emerald-500/5 to-transparent border border-teal-500/30 text-slate-900 dark:text-white shadow-md space-y-1">
-          <span className="text-[11px] font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider block">TOTAL TASKS</span>
+        <div className="p-5 rounded-2xl bg-gradient-to-br from-teal-500/10 via-emerald-500/5 to-transparent border border-indigo-500/30 text-slate-900 dark:text-white shadow-md space-y-1">
+          <span className="text-[11px] font-black text-indigo-500 dark:text-indigo-400 uppercase tracking-wider block">TOTAL TASKS</span>
           <div className="text-3xl font-black text-slate-900 dark:text-white font-mono">{totalTasks}</div>
-          <span className="text-[10px] text-teal-700 dark:text-teal-300 font-medium block">In database</span>
+          <span className="text-[10px] text-indigo-600 dark:text-indigo-300 font-medium block">In database</span>
         </div>
 
         <div className="studio-panel studio-panel-hover p-5 space-y-1">
@@ -343,7 +335,7 @@ export default function TasksPage() {
 
         <div className="studio-panel studio-panel-hover p-5 space-y-1">
           <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">IN PROGRESS</span>
-          <div className="text-3xl font-black text-teal-600 dark:text-teal-400 font-mono">{inProgressCount}</div>
+          <div className="text-3xl font-black text-indigo-500 dark:text-indigo-400 font-mono">{inProgressCount}</div>
           <span className="text-[10px] text-slate-400 font-medium block">Currently active</span>
         </div>
 
@@ -362,17 +354,17 @@ export default function TasksPage() {
             placeholder="Search tasks..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-teal-500 text-xs sm:text-sm font-medium shadow-sm"
+            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-indigo-500 text-xs sm:text-sm font-medium shadow-sm"
           />
         </div>
 
         <Tabs value={filterStatus} onValueChange={setFilterStatus} className="w-full sm:w-auto">
           <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex flex-wrap sm:flex-nowrap items-center gap-1.5 w-full sm:w-auto text-xs font-bold h-auto shadow-sm">
-            <TabsTrigger value="all" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white font-extrabold">All</TabsTrigger>
-            <TabsTrigger value="pending" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white font-extrabold">Pending</TabsTrigger>
-            <TabsTrigger value="in_progress" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white font-extrabold">In Progress</TabsTrigger>
-            <TabsTrigger value="completed" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white font-extrabold">Done</TabsTrigger>
-            <TabsTrigger value="approved" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white font-extrabold">Approved</TabsTrigger>
+            <TabsTrigger value="all" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-extrabold">All</TabsTrigger>
+            <TabsTrigger value="pending" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-extrabold">Pending</TabsTrigger>
+            <TabsTrigger value="in_progress" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-extrabold">In Progress</TabsTrigger>
+            <TabsTrigger value="completed" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-extrabold">Done</TabsTrigger>
+            <TabsTrigger value="approved" className="rounded-xl px-3.5 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-extrabold">Approved</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -425,7 +417,7 @@ export default function TasksPage() {
                   <div className="flex items-center gap-2">
                     {t.due_date && (
                       <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 font-medium">
-                        <Clock className="h-3.5 w-3.5 text-teal-500" /> {new Date(t.due_date).toLocaleDateString()}
+                        <Clock className="h-3.5 w-3.5 text-indigo-500" /> {new Date(t.due_date).toLocaleDateString()}
                       </span>
                     )}
                   </div>
@@ -487,6 +479,6 @@ export default function TasksPage() {
           )}
         </div>
       )}
-    </div>
+    </PageTransition>
   )
 }

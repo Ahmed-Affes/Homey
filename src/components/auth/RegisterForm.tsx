@@ -111,31 +111,31 @@ export function RegisterForm() {
     return (
       <Card className="w-full linear-card p-6 text-center space-y-6 border-slate-200 dark:border-slate-800">
         <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
-          <div className="absolute inset-0 bg-teal-500/20 rounded-full animate-ping pointer-events-none" />
-          <div className="h-16 w-16 rounded-2xl bg-teal-600 flex items-center justify-center text-white relative z-10 shadow-lg">
+          <div className="absolute inset-0 bg-indigo-500/20 rounded-full animate-ping pointer-events-none" />
+          <div className="h-16 w-16 rounded-2xl bg-indigo-600 flex items-center justify-center text-white relative z-10 shadow-lg">
             <Mail className="h-8 w-8 animate-bounce" />
           </div>
         </div>
 
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full teal-badge text-[10px] font-extrabold uppercase tracking-widest">
-            <Sparkles className="h-3 w-3 text-teal-600 dark:text-teal-400" /> Awaiting Email Verification
+            <Sparkles className="h-3 w-3 text-indigo-500 dark:text-indigo-400" /> Awaiting Email Verification
           </div>
           <h3 className="text-2xl font-extrabold text-slate-900 dark:text-white">Check Your Inbox</h3>
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm mx-auto font-medium">
-            We sent a secure confirmation link to <span className="text-teal-600 dark:text-teal-400 font-mono font-bold">{email}</span>. Please click the link to activate your account.
+            We sent a secure confirmation link to <span className="text-indigo-500 dark:text-indigo-400 font-mono font-bold">{email}</span>. Please click the link to activate your account.
           </p>
         </div>
 
         <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left space-y-2 text-xs">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400 block">Next Steps:</span>
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-500 dark:text-indigo-400 block">Next Steps:</span>
           <div className="space-y-1.5 text-slate-700 dark:text-slate-200">
             <div className="flex items-center gap-2">
-              <span className="h-5 w-5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 text-[11px] font-bold flex items-center justify-center">1</span>
+              <span className="h-5 w-5 rounded-full bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 text-[11px] font-bold flex items-center justify-center">1</span>
               <span>Open your email client and locate the email from Homey</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="h-5 w-5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 text-[11px] font-bold flex items-center justify-center">2</span>
+              <span className="h-5 w-5 rounded-full bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 text-[11px] font-bold flex items-center justify-center">2</span>
               <span>Click <strong>Confirm Your Account</strong> to log in automatically</span>
             </div>
           </div>
@@ -148,7 +148,7 @@ export function RegisterForm() {
             variant="outline"
             className="w-full h-11 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-bold rounded-xl text-xs gap-2"
           >
-            {resending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><RefreshCw className="h-4 w-4 text-teal-600 dark:text-teal-400" /> Resend Confirmation Email</>}
+            {resending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><RefreshCw className="h-4 w-4 text-indigo-500 dark:text-indigo-400" /> Resend Confirmation Email</>}
           </Button>
 
           <Link href="/login" className="block">
@@ -209,14 +209,14 @@ export function RegisterForm() {
           <div className="space-y-1">
             <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Full Name</Label>
             <div className="relative">
-              <User className="absolute left-3.5 top-3.5 h-4 w-4 text-teal-600 dark:text-teal-400" />
+              <User className="absolute left-3.5 top-3.5 h-4 w-4 text-indigo-500 dark:text-indigo-400" />
               <Input
                 type="text"
                 required
                 placeholder="Alex Morgan"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="pl-10 h-11 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-teal-500 rounded-xl font-medium text-xs sm:text-sm"
+                className="pl-10 h-11 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-indigo-500 rounded-xl font-medium text-xs sm:text-sm"
               />
             </div>
           </div>
@@ -224,14 +224,14 @@ export function RegisterForm() {
           <div className="space-y-1">
             <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Email Address</Label>
             <div className="relative">
-              <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-teal-600 dark:text-teal-400" />
+              <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-indigo-500 dark:text-indigo-400" />
               <Input
                 type="email"
                 required
                 placeholder="alex@family.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-10 h-11 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-teal-500 rounded-xl font-medium text-xs sm:text-sm"
+                className="pl-10 h-11 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-indigo-500 rounded-xl font-medium text-xs sm:text-sm"
               />
             </div>
           </div>
@@ -239,7 +239,7 @@ export function RegisterForm() {
           <div className="space-y-1">
             <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Password</Label>
             <div className="relative">
-              <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-teal-600 dark:text-teal-400" />
+              <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-indigo-500 dark:text-indigo-400" />
               <Input
                 type="password"
                 required
@@ -247,7 +247,7 @@ export function RegisterForm() {
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-10 h-11 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-teal-500 rounded-xl font-medium text-xs sm:text-sm"
+                className="pl-10 h-11 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-indigo-500 rounded-xl font-medium text-xs sm:text-sm"
               />
             </div>
           </div>
@@ -279,7 +279,7 @@ export function RegisterForm() {
 
       <CardFooter className="justify-center border-t border-slate-200 dark:border-slate-800 py-3 text-xs text-slate-500 dark:text-slate-400 font-medium">
         Already have an account?{' '}
-        <Link href="/login" className="text-teal-600 dark:text-teal-400 font-extrabold hover:underline ml-1">
+        <Link href="/login" className="text-indigo-500 dark:text-indigo-400 font-extrabold hover:underline ml-1">
           Sign In →
         </Link>
       </CardFooter>

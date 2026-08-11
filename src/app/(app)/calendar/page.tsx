@@ -243,8 +243,8 @@ export default function CalendarPage() {
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-teal-600 dark:text-teal-400 animate-pulse" />
-              <span className="text-xs font-black uppercase tracking-widest text-teal-600 dark:text-teal-400">
+              <Sparkles className="h-5 w-5 text-indigo-500 dark:text-indigo-400 animate-pulse" />
+              <span className="text-xs font-black uppercase tracking-widest text-indigo-500 dark:text-indigo-400">
                 LIVE HOUSEHOLD SCHEDULE
               </span>
             </div>
@@ -263,7 +263,7 @@ export default function CalendarPage() {
             <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl">
               <DialogHeader>
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
                     <CalendarIcon className="h-5 w-5" />
                   </div>
                   <div>
@@ -356,18 +356,18 @@ export default function CalendarPage() {
                           onClick={() => toggleParticipant(m.user_id)}
                           className={`flex items-center gap-2.5 p-2 rounded-xl cursor-pointer transition-all border ${
                             selected
-                              ? 'bg-teal-100 dark:bg-teal-950 border-teal-500 text-teal-900 dark:text-white font-bold'
+                              ? 'bg-indigo-500/10 border-indigo-500 text-teal-900 dark:text-white font-bold'
                               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                           }`}
                         >
                           <Avatar className="h-7 w-7 shrink-0">
                             <AvatarImage src={m.avatar_url || ''} />
-                            <AvatarFallback className="bg-teal-600 text-white text-[10px] font-bold">
+                            <AvatarFallback className="bg-indigo-600 text-white text-[10px] font-bold">
                               {m.full_name?.slice(0, 2).toUpperCase() || 'FM'}
                             </AvatarFallback>
                           </Avatar>
                           <span className="text-xs truncate">{m.full_name}</span>
-                          {selected && <Check className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400 ml-auto shrink-0" />}
+                          {selected && <Check className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400 ml-auto shrink-0" />}
                         </div>
                       )
                     })}
@@ -389,15 +389,15 @@ export default function CalendarPage() {
 
       {/* 4 Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-gradient-to-br from-teal-500/10 via-emerald-500/5 to-transparent border border-teal-500/30 text-slate-900 dark:text-white shadow-md space-y-1">
-          <span className="text-[11px] font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider block">TOTAL EVENTS</span>
+        <div className="p-5 rounded-2xl bg-gradient-to-br from-teal-500/10 via-emerald-500/5 to-transparent border border-indigo-500/30 text-slate-900 dark:text-white shadow-md space-y-1">
+          <span className="text-[11px] font-black text-indigo-500 dark:text-indigo-400 uppercase tracking-wider block">TOTAL EVENTS</span>
           <div className="text-3xl font-black text-slate-900 dark:text-white font-mono">{events.length}</div>
-          <span className="text-[10px] text-teal-700 dark:text-teal-300 font-medium block font-mono">Scheduled in database</span>
+          <span className="text-[10px] text-indigo-600 dark:text-indigo-300 font-medium block font-mono">Scheduled in database</span>
         </div>
 
         <div className="studio-panel studio-panel-hover p-5 space-y-1">
           <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">EVENTS TODAY</span>
-          <div className="text-3xl font-black text-teal-600 dark:text-teal-400 font-mono">{todayCount}</div>
+          <div className="text-3xl font-black text-indigo-500 dark:text-indigo-400 font-mono">{todayCount}</div>
           <span className="text-[10px] text-slate-400 font-medium block">Happen today</span>
         </div>
 
@@ -419,7 +419,7 @@ export default function CalendarPage() {
         <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl">
           <DialogHeader>
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+              <div className="h-10 w-10 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
                 <Edit2 className="h-5 w-5" />
               </div>
               <div>
@@ -524,7 +524,7 @@ export default function CalendarPage() {
                     variant="ghost"
                     size="icon"
                     onClick={() => { setIsDetailOpen(false); handleOpenEdit(selectedEvent); }}
-                    className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 rounded-lg"
+                    className="h-8 w-8 text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 rounded-lg"
                   >
                     <Edit2 className="h-4 w-4" />
                   </Button>
@@ -549,7 +549,7 @@ export default function CalendarPage() {
 
               <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300 font-medium">
                 <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-teal-500 shrink-0" />
+                  <Clock className="h-4 w-4 text-indigo-500 shrink-0" />
                   <span>
                     {new Date(selectedEvent.start_time).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })}
                   </span>
@@ -557,12 +557,12 @@ export default function CalendarPage() {
 
                 {selectedEvent.location && (
                   <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-teal-500 shrink-0" />
+                    <MapPin className="h-4 w-4 text-indigo-500 shrink-0" />
                     <a
                       href={`https://maps.google.com/?q=${encodeURIComponent(selectedEvent.location)}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-teal-600 dark:text-teal-400 font-bold hover:underline flex items-center gap-1"
+                      className="text-indigo-500 dark:text-indigo-400 font-bold hover:underline flex items-center gap-1"
                     >
                       {selectedEvent.location} <ExternalLink className="h-3 w-3" />
                     </a>
@@ -582,15 +582,15 @@ export default function CalendarPage() {
             placeholder="Search events..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-teal-500 text-xs sm:text-sm font-medium shadow-sm"
+            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-indigo-500 text-xs sm:text-sm font-medium shadow-sm"
           />
         </div>
 
         <Tabs value={filterPeriod} onValueChange={setFilterPeriod} className="w-full sm:w-auto">
           <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5 w-full sm:w-auto text-xs font-bold h-auto shadow-sm">
-            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white font-extrabold">All Events</TabsTrigger>
-            <TabsTrigger value="upcoming" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white font-extrabold">Upcoming</TabsTrigger>
-            <TabsTrigger value="today" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white font-extrabold">Today</TabsTrigger>
+            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-extrabold">All Events</TabsTrigger>
+            <TabsTrigger value="upcoming" className="rounded-xl px-4 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-extrabold">Upcoming</TabsTrigger>
+            <TabsTrigger value="today" className="rounded-xl px-4 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-extrabold">Today</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -622,7 +622,7 @@ export default function CalendarPage() {
                       variant="ghost"
                       size="icon"
                       onClick={() => handleOpenDetail(evt)}
-                      className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                      className="h-8 w-8 text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                       title="View Details"
                     >
                       <Eye className="h-4 w-4" />
@@ -632,7 +632,7 @@ export default function CalendarPage() {
                       variant="ghost"
                       size="icon"
                       onClick={() => handleOpenEdit(evt)}
-                      className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                      className="h-8 w-8 text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                       title="Edit Event"
                     >
                       <Edit2 className="h-4 w-4" />
@@ -654,12 +654,12 @@ export default function CalendarPage() {
 
                 <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 font-medium pl-7">
                   <span className="flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5 text-teal-500 shrink-0" />
+                    <Clock className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
                     {new Date(evt.start_time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
                   </span>
 
                   {evt.location && (
-                    <span className="flex items-center gap-1.5 text-teal-600 dark:text-teal-400 font-semibold truncate max-w-[200px]">
+                    <span className="flex items-center gap-1.5 text-indigo-500 dark:text-indigo-400 font-semibold truncate max-w-[200px]">
                       <MapPin className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">{evt.location}</span>
                     </span>

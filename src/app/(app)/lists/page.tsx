@@ -251,8 +251,8 @@ export default function ListsPage() {
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-teal-600 dark:text-teal-400 animate-pulse" />
-              <span className="text-xs font-black uppercase tracking-widest text-teal-600 dark:text-teal-400">
+              <Sparkles className="h-5 w-5 text-indigo-500 dark:text-indigo-400 animate-pulse" />
+              <span className="text-xs font-black uppercase tracking-widest text-indigo-500 dark:text-indigo-400">
                 LIVE HOUSEHOLD CHECKLISTS
               </span>
             </div>
@@ -271,7 +271,7 @@ export default function ListsPage() {
             <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl">
               <DialogHeader>
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
                     <ListTodo className="h-5 w-5" />
                   </div>
                   <div>
@@ -322,10 +322,10 @@ export default function ListsPage() {
 
       {/* 4 Metric Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-gradient-to-br from-teal-500/10 via-emerald-500/5 to-transparent border border-teal-500/30 text-slate-900 dark:text-white shadow-md space-y-1">
-          <span className="text-[11px] font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider block">ACTIVE LISTS</span>
+        <div className="p-5 rounded-2xl bg-gradient-to-br from-teal-500/10 via-emerald-500/5 to-transparent border border-indigo-500/30 text-slate-900 dark:text-white shadow-md space-y-1">
+          <span className="text-[11px] font-black text-indigo-500 dark:text-indigo-400 uppercase tracking-wider block">ACTIVE LISTS</span>
           <div className="text-3xl font-black text-slate-900 dark:text-white font-mono">{totalListsCount}</div>
-          <span className="text-[10px] text-teal-700 dark:text-teal-300 font-medium block">Total active checklists</span>
+          <span className="text-[10px] text-indigo-600 dark:text-indigo-300 font-medium block">Total active checklists</span>
         </div>
 
         <div className="studio-panel studio-panel-hover p-5 space-y-1">
@@ -342,7 +342,7 @@ export default function ListsPage() {
 
         <div className="studio-panel studio-panel-hover p-5 space-y-1">
           <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">COMPLETION RATE</span>
-          <div className="text-3xl font-black text-teal-600 dark:text-teal-400 font-mono">{overallPercent}%</div>
+          <div className="text-3xl font-black text-indigo-500 dark:text-indigo-400 font-mono">{overallPercent}%</div>
           <span className="text-[10px] text-slate-400 font-medium block">Overall progress</span>
         </div>
       </div>
@@ -355,16 +355,16 @@ export default function ListsPage() {
             placeholder="Search lists..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-teal-500 text-xs sm:text-sm font-medium shadow-sm"
+            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-indigo-500 text-xs sm:text-sm font-medium shadow-sm"
           />
         </div>
 
         <Tabs value={filterType} onValueChange={setFilterType} className="w-full sm:w-auto">
           <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5 w-full sm:w-auto text-xs font-bold h-auto shadow-sm">
-            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white font-extrabold">All Lists</TabsTrigger>
-            <TabsTrigger value="shopping" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white font-extrabold">Shopping</TabsTrigger>
-            <TabsTrigger value="todo" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white font-extrabold">To-Do</TabsTrigger>
-            <TabsTrigger value="custom" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white font-extrabold">Custom</TabsTrigger>
+            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-extrabold">All Lists</TabsTrigger>
+            <TabsTrigger value="shopping" className="rounded-xl px-4 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-extrabold">Shopping</TabsTrigger>
+            <TabsTrigger value="todo" className="rounded-xl px-4 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-extrabold">To-Do</TabsTrigger>
+            <TabsTrigger value="custom" className="rounded-xl px-4 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white font-extrabold">Custom</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -374,7 +374,7 @@ export default function ListsPage() {
         <DialogContent className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-lg rounded-3xl p-6 shadow-2xl">
           <DialogHeader>
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+              <div className="h-10 w-10 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
                 <Edit2 className="h-5 w-5" />
               </div>
               <div>
@@ -452,7 +452,7 @@ export default function ListsPage() {
                           variant="ghost"
                           size="icon"
                           onClick={() => handleOpenEdit(l)}
-                          className="h-7 w-7 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                          className="h-7 w-7 text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                           title="Edit List"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
@@ -462,7 +462,7 @@ export default function ListsPage() {
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDuplicateList(l)}
-                          className="h-7 w-7 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                          className="h-7 w-7 text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                           title="Duplicate List"
                         >
                           <Copy className="h-3.5 w-3.5" />
@@ -491,7 +491,7 @@ export default function ListsPage() {
                     <div className="space-y-1.5 pt-1">
                       <div className="flex justify-between text-[10px] font-bold text-slate-600 dark:text-slate-400">
                         <span>{done} of {total} completed</span>
-                        <span className="text-teal-600 dark:text-teal-400 font-mono">{percent}%</span>
+                        <span className="text-indigo-500 dark:text-indigo-400 font-mono">{percent}%</span>
                       </div>
                       <div className="h-2 w-full bg-slate-100 dark:bg-slate-950 rounded-full overflow-hidden border border-slate-200 dark:border-slate-800">
                         <div
