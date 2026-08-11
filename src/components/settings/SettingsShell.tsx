@@ -4,12 +4,12 @@ import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { User, Home, Download, Bell, LogOut, FileText, Save } from 'lucide-react'
 
-type SettingsSection = 'profile' | 'household' | 'backups'
+export type SettingsSection = 'profile' | 'household' | 'backups'
 
-const NAV: { id: SettingsSection; label: string; icon: typeof User; desc: string }[] = [
-  { id: 'profile', label: 'Profile & security', icon: User, desc: 'Name, avatar, notifications' },
-  { id: 'household', label: 'Household', icon: Home, desc: 'Name and invite code' },
-  { id: 'backups', label: 'Backups & reports', icon: Download, desc: 'Export and print' },
+const NAV: { id: SettingsSection; label: string; icon: typeof User }[] = [
+  { id: 'profile', label: 'Profile', icon: User },
+  { id: 'household', label: 'Household', icon: Home },
+  { id: 'backups', label: 'Backups', icon: Download },
 ]
 
 interface SettingsShellProps {
@@ -21,39 +21,41 @@ export function SettingsShell({ children, onSignOut }: SettingsShellProps) {
   const [section, setSection] = useState<SettingsSection>('profile')
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 max-w-5xl">
-      <nav className="lg:w-56 shrink-0 space-y-1">
+    <div className="max-w-2xl space-y-5">
+      {/* Horizontal tabs — sits under page title, not a side rail */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
         {NAV.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setSection(item.id)}
             className={cn(
-              'w-full flex items-start gap-3 p-3 rounded-xl text-left transition-all',
+              'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors shrink-0',
               section === item.id
-                ? 'bg-indigo-500/10 border border-indigo-500/25'
-                : 'hover:bg-secondary/50 border border-transparent'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'bg-secondary/70 text-muted-foreground hover:text-foreground hover:bg-secondary'
             )}
           >
-            <item.icon className={cn('h-4 w-4 mt-0.5 shrink-0', section === item.id ? 'text-indigo-500' : 'text-muted-foreground')} />
-            <div>
-              <p className={cn('text-sm font-medium', section === item.id && 'text-indigo-600 dark:text-indigo-400')}>{item.label}</p>
-              <p className="text-[10px] text-muted-foreground">{item.desc}</p>
-            </div>
+            <item.icon className="h-4 w-4" />
+            {item.label}
           </button>
         ))}
+      </div>
+
+      <div className="studio-panel p-5 sm:p-6">
+        {children(section)}
+      </div>
+
+      <div className="flex items-center justify-between pt-1">
+        <p className="text-[11px] text-muted-foreground">Changes save per section when you click Save.</p>
         <button
           type="button"
           onClick={onSignOut}
-          className="w-full flex items-center gap-3 p-3 rounded-xl text-left text-destructive hover:bg-destructive/10 transition-colors mt-4"
+          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors"
         >
           <LogOut className="h-4 w-4" />
-          <span className="text-sm font-medium">Sign out</span>
+          Sign out
         </button>
-      </nav>
-
-      <div className="flex-1 min-w-0 studio-panel p-5 sm:p-6">
-        {children(section)}
       </div>
     </div>
   )

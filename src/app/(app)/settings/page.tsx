@@ -85,11 +85,10 @@ export default function SettingsPage() {
 
   return (
     <PageTransition>
-      <div className="space-y-6">
+      <div className="space-y-5">
         <PageHeader
-          badge="Admin"
           title="Settings"
-          description="Profile, household admin, and backups."
+          description="Manage your profile, household, and data."
         />
         <SettingsShell onSignOut={handleSignOut}>
           {(section) => {
