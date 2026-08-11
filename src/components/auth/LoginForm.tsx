@@ -8,7 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
-import { Loader2, Mail, Lock, ArrowRight } from 'lucide-react'
+import { Loader2, Mail, Lock, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+type AuthMode = 'password' | 'magic'
 
 export function LoginForm() {
   const router = useRouter()
@@ -16,9 +19,19 @@ export function LoginForm() {
   const redirectTo = searchParams.get('redirectTo') || '/dashboard'
   const supabase = createClient()
 
+  const [mode, setMode] = useState<AuthMode>('password')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [magicSent, setMagicSent] = useState(false)
+
+  const registerHref = redirectTo !== '/dashboard'
+    ? `/register?redirectTo=${encodeURIComponent(redirectTo)}`
+    : '/register'
+
+  const forgotHref = redirectTo !== '/dashboard'
+    ? `/forgot-password?redirectTo=${encodeURIComponent(`/login?redirectTo=${encodeURIComponent(redirectTo)}`)}`
+    : '/forgot-password'
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -31,7 +44,7 @@ export function LoginForm() {
         if (error.message.includes('Invalid login credentials')) {
           toast.error('Invalid email or password. Please check your details.')
         } else if (error.message.includes('Email not confirmed')) {
-          toast.error('Supabase requires email confirmation, or you can log in directly if confirmation is disabled.')
+          toast.error('Please confirm your email before signing in.')
         } else {
           toast.error(error.message)
         }
@@ -47,16 +60,55 @@ export function LoginForm() {
     }
   }
 
+  const handleMagicLink = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}`,
+        },
+      })
+      if (error) throw error
+      setMagicSent(true)
+      toast.success('Magic link sent! Check your inbox.')
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to send magic link')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const handleGoogleLogin = async () => {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${window.location.origin}/auth/callback?next=${redirectTo}` },
+        options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}` },
       })
       if (error) toast.error(error.message)
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Google OAuth failed')
     }
+  }
+
+  if (magicSent) {
+    return (
+      <div className="w-full studio-panel p-5 sm:p-6 text-center space-y-4">
+        <div className="mx-auto h-12 w-12 rounded-xl bg-indigo-500/10 flex items-center justify-center">
+          <CheckCircle2 className="h-6 w-6 text-indigo-500" />
+        </div>
+        <div className="space-y-1.5">
+          <h3 className="text-lg font-semibold">Check your email</h3>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            We sent a one-time sign-in link to <span className="font-mono text-indigo-500">{email}</span>.
+          </p>
+        </div>
+        <Button variant="outline" onClick={() => setMagicSent(false)} className="w-full h-10 rounded-lg text-sm">
+          Use a different method
+        </Button>
+      </div>
+    )
   }
 
   return (
@@ -77,31 +129,76 @@ export function LoginForm() {
         <div className="border-t border-border w-full" />
       </div>
 
-      <form onSubmit={handleEmailLogin} className="space-y-3">
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Email</Label>
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-indigo-500" />
-            <Input type="email" required placeholder="alex@family.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-9 h-10 rounded-lg" />
-          </div>
-        </div>
+      {/* Mode tabs */}
+      <div className="flex p-1 rounded-lg bg-secondary/60 border border-border/60">
+        <button
+          type="button"
+          onClick={() => setMode('password')}
+          className={cn(
+            'flex-1 py-1.5 text-xs font-medium rounded-md transition-colors',
+            mode === 'password' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground'
+          )}
+        >
+          Password
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode('magic')}
+          className={cn(
+            'flex-1 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1',
+            mode === 'magic' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground'
+          )}
+        >
+          <Sparkles className="h-3 w-3" /> Magic link
+        </button>
+      </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Password</Label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-indigo-500" />
-            <Input type="password" required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-9 h-10 rounded-lg" />
+      {mode === 'password' ? (
+        <form onSubmit={handleEmailLogin} className="space-y-3">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Email</Label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-indigo-500" />
+              <Input type="email" required placeholder="alex@family.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-9 h-10 rounded-lg" />
+            </div>
           </div>
-        </div>
 
-        <Button type="submit" disabled={loading} className="w-full h-10 teal-btn-primary font-semibold rounded-lg gap-2 mt-1">
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Sign in <ArrowRight className="h-4 w-4" /></>}
-        </Button>
-      </form>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-medium">Password</Label>
+              <Link href={forgotHref} className="text-[10px] text-indigo-500 font-medium hover:underline">
+                Forgot password?
+              </Link>
+            </div>
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-indigo-500" />
+              <Input type="password" required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-9 h-10 rounded-lg" />
+            </div>
+          </div>
+
+          <Button type="submit" disabled={loading} className="w-full h-10 teal-btn-primary font-semibold rounded-lg gap-2 mt-1">
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Sign in <ArrowRight className="h-4 w-4" /></>}
+          </Button>
+        </form>
+      ) : (
+        <form onSubmit={handleMagicLink} className="space-y-3">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Email</Label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-indigo-500" />
+              <Input type="email" required placeholder="alex@family.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-9 h-10 rounded-lg" />
+            </div>
+            <p className="text-[10px] text-muted-foreground">We&apos;ll email you a one-time sign-in link — no password needed.</p>
+          </div>
+          <Button type="submit" disabled={loading} className="w-full h-10 teal-btn-primary font-semibold rounded-lg gap-2">
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Send magic link <Sparkles className="h-4 w-4" /></>}
+          </Button>
+        </form>
+      )}
 
       <p className="text-center text-xs text-muted-foreground pt-2 border-t border-border">
         Don&apos;t have an account?{' '}
-        <Link href="/register" className="text-indigo-500 font-medium hover:underline">Create one</Link>
+        <Link href={registerHref} className="text-indigo-500 font-medium hover:underline">Create one</Link>
       </p>
     </div>
   )

@@ -31,9 +31,9 @@ export default function FamilyPage() {
 
   const handleRegenerateCode = async () => {
     if (!currentHousehold) return
-    const isOwner = userProfile?.role === 'owner' || userProfile?.role === 'admin'
+    const isOwner = userProfile?.role === 'owner'
     if (!isOwner) {
-      toast.error('Only owners can regenerate the invite code.')
+      toast.error('Only the household owner can regenerate the invite code.')
       return
     }
     setRegenerating(true)
@@ -66,7 +66,7 @@ export default function FamilyPage() {
           members={members}
           inviteCode={currentHousehold?.invite_code}
           inviteUrl={inviteUrl}
-          isOwnerOrAdmin={userProfile?.role === 'owner' || userProfile?.role === 'admin'}
+          isOwnerOrAdmin={userProfile?.role === 'owner'}
           regenerating={regenerating}
           onCopyCode={handleCopyCode}
           onCopyLink={handleCopyLink}

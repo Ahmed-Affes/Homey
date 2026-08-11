@@ -44,7 +44,12 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
           if (user) {
             setCurrentUser(user)
 
-            // Check if user is already a member of this household
+            const { data: profile } = await supabase
+              .from('profiles')
+              .select('id')
+              .eq('user_id', user.id)
+              .maybeSingle()
+
             const { data: memberData } = await supabase
               .from('household_members')
               .select('id')
@@ -52,7 +57,7 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
               .eq('user_id', user.id)
               .maybeSingle()
 
-            if (memberData || json.household.owner_id === user.id) {
+            if (memberData || json.household.owner_id === profile?.id) {
               setIsAlreadyMember(true)
             }
           }

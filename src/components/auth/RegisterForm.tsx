@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
@@ -16,7 +16,13 @@ import { UserRole } from '@/types/database'
 
 export function RegisterForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectTo = searchParams.get('redirectTo') || '/dashboard'
   const supabase = createClient()
+
+  const loginHref = redirectTo !== '/dashboard'
+    ? `/login?redirectTo=${encodeURIComponent(redirectTo)}`
+    : '/login'
 
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -37,7 +43,7 @@ export function RegisterForm() {
         password,
         options: {
           data: { full_name: fullName, role },
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}`,
         },
       })
       if (error) {
@@ -53,7 +59,7 @@ export function RegisterForm() {
       } else if (data.user) {
         if (data.session) {
           toast.success('Welcome to Homey!')
-          router.push('/dashboard')
+          router.push(redirectTo)
           router.refresh()
         } else {
           setEmailSent(true)
@@ -73,7 +79,7 @@ export function RegisterForm() {
       const { error } = await supabase.auth.resend({
         type: 'signup',
         email,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard` },
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}` },
       })
       if (error) toast.error(error.message)
       else toast.success('Confirmation email resent!')
@@ -88,7 +94,7 @@ export function RegisterForm() {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${window.location.origin}/auth/callback?next=/dashboard` },
+        options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}` },
       })
       if (error) toast.error(error.message)
     } catch (err: unknown) {
@@ -115,7 +121,7 @@ export function RegisterForm() {
           <Button onClick={handleResendEmail} disabled={resending} variant="outline" className="w-full h-10 rounded-lg gap-2 text-sm">
             {resending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><RefreshCw className="h-4 w-4" /> Resend email</>}
           </Button>
-          <Link href="/login" className="block">
+          <Link href={loginHref} className="block">
             <Button className="w-full h-10 teal-btn-primary rounded-lg text-sm">Go to sign in</Button>
           </Link>
         </div>
@@ -189,7 +195,7 @@ export function RegisterForm() {
 
       <p className="text-center text-xs text-muted-foreground pt-2 border-t border-border">
         Already have an account?{' '}
-        <Link href="/login" className="text-indigo-500 font-medium hover:underline">Sign in</Link>
+        <Link href={loginHref} className="text-indigo-500 font-medium hover:underline">Sign in</Link>
       </p>
     </div>
   )

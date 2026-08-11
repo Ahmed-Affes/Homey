@@ -57,9 +57,9 @@ export default function HouseholdSettingsPage() {
 
   const handleRegenerateCode = async () => {
     if (!currentHousehold) return
-    const isOwner = userProfile?.role === 'owner' || userProfile?.role === 'admin'
+    const isOwner = userProfile?.role === 'owner'
     if (!isOwner) {
-      toast.error('Only household owners or admins can regenerate the invite code.')
+      toast.error('Only the household owner can regenerate the invite code.')
       return
     }
 
@@ -104,7 +104,7 @@ export default function HouseholdSettingsPage() {
             />
           </div>
 
-          {(userProfile?.role === 'owner' || userProfile?.role === 'admin') && (
+          {(userProfile?.role === 'owner') && (
             <Button type="submit" disabled={loading} className="teal-btn-primary font-extrabold rounded-2xl gap-2 h-10 px-5 text-xs shadow-md">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Save className="h-4 w-4" /> Save Household Name</>}
             </Button>
@@ -137,7 +137,7 @@ export default function HouseholdSettingsPage() {
             </div>
           </div>
 
-          {(userProfile?.role === 'owner' || userProfile?.role === 'admin') && (
+          {(userProfile?.role === 'owner') && (
             <div className="pt-2">
               <Button
                 variant="ghost"

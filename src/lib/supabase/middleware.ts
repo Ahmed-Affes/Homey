@@ -56,8 +56,10 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && (pathname === '/login' || pathname === '/register')) {
+    const redirectTo = request.nextUrl.searchParams.get('redirectTo')
     const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
+    url.pathname = redirectTo && redirectTo.startsWith('/') ? redirectTo : '/dashboard'
+    url.search = ''
     return NextResponse.redirect(url)
   }
 

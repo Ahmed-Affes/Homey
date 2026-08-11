@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { SettingsShell, Bell, Save, FileText, Download } from '@/components/settings/SettingsShell'
+import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm'
 
 export default function SettingsPage() {
   const supabase = createClient()
@@ -97,7 +98,7 @@ export default function SettingsPage() {
                 <div className="space-y-6">
                   <div>
                     <h2 className="text-lg font-semibold">Profile & security</h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">Update your name and avatar.</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Update your name, avatar, and password.</p>
                   </div>
                   <form onSubmit={handleUpdateProfile} className="space-y-4">
                     <div className="space-y-1.5">
@@ -112,6 +113,11 @@ export default function SettingsPage() {
                       <Save className="h-4 w-4" /> {updatingProfile ? 'Saving...' : 'Save profile'}
                     </Button>
                   </form>
+                  <div className="pt-4 border-t border-border space-y-3">
+                    <h3 className="text-sm font-semibold">Change password</h3>
+                    <p className="text-[10px] text-muted-foreground">Re-enter your current password to set a new one.</p>
+                    <ChangePasswordForm />
+                  </div>
                   <div className="pt-4 border-t border-border space-y-3">
                     <h3 className="text-sm font-semibold flex items-center gap-2"><Bell className="h-4 w-4 text-indigo-500" /> Notifications</h3>
                     <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/50">
