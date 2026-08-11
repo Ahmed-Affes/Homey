@@ -156,6 +156,14 @@ export default function TasksPage() {
               reason: `Completed task: ${taskObj.title}`,
             }))
           )
+          for (const uId of recipientUserIds) {
+            void emitNotification({
+              householdId: currentHousehold!.id,
+              type: 'points.earned',
+              metadata: { title: taskObj.title, points: taskObj.points },
+              targetUserIds: [uId],
+            })
+          }
           toast.success(t('tasks.approvedPts', { pts: taskObj.points }))
         } else {
           toast.success(t('tasks.approved'))
@@ -164,6 +172,13 @@ export default function TasksPage() {
         void emitNotification({
           householdId: currentHousehold!.id,
           type: 'task.completed',
+          metadata: { title: taskObj.title },
+        })
+        toast.success(t('tasks.movedTo', { status: taskStatusLabel(newStatus, t) }))
+      } else if (newStatus === 'in_progress') {
+        void emitNotification({
+          householdId: currentHousehold!.id,
+          type: 'task.started',
           metadata: { title: taskObj.title },
         })
         toast.success(t('tasks.movedTo', { status: taskStatusLabel(newStatus, t) }))

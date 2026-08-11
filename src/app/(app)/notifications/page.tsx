@@ -9,7 +9,7 @@ import { useTranslation } from '@/components/providers/I18nProvider'
 import { formatNotificationText } from '@/lib/notifications/types'
 import type { Notification } from '@/types/database'
 import { Button } from '@/components/ui/button'
-import { useNotifications } from '@/lib/hooks/useNotifications'
+import { useNotifications } from '@/components/providers/NotificationsProvider'
 
 export default function NotificationsPage() {
   const { locale, t } = useTranslation()

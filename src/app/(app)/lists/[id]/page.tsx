@@ -196,14 +196,23 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
       if (error) {
         toast.error(t('lists.failedUpdateStatus'))
         fetchListAndItems()
-      } else if (!currentChecked && currentHousehold) {
+      } else if (currentHousehold) {
         const item = items.find((i) => i.id === itemId)
-        void emitNotification({
-          householdId: currentHousehold.id,
-          type: 'list.item_checked',
-          metadata: { item: item?.title || 'Item', list: list?.title || 'List' },
-          link: `/lists/${id}`,
-        })
+        if (!currentChecked) {
+          void emitNotification({
+            householdId: currentHousehold.id,
+            type: 'list.item_checked',
+            metadata: { item: item?.title || 'Item', list: list?.title || 'List' },
+            link: `/lists/${id}`,
+          })
+        } else {
+          void emitNotification({
+            householdId: currentHousehold.id,
+            type: 'list.item_unchecked',
+            metadata: { item: item?.title || 'Item', list: list?.title || 'List' },
+            link: `/lists/${id}`,
+          })
+        }
       }
     } catch (err: any) {
       toast.error(t('lists.failedUpdateItem'))
@@ -213,11 +222,21 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
   const handleDeleteItem = async (itemId: string) => {
     try {
+      const removed = items.find((i) => i.id === itemId)
       const { error } = await supabase.from('list_items').delete().eq('id', itemId)
       if (error) {
         toast.error('Failed to delete: ' + error.message)
         fetchListAndItems()
         return
+      }
+
+      if (currentHousehold && removed) {
+        void emitNotification({
+          householdId: currentHousehold.id,
+          type: 'list.item_removed',
+          metadata: { item: removed.title, list: list?.title || 'List' },
+          link: `/lists/${id}`,
+        })
       }
 
       setItems((prev) => prev.filter((i) => i.id !== itemId))

@@ -8,10 +8,12 @@ import { formatNotificationText } from '@/lib/notifications/types'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { toast } from 'sonner'
 
-export function useNotifications() {
+export function useNotificationsInternal() {
   const supabase = createClient()
   const { userProfile, setUnreadCount } = useHouseholdStore()
   const { locale, t } = useTranslation()
+  const localeRef = useRef(locale)
+  localeRef.current = locale
   const initialLoad = useRef(true)
 
   const refresh = useCallback(async () => {
@@ -47,7 +49,7 @@ export function useNotifications() {
           setUnreadCount(useHouseholdStore.getState().unreadCount + 1)
 
           const { title } = formatNotificationText(
-            locale,
+            localeRef.current,
             n.type || '',
             (n.metadata as Record<string, string | number>) || {},
             n.title,
@@ -78,7 +80,7 @@ export function useNotifications() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [userProfile?.user_id, supabase, locale, refresh, setUnreadCount])
+  }, [userProfile?.user_id, refresh, setUnreadCount, supabase])
 
   const markAllRead = useCallback(async () => {
     await fetch('/api/notifications', {
@@ -98,7 +100,7 @@ export function useNotifications() {
       })
       await refresh()
     },
-    [refresh]
+    [refresh, setUnreadCount]
   )
 
   return { refresh, markAllRead, markRead, t }

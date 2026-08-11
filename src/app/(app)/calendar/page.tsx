@@ -165,6 +165,13 @@ export default function CalendarPage() {
         .eq('id', editingEvent.id)
       if (error) throw error
       toast.success(t('calendar.updated'))
+      if (currentHousehold) {
+        void emitNotification({
+          householdId: currentHousehold.id,
+          type: 'event.updated',
+          metadata: { title: title.trim() },
+        })
+      }
       resetForm()
       setIsEditOpen(false)
       fetchEvents()
@@ -177,8 +184,16 @@ export default function CalendarPage() {
 
   const handleDeleteEvent = async (eventId: string) => {
     try {
+      const removed = events.find((e) => e.id === eventId)
       const { error } = await supabase.from('events').delete().eq('id', eventId)
       if (error) throw error
+      if (currentHousehold && removed) {
+        void emitNotification({
+          householdId: currentHousehold.id,
+          type: 'event.deleted',
+          metadata: { title: removed.title },
+        })
+      }
       setEvents((prev) => prev.filter((e) => e.id !== eventId))
       if (selectedEvent?.id === eventId) setIsDetailOpen(false)
       toast.success(t('calendar.deleted'))

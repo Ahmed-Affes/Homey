@@ -6,7 +6,8 @@ import { Sidebar } from '@/components/layout/Sidebar'
 import { Header } from '@/components/layout/Header'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { useHouseholdSync } from '@/lib/hooks/useHouseholdSync'
-import { useNotifications } from '@/lib/hooks/useNotifications'
+import { NotificationsProvider } from '@/components/providers/NotificationsProvider'
+import { useNotifications } from '@/components/providers/NotificationsProvider'
 import { PushRegistration } from '@/components/notifications/PushRegistration'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
@@ -32,15 +33,32 @@ function LoadingScreen() {
   )
 }
 
+function AppShell({ children }: { children: React.ReactNode }) {
+  useHouseholdSync()
+  const notifications = useNotifications()
+
+  return (
+    <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row relative">
+      <PushRegistration />
+      <div className="fixed inset-0 mesh-grid-bg pointer-events-none opacity-60" />
+      <Sidebar />
+      <div className="flex-1 md:pl-[260px] flex flex-col min-h-screen min-w-0 overflow-x-hidden pb-nav-safe md:pb-0 relative">
+        <Header notifications={notifications} />
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto min-w-0 overflow-x-hidden">
+          {children}
+        </main>
+      </div>
+      <BottomNav />
+    </div>
+  )
+}
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const supabase = createClient()
   const { setUserProfile, setCurrentHousehold, setMembers } = useHouseholdStore()
   const [loading, setLoading] = useState(true)
-
-  useHouseholdSync()
-  const notifications = useNotifications()
 
   useEffect(() => {
     async function loadUserData() {
@@ -97,17 +115,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (loading) return <LoadingScreen />
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row relative">
-      <PushRegistration />
-      <div className="fixed inset-0 mesh-grid-bg pointer-events-none opacity-60" />
-      <Sidebar />
-      <div className="flex-1 md:pl-[260px] flex flex-col min-h-screen min-w-0 overflow-x-hidden pb-nav-safe md:pb-0 relative">
-        <Header notifications={notifications} />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto min-w-0 overflow-x-hidden">
-          {children}
-        </main>
-      </div>
-      <BottomNav />
-    </div>
+    <NotificationsProvider>
+      <AppShell>{children}</AppShell>
+    </NotificationsProvider>
   )
 }

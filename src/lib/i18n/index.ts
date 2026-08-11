@@ -42,6 +42,22 @@ export function translate(
   })
 }
 
+/** Notification types use dotted ids (e.g. task.created) — lookup by key, not path. */
+export function translateNotificationType(
+  locale: Locale,
+  type: string,
+  params?: Record<string, string | number | undefined | null>
+): string {
+  const localeTypes = (messages[locale] as typeof en).notifications.types as Record<string, string>
+  const enTypes = messages.en.notifications.types as Record<string, string>
+  const template = localeTypes[type] ?? enTypes[type] ?? type
+  if (!params) return template
+  return template.replace(/\{(\w+)\}/g, (_, k: string) => {
+    const v = params[k]
+    return v == null ? '' : String(v)
+  })
+}
+
 export function isRtl(locale: Locale): boolean {
   return locale === 'ar'
 }
