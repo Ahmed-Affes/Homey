@@ -14,7 +14,7 @@ import { SettingsShell, Bell, Save, FileText, Download } from '@/components/sett
 import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm'
 import { useRouter } from 'next/navigation'
 import { LogOut } from 'lucide-react'
-import { canManageHousehold } from '@/lib/roles'
+import { canManageHousehold, canSelfUpgradeToAdult, getRoleLabel } from '@/lib/roles'
 
 export default function SettingsPage() {
   const router = useRouter()
@@ -31,6 +31,7 @@ export default function SettingsPage() {
   const [emailNotifs, setEmailNotifs] = useState(true)
   const [pushNotifs, setPushNotifs] = useState(true)
   const [leavingHousehold, setLeavingHousehold] = useState(false)
+  const [upgradingRole, setUpgradingRole] = useState(false)
 
   const handleLeaveHousehold = async () => {
     if (!confirm('Leave this household? You will need a new invite to rejoin.')) return
@@ -71,6 +72,29 @@ export default function SettingsPage() {
   }
 
   const canEditHousehold = canManageHousehold(userProfile?.role)
+  const showUpgradeToAdult = canSelfUpgradeToAdult(userProfile?.role)
+
+  const handleUpgradeToAdult = async () => {
+    if (!confirm('Upgrade your account from Child/Teen to Adult? You will have standard adult member permissions.')) return
+    setUpgradingRole(true)
+    try {
+      const res = await fetch('/api/profile/upgrade-role', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'self_upgrade' }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || 'Failed to upgrade')
+      if (json.profile) setUserProfile(json.profile)
+      if (json.members) setMembers(json.members)
+      toast.success('You are now an adult member!')
+      router.refresh()
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to upgrade role')
+    } finally {
+      setUpgradingRole(false)
+    }
+  }
 
   const handleUpdateHousehold = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -150,6 +174,23 @@ export default function SettingsPage() {
                       <Button type="submit" disabled={updatingProfile} className="teal-btn-primary gap-2 rounded-lg">
                         <Save className="h-4 w-4" /> {updatingProfile ? 'Saving...' : 'Save profile'}
                       </Button>
+                      {showUpgradeToAdult && (
+                        <div className="pt-3 mt-1 border-t border-border/60 space-y-2">
+                          <p className="text-xs font-medium">Growing up?</p>
+                          <p className="text-[10px] text-muted-foreground leading-relaxed">
+                            You are listed as {getRoleLabel('child')}. Upgrade to {getRoleLabel('member')} when you are ready.
+                          </p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={upgradingRole}
+                            onClick={handleUpgradeToAdult}
+                            className="gap-2 rounded-lg border-indigo-500/30 text-indigo-600 dark:text-indigo-400"
+                          >
+                            {upgradingRole ? 'Upgrading...' : 'Upgrade to Adult'}
+                          </Button>
+                        </div>
+                      )}
                     </form>
 
                     <div className="space-y-4 md:border-l md:border-border/60 md:pl-8">

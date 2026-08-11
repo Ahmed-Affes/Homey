@@ -31,11 +31,12 @@ export async function GET(request: Request) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role_setup_complete')
+    .select('role_setup_complete, role')
     .eq('user_id', user.id)
     .maybeSingle()
 
-  const needsSetup = profile?.role_setup_complete !== true
+  const needsSetup = profile?.role_setup_complete !== true &&
+    !(user.user_metadata?.role_setup_complete === true)
   const safeNext = next.startsWith('/') ? next : '/dashboard'
 
   if (needsSetup) {

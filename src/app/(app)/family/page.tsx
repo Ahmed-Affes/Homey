@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { createClient } from '@/lib/supabase/client'
 import { copyToClipboard } from '@/lib/utils/clipboard'
-import { isOwner, canRemoveMembers } from '@/lib/roles'
+import { isOwner, canRemoveMembers, canPromoteChildToAdult } from '@/lib/roles'
 import { toast } from 'sonner'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
@@ -15,6 +15,7 @@ export default function FamilyPage() {
   const { currentHousehold, setCurrentHousehold, members, userProfile, setMembers } = useHouseholdStore()
   const [regenerating, setRegenerating] = useState(false)
   const [kickingId, setKickingId] = useState<string | null>(null)
+  const [promotingId, setPromotingId] = useState<string | null>(null)
 
   const handleCopyCode = async () => {
     if (!currentHousehold?.invite_code) return
@@ -33,6 +34,7 @@ export default function FamilyPage() {
 
   const actorRole = userProfile?.role
   const canKickMembers = canRemoveMembers(actorRole)
+  const canPromoteChildren = canPromoteChildToAdult(actorRole)
 
   const handleRegenerateCode = async () => {
     if (!currentHousehold) return
@@ -74,6 +76,26 @@ export default function FamilyPage() {
     }
   }
 
+  const handlePromoteToAdult = async (userId: string, name: string) => {
+    if (!confirm(`Upgrade ${name} from Child/Teen to Adult?`)) return
+    setPromotingId(userId)
+    try {
+      const res = await fetch('/api/profile/upgrade-role', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'promote', userId }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || 'Failed to upgrade member')
+      if (json.members) setMembers(json.members)
+      toast.success(json.message || `${name} is now an adult member.`)
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to upgrade member')
+    } finally {
+      setPromotingId(null)
+    }
+  }
+
   const inviteUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/invite/${currentHousehold?.invite_code || ''}`
     : `/invite/${currentHousehold?.invite_code || ''}`
@@ -91,11 +113,14 @@ export default function FamilyPage() {
           inviteCode={currentHousehold?.invite_code}
           inviteUrl={inviteUrl}
           canRemoveMembers={canKickMembers}
+          canPromoteChildren={canPromoteChildren}
           isOwner={isOwner(actorRole)}
           currentUserId={userProfile?.user_id}
           actorRole={actorRole}
           kickingId={kickingId}
+          promotingId={promotingId}
           onKickMember={canKickMembers ? handleKickMember : undefined}
+          onPromoteToAdult={canPromoteChildren ? handlePromoteToAdult : undefined}
           regenerating={regenerating}
           onCopyCode={handleCopyCode}
           onCopyLink={handleCopyLink}

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { Crown, Key, Share2, RefreshCw, Loader2, Mail, MessageSquare, User, UserMinus } from 'lucide-react'
+import { Crown, Key, Share2, RefreshCw, Loader2, Mail, MessageSquare, User, UserMinus, ArrowUpCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -25,12 +25,15 @@ interface FamilyRosterViewProps {
   inviteCode?: string
   inviteUrl: string
   canRemoveMembers: boolean
+  canPromoteChildren: boolean
   isOwner: boolean
   regenerating: boolean
   currentUserId?: string
   actorRole?: string
   kickingId?: string | null
+  promotingId?: string | null
   onKickMember?: (userId: string, name: string) => void
+  onPromoteToAdult?: (userId: string, name: string) => void
   onCopyCode: () => void
   onCopyLink: () => void
   onRegenerate: () => void
@@ -41,12 +44,15 @@ export function FamilyRosterView({
   inviteCode,
   inviteUrl,
   canRemoveMembers,
+  canPromoteChildren,
   isOwner,
   regenerating,
   currentUserId,
   actorRole,
   kickingId,
+  promotingId,
   onKickMember,
+  onPromoteToAdult,
   onCopyCode,
   onCopyLink,
   onRegenerate,
@@ -54,6 +60,12 @@ export function FamilyRosterView({
   const router = useRouter()
   const owners = members.filter((m) => m.role === 'owner' || m.role === 'admin')
   const rest = members.filter((m) => m.role !== 'owner' && m.role !== 'admin')
+
+  const showPromote = (m: Profile) =>
+    canPromoteChildren &&
+    onPromoteToAdult &&
+    m.role === 'child' &&
+    m.user_id !== currentUserId
 
   const showKick = (m: Profile) =>
     canRemoveMembers &&
@@ -151,6 +163,22 @@ export function FamilyRosterView({
                       <MessageSquare className="h-3 w-3" /> Message
                     </Button>
                   )}
+                  {showPromote(m) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-[11px] gap-1 px-2 text-indigo-500"
+                      disabled={promotingId === m.user_id}
+                      onClick={() => onPromoteToAdult?.(m.user_id, m.full_name || 'Member')}
+                    >
+                      {promotingId === m.user_id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <ArrowUpCircle className="h-3 w-3" />
+                      )}
+                      Upgrade
+                    </Button>
+                  )}
                   {showKick(m) && (
                     <Button
                       variant="ghost"
@@ -219,6 +247,7 @@ export function FamilyRosterView({
           <p className="section-label">Quick tips</p>
           <ul className="text-[11px] text-muted-foreground space-y-1.5 list-disc pl-4">
             <li>Each member gets their own profile & points</li>
+            <li>Children can upgrade to Adult in Settings when they grow up</li>
             <li>Owners can regenerate the invite code anytime</li>
             <li>Links work multiple times until regenerated</li>
           </ul>

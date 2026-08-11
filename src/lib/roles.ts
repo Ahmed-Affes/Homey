@@ -116,6 +116,19 @@ export function getSignupRoleHint(role: SignupRole): string {
   return SIGNUP_ROLE_OPTIONS.find((o) => o.value === role)?.hint ?? ''
 }
 
-export function needsRoleSetup(profile: { role_setup_complete?: boolean } | null | undefined): boolean {
-  return profile?.role_setup_complete !== true
+export function needsRoleSetup(
+  profile: { role_setup_complete?: boolean } | null | undefined,
+  metadata?: { role_setup_complete?: boolean; role?: string } | null
+): boolean {
+  if (profile?.role_setup_complete === true) return false
+  if (metadata?.role_setup_complete === true && isSignupRole(metadata?.role)) return false
+  return true
+}
+
+export function canSelfUpgradeToAdult(role: UserRole | string | null | undefined): boolean {
+  return role === 'child'
+}
+
+export function canPromoteChildToAdult(actorRole: UserRole | string | null | undefined): boolean {
+  return isOwnerOrAdmin(actorRole)
 }

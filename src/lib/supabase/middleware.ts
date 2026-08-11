@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { needsRoleSetup } from '@/lib/roles'
 
 const PROTECTED_ROUTES = [
   '/dashboard',
@@ -12,13 +13,23 @@ const PROTECTED_ROUTES = [
   '/profile',
 ]
 
-async function getProfileSetupStatus(supabase: ReturnType<typeof createServerClient>, userId: string) {
-  const { data: profile } = await supabase
+async function getProfileSetupStatus(
+  supabase: ReturnType<typeof createServerClient>,
+  userId: string,
+  metadata?: Record<string, unknown> | null
+) {
+  const { data: profile, error } = await supabase
     .from('profiles')
-    .select('role_setup_complete')
+    .select('role_setup_complete, role')
     .eq('user_id', userId)
     .maybeSingle()
-  return profile?.role_setup_complete === true
+
+  if (error?.message?.includes('role_setup_complete')) {
+    const meta = metadata as { role_setup_complete?: boolean; role?: string } | undefined
+    return !needsRoleSetup(null, meta)
+  }
+
+  return !needsRoleSetup(profile, metadata as { role_setup_complete?: boolean; role?: string } | undefined)
 }
 
 export async function updateSession(request: NextRequest) {
@@ -63,7 +74,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user) {
-    const setupComplete = await getProfileSetupStatus(supabase, user.id)
+    const setupComplete = await getProfileSetupStatus(supabase, user.id, user.user_metadata)
 
     if (!setupComplete && isProtectedRoute) {
       const url = request.nextUrl.clone()

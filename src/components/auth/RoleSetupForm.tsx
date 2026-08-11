@@ -13,6 +13,7 @@ import {
   getSignupRoleHint,
   getSignupRoleLabel,
   isSignupRole,
+  needsRoleSetup,
   type SignupRole,
 } from '@/lib/roles'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
@@ -43,13 +44,15 @@ export function RoleSetupForm() {
           .eq('user_id', user.id)
           .maybeSingle()
 
-        if (profile?.role_setup_complete === true) {
+        if (!needsRoleSetup(profile, user.user_metadata)) {
           router.replace(next.startsWith('/') ? next : '/dashboard')
           return
         }
 
         if (profile && isSignupRole(profile.role)) {
           setSignupRole(profile.role)
+        } else if (isSignupRole(user.user_metadata?.role)) {
+          setSignupRole(user.user_metadata.role)
         }
         if (profile) setUserProfile(profile)
       } finally {
@@ -63,27 +66,15 @@ export function RoleSetupForm() {
     e.preventDefault()
     setLoading(true)
     try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
-        router.replace(`/login?redirectTo=${encodeURIComponent('/onboarding/role')}`)
-        return
-      }
-
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .update({ role: signupRole, role_setup_complete: true })
-        .eq('user_id', user.id)
-        .select()
-        .single()
-
-      if (profileError) throw profileError
-
-      const { error: authError } = await supabase.auth.updateUser({
-        data: { role: signupRole, role_setup_complete: true },
+      const res = await fetch('/api/profile/setup-role', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: signupRole }),
       })
-      if (authError) throw authError
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || 'Failed to save your role')
 
-      if (profile) setUserProfile(profile)
+      if (json.profile) setUserProfile(json.profile)
       toast.success('Welcome to Homey!')
       router.push(next.startsWith('/') ? next : '/dashboard')
       router.refresh()

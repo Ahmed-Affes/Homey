@@ -50,32 +50,34 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           .from('profiles')
           .select('*')
           .eq('user_id', user.id)
-          .single()
+          .maybeSingle()
 
-        if (profile) {
-          setUserProfile(profile)
+        const needsRole =
+          !profile ||
+          (profile.role_setup_complete !== true && user.user_metadata?.role_setup_complete !== true)
 
-          if (profile.role_setup_complete !== true) {
-            router.replace(`/onboarding/role?next=${encodeURIComponent(pathname)}`)
-            return
-          }
+        if (needsRole) {
+          router.replace(`/onboarding/role?next=${encodeURIComponent(pathname)}`)
+          return
+        }
 
-          if (profile.household_id) {
-            const { data: household } = await supabase
-              .from('households')
-              .select('*')
-              .eq('id', profile.household_id)
-              .single()
+        setUserProfile(profile)
 
-            if (household) setCurrentHousehold(household)
+        if (profile.household_id) {
+          const { data: household } = await supabase
+            .from('households')
+            .select('*')
+            .eq('id', profile.household_id)
+            .single()
 
-            const { data: members } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('household_id', profile.household_id)
+          if (household) setCurrentHousehold(household)
 
-            if (members) setMembers(members)
-          }
+          const { data: members } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('household_id', profile.household_id)
+
+          if (members) setMembers(members)
         }
       } catch (err) {
         console.error('Error initializing user data:', err)
