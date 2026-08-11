@@ -7,7 +7,8 @@ export default function RegisterPage() {
   return (
     <AuthLayout
       title="Join Your Family Hub"
-      subtitle="Create a account to start or join a household"
+      subtitle="Create an account to start or join a household"
+      scrollForm
     >
       <Suspense fallback={
         <div className="flex items-center justify-center p-8 text-slate-400 gap-2 font-medium">

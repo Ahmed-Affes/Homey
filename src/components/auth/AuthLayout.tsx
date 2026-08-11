@@ -6,11 +6,14 @@ import { Home, Sparkles, Check, Star, Shield } from 'lucide-react'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { createClient } from '@/lib/supabase/client'
 import { motion } from 'framer-motion'
+import { cn } from '@/lib/utils'
 
 interface AuthLayoutProps {
   children: React.ReactNode
   title: string
   subtitle: string
+  /** Taller forms (register) scroll inside the panel instead of clipping the CTA */
+  scrollForm?: boolean
 }
 
 const features = [
@@ -20,7 +23,7 @@ const features = [
   'Free forever — no hidden fees',
 ]
 
-export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
+export function AuthLayout({ children, title, subtitle, scrollForm }: AuthLayoutProps) {
   const supabase = createClient()
   const [householdCount, setHouseholdCount] = useState<number | null>(null)
 
@@ -130,8 +133,8 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
       </div>
 
       {/* Form panel */}
-      <div className="flex-1 flex flex-col justify-between p-5 sm:p-8 lg:p-12 relative z-10 w-full min-w-0 lg:max-w-none">
-        <div className="hidden lg:flex items-center justify-end">
+      <div className="flex-1 flex flex-col min-h-0 lg:min-h-screen p-5 sm:p-6 lg:p-10 relative z-10 w-full min-w-0">
+        <div className="hidden lg:flex items-center justify-end shrink-0 mb-2">
           <ThemeToggle />
         </div>
 
@@ -139,16 +142,21 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
-          className="w-full max-w-md mx-auto space-y-5 my-auto py-4 lg:py-8"
+          className={cn(
+            'w-full max-w-md mx-auto flex flex-col min-h-0 flex-1',
+            scrollForm ? 'gap-3' : 'space-y-5 my-auto py-4 lg:py-8'
+          )}
         >
-          <div className="space-y-1">
+          <div className="space-y-1 shrink-0">
             <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{title}</h1>
             <p className="text-sm text-muted-foreground">{subtitle}</p>
           </div>
-          {children}
+          <div className={cn(scrollForm && 'flex-1 min-h-0 flex flex-col')}>
+            {children}
+          </div>
         </motion.div>
 
-        <p className="text-center text-[11px] text-muted-foreground flex items-center justify-center gap-1.5 max-w-md mx-auto pt-4">
+        <p className="text-center text-[11px] text-muted-foreground flex items-center justify-center gap-1.5 max-w-md mx-auto pt-3 shrink-0">
           <Shield className="h-3 w-3 shrink-0" /> Your data is private. We never sell your information.
         </p>
       </div>

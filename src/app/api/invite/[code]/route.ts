@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { resolveJoinRole } from '@/lib/roles'
 
 export async function GET(
   _request: Request,
@@ -63,7 +64,7 @@ export async function POST(
 
     const { data: profile } = await adminSupabase
       .from('profiles')
-      .select('id, household_id')
+      .select('id, household_id, role')
       .eq('user_id', user.id)
       .maybeSingle()
 
@@ -94,12 +95,14 @@ export async function POST(
       }, { status: 400 })
     }
 
+    const joinRole = resolveJoinRole(profile.role)
+
     const { error: memberError } = await adminSupabase
       .from('household_members')
       .upsert({
         household_id: household.id,
         user_id: user.id,
-        role: 'member',
+        role: joinRole,
       }, { onConflict: 'household_id,user_id' })
 
     if (memberError && !memberError.message.includes('unique constraint')) {
@@ -108,7 +111,7 @@ export async function POST(
 
     const { data: updatedProfile } = await adminSupabase
       .from('profiles')
-      .update({ household_id: household.id, role: 'member' })
+      .update({ household_id: household.id, role: joinRole })
       .eq('user_id', user.id)
       .select()
       .single()

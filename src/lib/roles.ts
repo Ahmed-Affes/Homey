@@ -3,7 +3,7 @@ import type { UserRole } from '@/types/database'
 /** Human-readable labels for household roles */
 export const ROLE_LABELS: Record<UserRole, string> = {
   owner: 'Owner',
-  admin: 'Parent',
+  admin: 'Parent / Admin',
   member: 'Adult',
   child: 'Child / Teen',
   guest: 'Guest',
@@ -19,7 +19,7 @@ export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
 }
 
 export function getRoleLabel(role: UserRole | string | null | undefined): string {
-  if (!role) return 'Member'
+  if (!role) return 'Adult'
   return ROLE_LABELS[role as UserRole] ?? role
 }
 
@@ -27,10 +27,56 @@ export function isOwnerOrAdmin(role: UserRole | string | null | undefined): bool
   return role === 'owner' || role === 'admin'
 }
 
-/** Roles a user may pick at signup — not permissions, just family context */
-export type SignupProfileType = 'member' | 'child'
+/** Roles selectable at signup (owner is assigned when you create a household) */
+export type SignupRole = 'admin' | 'member' | 'child'
 
-export const SIGNUP_PROFILE_OPTIONS: { value: SignupProfileType; label: string; hint: string }[] = [
-  { value: 'member', label: 'Adult', hint: 'Parent, guardian, or adult family member' },
-  { value: 'child', label: 'Child / Teen', hint: 'Kid or teen in the household' },
+export const SIGNUP_ROLE_OPTIONS: {
+  value: SignupRole
+  label: string
+  hint: string
+}[] = [
+  {
+    value: 'admin',
+    label: 'Parent / Admin',
+    hint: 'Manage chores, members, and household settings',
+  },
+  {
+    value: 'member',
+    label: 'Adult',
+    hint: 'Regular adult family member',
+  },
+  {
+    value: 'child',
+    label: 'Child / Teen',
+    hint: 'Kid or teen in the family',
+  },
 ]
+
+const SIGNUP_ROLES: SignupRole[] = ['admin', 'member', 'child']
+
+export function isSignupRole(value: string | null | undefined): value is SignupRole {
+  return !!value && SIGNUP_ROLES.includes(value as SignupRole)
+}
+
+/** Map profile role → household member role when joining via invite */
+export function resolveJoinRole(profileRole: UserRole | string | null | undefined): UserRole {
+  if (profileRole === 'child') return 'child'
+  if (profileRole === 'admin') return 'admin'
+  return 'member'
+}
+
+/** Role after leaving a household (preserve parent/child, downgrade owner) */
+export function resolveRoleAfterLeave(membershipRole: UserRole | string | null | undefined): UserRole {
+  if (membershipRole === 'owner') return 'member'
+  if (membershipRole === 'child') return 'child'
+  if (membershipRole === 'admin') return 'admin'
+  return 'member'
+}
+
+export function getSignupRoleLabel(role: SignupRole): string {
+  return SIGNUP_ROLE_OPTIONS.find((o) => o.value === role)?.label ?? getRoleLabel(role)
+}
+
+export function getSignupRoleHint(role: SignupRole): string {
+  return SIGNUP_ROLE_OPTIONS.find((o) => o.value === role)?.hint ?? ''
+}

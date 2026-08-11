@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { resolveRoleAfterLeave } from '@/lib/roles'
 
 /** POST — current user leaves their household */
 export async function POST() {
@@ -41,8 +42,10 @@ export async function POST() {
       }
     }
 
+    const roleAfterLeave = resolveRoleAfterLeave(membership?.role)
+
     await admin.from('household_members').delete().eq('household_id', profile.household_id).eq('user_id', user.id)
-    await admin.from('profiles').update({ household_id: null, role: 'member' }).eq('user_id', user.id)
+    await admin.from('profiles').update({ household_id: null, role: roleAfterLeave }).eq('user_id', user.id)
 
     return NextResponse.json({ success: true })
   } catch (err: unknown) {
