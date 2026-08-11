@@ -16,11 +16,10 @@ import {
   StopCircle,
   Hash,
   Search,
-  Pin,
   ArrowLeft,
   CheckCheck,
 } from 'lucide-react'
-import { Message, Profile, Conversation } from '@/types/database'
+import { Message, Profile } from '@/types/database'
 
 export default function ChatPage() {
   return (
@@ -92,6 +91,13 @@ function ChatPageContent() {
           setGroupConvId(cId)
           setActiveConvId(cId)
           fetchMessages(cId)
+          // Ensure current user is in group conversation members
+          if (userProfile) {
+            await supabase.from('conversation_members').upsert(
+              { conversation_id: cId, user_id: userProfile.user_id },
+              { onConflict: 'conversation_id,user_id', ignoreDuplicates: true }
+            )
+          }
         }
       } catch (err) {
         console.error('Error setting up group chat:', err)
@@ -101,7 +107,7 @@ function ChatPageContent() {
     }
 
     initGroupChat()
-  }, [currentHousehold])
+  }, [currentHousehold, userProfile])
 
   // Handle Realtime Subscription
   useEffect(() => {
@@ -176,7 +182,7 @@ function ChatPageContent() {
       if (convs && convs.length > 0) {
         const convIds = convs.map((c) => c.id)
         const { data: parts } = await supabase
-          .from('conversation_participants')
+          .from('conversation_members')
           .select('conversation_id, user_id')
           .in('conversation_id', convIds)
 
@@ -204,10 +210,14 @@ function ChatPageContent() {
 
         if (newConv) {
           dmConvId = newConv.id
-          await supabase.from('conversation_participants').insert([
+          const { error: memberErr } = await supabase.from('conversation_members').insert([
             { conversation_id: newConv.id, user_id: userProfile.user_id },
             { conversation_id: newConv.id, user_id: targetUser.user_id },
           ])
+          if (memberErr) {
+            console.error('Failed to add conversation members:', memberErr)
+            toast.error('Could not set up private chat. Ask your admin to run the latest database policies.')
+          }
         }
       }
 
@@ -438,12 +448,6 @@ function ChatPageContent() {
             <Badge variant="secondary" className="text-[10px] shrink-0">{messages.length} msgs</Badge>
           </div>
 
-          {activeTab === 'group' && (
-            <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/20 flex items-center gap-2 text-[11px] text-amber-700 dark:text-amber-300 shrink-0">
-              <Pin className="h-3 w-3 shrink-0" />
-              <span className="truncate">Don&apos;t forget trash pickup on Tuesday night!</span>
-            </div>
-          )}
 
           <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-secondary/20 min-h-0">
             {messages.length === 0 ? (

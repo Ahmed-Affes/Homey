@@ -12,10 +12,13 @@ import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { SettingsShell, Bell, Save, FileText, Download } from '@/components/settings/SettingsShell'
 import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm'
+import { useRouter } from 'next/navigation'
+import { LogOut } from 'lucide-react'
 
 export default function SettingsPage() {
+  const router = useRouter()
   const supabase = createClient()
-  const { currentHousehold, userProfile, members, setCurrentHousehold, setUserProfile } = useHouseholdStore()
+  const { currentHousehold, userProfile, members, setCurrentHousehold, setUserProfile, setMembers } = useHouseholdStore()
 
   const [fullName, setFullName] = useState(userProfile?.full_name || '')
   const [avatarUrl, setAvatarUrl] = useState(userProfile?.avatar_url || '')
@@ -26,6 +29,26 @@ export default function SettingsPage() {
 
   const [emailNotifs, setEmailNotifs] = useState(true)
   const [pushNotifs, setPushNotifs] = useState(true)
+  const [leavingHousehold, setLeavingHousehold] = useState(false)
+
+  const handleLeaveHousehold = async () => {
+    if (!confirm('Leave this household? You will need a new invite to rejoin.')) return
+    setLeavingHousehold(true)
+    try {
+      const res = await fetch('/api/household/leave', { method: 'POST' })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || 'Failed to leave')
+      setCurrentHousehold(null)
+      setMembers([])
+      toast.success('You left the household.')
+      router.push('/dashboard')
+      router.refresh()
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to leave household')
+    } finally {
+      setLeavingHousehold(false)
+    }
+  }
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -106,26 +129,26 @@ export default function SettingsPage() {
                     <p className="text-xs text-muted-foreground mt-0.5">Update your name, avatar, and password.</p>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <form onSubmit={handleUpdateProfile} className="space-y-4 studio-panel p-4 md:bg-transparent md:p-0 md:border-0">
-                      <h3 className="text-sm font-semibold md:hidden">Profile details</h3>
-                      <div className="space-y-1.5">
-                        <Label className="text-xs">Full name</Label>
-                        <Input required value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+                    <form onSubmit={handleUpdateProfile} className="space-y-4">
+                      <h3 className="text-sm font-semibold text-foreground">Profile details</h3>
+                      <div className="space-y-2">
+                        <Label className="text-xs font-medium">Full name</Label>
+                        <Input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="h-10" />
                       </div>
-                      <div className="space-y-1.5">
-                        <Label className="text-xs">Avatar URL (optional)</Label>
-                        <Input placeholder="https://..." value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} />
+                      <div className="space-y-2">
+                        <Label className="text-xs font-medium">Avatar URL (optional)</Label>
+                        <Input placeholder="https://..." value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} className="h-10" />
                       </div>
                       <Button type="submit" disabled={updatingProfile} className="teal-btn-primary gap-2 rounded-lg">
                         <Save className="h-4 w-4" /> {updatingProfile ? 'Saving...' : 'Save profile'}
                       </Button>
                     </form>
 
-                    <div className="space-y-4">
+                    <div className="space-y-4 md:border-l md:border-border/60 md:pl-8">
                       <div className="space-y-3">
-                        <h3 className="text-sm font-semibold">Change password</h3>
-                        <p className="text-[10px] text-muted-foreground">Re-enter your current password to set a new one.</p>
+                        <h3 className="text-sm font-semibold text-foreground">Change password</h3>
+                        <p className="text-xs text-muted-foreground">Re-enter your current password to set a new one.</p>
                         <ChangePasswordForm />
                       </div>
                     </div>
@@ -162,24 +185,33 @@ export default function SettingsPage() {
                     <h2 className="text-lg font-semibold">Household</h2>
                     <p className="text-xs text-muted-foreground mt-0.5">Manage your household name and invite code.</p>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
                     <form onSubmit={handleUpdateHousehold} className="space-y-4">
-                      <div className="space-y-1.5">
-                        <Label className="text-xs">Household name</Label>
-                        <Input required value={householdName} onChange={(e) => setHouseholdName(e.target.value)} />
+                      <div className="space-y-2">
+                        <Label className="text-xs font-medium">Household name</Label>
+                        <Input required value={householdName} onChange={(e) => setHouseholdName(e.target.value)} className="h-10" />
                       </div>
                       <Button type="submit" disabled={updatingHousehold} className="teal-btn-primary gap-2 rounded-lg">
                         <Save className="h-4 w-4" /> {updatingHousehold ? 'Saving...' : 'Update name'}
                       </Button>
                     </form>
-                    <div className="space-y-3">
-                      <div className="space-y-1.5">
-                        <Label className="text-xs">Invite code</Label>
-                        <Input readOnly value={currentHousehold?.invite_code || ''} className="font-mono text-indigo-500" />
+                    <div className="space-y-4 md:border-l md:border-border/60 md:pl-8">
+                      <div className="space-y-2">
+                        <Label className="text-xs font-medium">Invite code</Label>
+                        <Input readOnly value={currentHousehold?.invite_code || ''} className="font-mono text-indigo-500 h-10" />
                       </div>
-                      <p className="text-[10px] text-muted-foreground leading-relaxed">
-                        Share this code or use the Family page to copy an invite link. Only the household owner can regenerate the code.
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        Share this code from the Family page. Only the household owner can regenerate it.
                       </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={leavingHousehold}
+                        onClick={handleLeaveHousehold}
+                        className="gap-2 rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
+                      >
+                        <LogOut className="h-4 w-4" /> {leavingHousehold ? 'Leaving...' : 'Leave household'}
+                      </Button>
                     </div>
                   </div>
                 </div>

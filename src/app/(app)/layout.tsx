@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Header } from '@/components/layout/Header'
 import { BottomNav } from '@/components/layout/BottomNav'
+import { useHouseholdSync } from '@/lib/hooks/useHouseholdSync'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { motion } from 'framer-motion'
@@ -33,6 +34,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = createClient()
   const { setUserProfile, setCurrentHousehold, setMembers } = useHouseholdStore()
   const [loading, setLoading] = useState(true)
+
+  useHouseholdSync()
 
   useEffect(() => {
     async function loadUserData() {

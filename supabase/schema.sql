@@ -255,6 +255,26 @@ create policy "Owners/admins can manage household members"
     )
   );
 
+create policy "Users can leave household"
+  on household_members for delete using (user_id = auth.uid());
+
+create policy "Owners and admins can remove members"
+  on household_members for delete using (
+    user_id != auth.uid()
+    and exists (
+      select 1 from household_members hm
+      where hm.household_id = household_members.household_id
+      and hm.user_id = auth.uid()
+      and hm.role in ('owner', 'admin')
+    )
+    and not exists (
+      select 1 from household_members target
+      where target.household_id = household_members.household_id
+      and target.user_id = household_members.user_id
+      and target.role = 'owner'
+    )
+  );
+
 -- Policies for Tasks
 create policy "Household members can view tasks"
   on tasks for select using (is_household_member(household_id));
@@ -357,6 +377,26 @@ create policy "Household members can delete list items"
   on list_items for delete using (
     exists (
       select 1 from lists l where l.id = list_items.list_id and is_household_member(l.household_id)
+    )
+  );
+
+-- Policies for Conversation Members (also adds household leave/kick delete policies above in household section)
+create policy "Household members can view conversation members"
+  on conversation_members for select using (
+    exists (
+      select 1 from conversations c
+      where c.id = conversation_members.conversation_id
+      and is_household_member(c.household_id)
+    )
+  );
+
+create policy "Users can join conversations in their household"
+  on conversation_members for insert with check (
+    user_id = auth.uid()
+    and exists (
+      select 1 from conversations c
+      where c.id = conversation_members.conversation_id
+      and is_household_member(c.household_id)
     )
   );
 

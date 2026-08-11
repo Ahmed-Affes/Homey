@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { Crown, Key, Share2, RefreshCw, Loader2, Mail, MessageSquare, User } from 'lucide-react'
+import { Crown, Key, Share2, RefreshCw, Loader2, Mail, MessageSquare, User, UserMinus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -26,6 +26,9 @@ interface FamilyRosterViewProps {
   isOwnerOrAdmin: boolean
   regenerating: boolean
   currentUserId?: string
+  actorRole?: string
+  kickingId?: string | null
+  onKickMember?: (userId: string, name: string) => void
   onCopyCode: () => void
   onCopyLink: () => void
   onRegenerate: () => void
@@ -38,6 +41,9 @@ export function FamilyRosterView({
   isOwnerOrAdmin,
   regenerating,
   currentUserId,
+  actorRole,
+  kickingId,
+  onKickMember,
   onCopyCode,
   onCopyLink,
   onRegenerate,
@@ -45,6 +51,12 @@ export function FamilyRosterView({
   const router = useRouter()
   const owners = members.filter((m) => m.role === 'owner' || m.role === 'admin')
   const rest = members.filter((m) => m.role !== 'owner' && m.role !== 'admin')
+
+  const showKick = (m: Profile) =>
+    onKickMember &&
+    m.user_id !== currentUserId &&
+    m.role !== 'owner' &&
+    (m.role !== 'admin' || actorRole === 'owner')
 
   return (
     <div className="flex flex-col xl:flex-row gap-6 min-w-0 w-full">
@@ -134,6 +146,18 @@ export function FamilyRosterView({
                       onClick={() => router.push(getDirectMessageHref(m.user_id))}
                     >
                       <MessageSquare className="h-3 w-3" /> Message
+                    </Button>
+                  )}
+                  {showKick(m) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-[11px] gap-1 px-2 text-destructive hover:text-destructive"
+                      disabled={kickingId === m.user_id}
+                      onClick={() => onKickMember?.(m.user_id, m.full_name || 'Member')}
+                    >
+                      {kickingId === m.user_id ? <Loader2 className="h-3 w-3 animate-spin" /> : <UserMinus className="h-3 w-3" />}
+                      Remove
                     </Button>
                   )}
                 </div>

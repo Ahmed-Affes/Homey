@@ -11,8 +11,9 @@ import { FamilyRosterView } from '@/components/family/FamilyRosterView'
 
 export default function FamilyPage() {
   const supabase = createClient()
-  const { currentHousehold, setCurrentHousehold, members, userProfile } = useHouseholdStore()
+  const { currentHousehold, setCurrentHousehold, members, userProfile, setMembers } = useHouseholdStore()
   const [regenerating, setRegenerating] = useState(false)
+  const [kickingId, setKickingId] = useState<string | null>(null)
 
   const handleCopyCode = async () => {
     if (!currentHousehold?.invite_code) return
@@ -50,6 +51,26 @@ export default function FamilyPage() {
     }
   }
 
+  const handleKickMember = async (userId: string, name: string) => {
+    if (!confirm(`Remove ${name} from the household?`)) return
+    setKickingId(userId)
+    try {
+      const res = await fetch('/api/household/kick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || 'Failed to remove member')
+      if (json.members) setMembers(json.members)
+      toast.success(`${name} was removed from the household.`)
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to remove member')
+    } finally {
+      setKickingId(null)
+    }
+  }
+
   const inviteUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/invite/${currentHousehold?.invite_code || ''}`
     : `/invite/${currentHousehold?.invite_code || ''}`
@@ -68,6 +89,9 @@ export default function FamilyPage() {
           inviteUrl={inviteUrl}
           isOwnerOrAdmin={userProfile?.role === 'owner'}
           currentUserId={userProfile?.user_id}
+          actorRole={userProfile?.role}
+          kickingId={kickingId}
+          onKickMember={handleKickMember}
           regenerating={regenerating}
           onCopyCode={handleCopyCode}
           onCopyLink={handleCopyLink}

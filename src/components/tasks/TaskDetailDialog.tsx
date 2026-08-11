@@ -15,14 +15,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import type { Task, Profile } from '@/types/database'
 
 type ColumnId = 'pending' | 'in_progress' | 'completed' | 'approved'
@@ -83,75 +76,77 @@ export function TaskDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="p-0 gap-0 max-w-md max-h-[90dvh] overflow-y-auto" showCloseButton>
-        <DialogHeader className="px-5 pt-5 pb-4 border-b border-border/60">
-          <div className="flex items-start justify-between gap-3 pr-6">
-            <div className="min-w-0 space-y-2">
+      <DialogContent
+        className="p-0 gap-0 max-w-[min(100%-2rem,28rem)] overflow-hidden max-h-[90dvh] flex flex-col [&_[data-slot=dialog-close]]:top-5 [&_[data-slot=dialog-close]]:right-5"
+        showCloseButton
+      >
+        {/* Header */}
+        <div className="px-6 pt-6 pb-5 border-b border-border/60 shrink-0">
+          <div className="flex items-start gap-4 pr-10">
+            <div className="min-w-0 flex-1 space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <Badge variant="outline" className="text-[10px] font-medium border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
                   Task
                 </Badge>
                 <Badge className={cn('text-[10px] border capitalize', priority.className)}>{priority.label}</Badge>
               </div>
-              <DialogTitle className="text-xl font-semibold">{task.title}</DialogTitle>
-              <DialogDescription>
-                {STATUS_STEPS[currentStep]?.label}
-              </DialogDescription>
+              <h2 className="text-xl font-semibold leading-snug">{task.title}</h2>
+              <p className="text-sm text-muted-foreground">{STATUS_STEPS[currentStep]?.label}</p>
             </div>
-            <div className="shrink-0 flex flex-col items-center px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
-              <Award className="h-3.5 w-3.5 text-amber-500 mb-0.5" />
-              <span className="text-base font-bold font-mono text-amber-600 dark:text-amber-400">{task.points}</span>
-              <span className="text-[8px] text-muted-foreground">pts</span>
+            <div className="shrink-0 flex flex-col items-center justify-center w-14 h-14 rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <Award className="h-4 w-4 text-amber-500 mb-0.5" />
+              <span className="text-base font-bold font-mono text-amber-600 dark:text-amber-400 leading-none">{task.points}</span>
+              <span className="text-[8px] text-muted-foreground mt-0.5">pts</span>
             </div>
           </div>
 
-          {/* Status stepper */}
-          <div className="mt-4 flex items-center">
+          <div className="mt-5 flex items-center px-1">
             {STATUS_STEPS.map((step, i) => {
               const StepIcon = step.icon
               const isActive = i === currentStep
               const isDone = i < currentStep
               return (
                 <div key={step.id} className="flex items-center flex-1 min-w-0 last:flex-none">
-                  <div className="flex flex-col items-center gap-1 min-w-0">
+                  <div className="flex flex-col items-center gap-1.5 min-w-0">
                     <div
                       className={cn(
-                        'h-7 w-7 rounded-full flex items-center justify-center border-2 transition-colors',
+                        'h-8 w-8 rounded-full flex items-center justify-center border-2 transition-colors',
                         isDone && 'bg-indigo-500 border-indigo-500 text-white',
                         isActive && !isDone && 'border-indigo-500 bg-indigo-500/10 text-indigo-500',
                         !isDone && !isActive && 'border-border bg-secondary/50 text-muted-foreground'
                       )}
                     >
-                      <StepIcon className="h-3 w-3" />
+                      <StepIcon className="h-3.5 w-3.5" />
                     </div>
                     <span className={cn(
-                      'text-[8px] sm:text-[9px] font-medium truncate max-w-[3.5rem] text-center',
+                      'text-[9px] font-medium truncate max-w-[3.75rem] text-center',
                       isActive ? 'text-indigo-500' : 'text-muted-foreground'
                     )}>
                       {step.short}
                     </span>
                   </div>
                   {i < STATUS_STEPS.length - 1 && (
-                    <div className={cn('h-0.5 flex-1 mx-0.5 mb-4 rounded-full', i < currentStep ? 'bg-indigo-500' : 'bg-border')} />
+                    <div className={cn('h-0.5 flex-1 mx-1 mb-5 rounded-full', i < currentStep ? 'bg-indigo-500' : 'bg-border')} />
                   )}
                 </div>
               )
             })}
           </div>
-        </DialogHeader>
+        </div>
 
-        <div className="px-5 py-4 space-y-3">
+        {/* Body */}
+        <div className="px-6 py-5 space-y-4 overflow-y-auto flex-1 min-h-0">
           {task.description && (
-            <div className="studio-panel p-3.5">
-              <p className="section-label mb-1.5">Instructions</p>
-              <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">{task.description}</p>
+            <div className="rounded-xl border border-border/60 bg-secondary/30 p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Instructions</p>
+              <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words">{task.description}</p>
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             {task.due_date && (
-              <div className={cn('studio-panel p-3', isOverdue && 'border-rose-500/30 bg-rose-500/5')}>
-                <p className="section-label mb-1 flex items-center gap-1">
+              <div className={cn('rounded-xl border border-border/60 bg-secondary/30 p-4', isOverdue && 'border-rose-500/30 bg-rose-500/5')}>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1">
                   {isOverdue ? <AlertTriangle className="h-3 w-3 text-rose-500" /> : <CalendarDays className="h-3 w-3" />}
                   Due
                 </p>
@@ -160,8 +155,10 @@ export function TaskDetailDialog({
                 </p>
               </div>
             )}
-            <div className="studio-panel p-3">
-              <p className="section-label mb-1 flex items-center gap-1"><Clock className="h-3 w-3" /> Created</p>
+            <div className="rounded-xl border border-border/60 bg-secondary/30 p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1">
+                <Clock className="h-3 w-3" /> Created
+              </p>
               <p className="text-sm font-medium">
                 {new Date(task.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
               </p>
@@ -169,12 +166,14 @@ export function TaskDetailDialog({
           </div>
 
           {assigneeProfiles.length > 0 && (
-            <div className="studio-panel p-3.5 space-y-2">
-              <p className="section-label flex items-center gap-1.5"><Users className="h-3 w-3" /> Assigned to</p>
-              <div className="space-y-1.5">
+            <div className="rounded-xl border border-border/60 bg-secondary/30 p-4 space-y-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Users className="h-3 w-3" /> Assigned to
+              </p>
+              <div className="space-y-2">
                 {assigneeProfiles.map((m) => (
-                  <div key={m.id} className="flex items-center gap-2.5">
-                    <Avatar className="h-7 w-7">
+                  <div key={m.id} className="flex items-center gap-3">
+                    <Avatar className="h-8 w-8">
                       <AvatarImage src={m.avatar_url || ''} />
                       <AvatarFallback className="bg-indigo-600 text-white text-[10px]">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
                     </Avatar>
@@ -189,7 +188,8 @@ export function TaskDetailDialog({
           )}
         </div>
 
-        <DialogFooter className="px-5 pb-5 pt-0 border-t-0 bg-transparent">
+        {/* Footer */}
+        <div className="px-6 py-4 border-t border-border/60 bg-secondary/20 shrink-0">
           {task.status === 'pending' && (
             <Button className="w-full teal-btn-primary rounded-lg gap-2 h-10" onClick={() => handleAction('in_progress')}>
               <Play className="h-4 w-4" /> Start this chore
@@ -206,12 +206,12 @@ export function TaskDetailDialog({
             </Button>
           )}
           {task.status === 'approved' && (
-            <div className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+            <div className="flex items-center justify-center gap-2 py-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
               <CheckCircle2 className="h-4 w-4" />
               <span className="text-sm font-medium">Completed — points awarded</span>
             </div>
           )}
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   )
