@@ -3,13 +3,13 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { usePresenceInternal, type PresenceStatus } from '@/lib/hooks/usePresenceInternal'
 
-export type { PresenceStatus }
-
 type PresenceContextValue = {
   getStatus: (userId: string) => PresenceStatus
   getLastSeen: (userId: string) => string | null
   onlineCount: number
 }
+
+export type { PresenceStatus }
 
 const PresenceContext = createContext<PresenceContextValue | null>(null)
 
@@ -24,4 +24,9 @@ export function usePresence() {
     throw new Error('usePresence must be used within PresenceProvider')
   }
   return ctx
+}
+
+/** Safe outside PresenceProvider — returns null when unavailable. */
+export function usePresenceOptional() {
+  return useContext(PresenceContext)
 }

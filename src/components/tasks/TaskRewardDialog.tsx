@@ -5,7 +5,7 @@ import { Award, Check, Users } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { cn } from '@/lib/utils'
 import type { Profile, Task } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -129,12 +129,13 @@ export function TaskRewardDialog({
                 >
                   {isOn && <Check className="h-3 w-3" />}
                 </button>
-                <Avatar className="h-8 w-8 shrink-0">
-                  <AvatarImage src={m.avatar_url || ''} />
-                  <AvatarFallback className="bg-indigo-600 text-white text-[10px]">
-                    {m.full_name?.slice(0, 2).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
+                <UserAvatar
+                  userId={m.user_id}
+                  name={m.full_name}
+                  src={m.avatar_url}
+                  className="h-8 w-8 shrink-0"
+                  fallbackClassName="bg-indigo-600 text-white text-[10px]"
+                />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{m.full_name}</p>
                 </div>

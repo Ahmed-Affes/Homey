@@ -13,7 +13,7 @@ import {
 import { cn } from '@/lib/utils'
 import { Event } from '@/types/database'
 import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import type { Profile } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
 
@@ -495,12 +495,13 @@ export function WeekCalendarView({
             <div className="flex flex-wrap gap-2">
               {members.map((m) => (
                 <div key={m.id} className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-secondary/60 text-[10px]">
-                  <Avatar className="h-5 w-5">
-                    <AvatarImage src={m.avatar_url || ''} />
-                    <AvatarFallback className="bg-indigo-600 text-white text-[8px]">
-                      {m.full_name?.slice(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
+                  <UserAvatar
+                    userId={m.user_id}
+                    name={m.full_name}
+                    src={m.avatar_url}
+                    className="h-5 w-5"
+                    fallbackClassName="bg-indigo-600 text-white text-[8px]"
+                  />
                   <span className="font-medium truncate max-w-[80px]">{m.full_name?.split(' ')[0]}</span>
                 </div>
               ))}

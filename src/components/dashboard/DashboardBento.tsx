@@ -18,12 +18,12 @@ import { cn } from '@/lib/utils'
 import { getRoleLabelI18n } from '@/lib/roles'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import type { Task, Event, List } from '@/types/database'
 import type { Profile } from '@/types/database'
 import { useMemo } from 'react'
 import { useTranslation } from '@/components/providers/I18nProvider'
-import { PresenceDot, PresenceLabel } from '@/components/ui/PresenceIndicator'
+import { PresenceLabel } from '@/components/ui/PresenceIndicator'
 import { usePresence } from '@/components/providers/PresenceProvider'
 
 interface ActivityItem {
@@ -92,10 +92,13 @@ export function DashboardBento({
         className="md:col-span-6 lg:col-span-8 studio-panel ambient-glow-bg p-5 sm:p-6"
       >
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          <Avatar className="h-12 w-12 ring-2 ring-indigo-500/20 shrink-0">
-            <AvatarImage src={userProfile?.avatar_url || ''} />
-            <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-violet-600 text-white">{userName?.slice(0, 2).toUpperCase()}</AvatarFallback>
-          </Avatar>
+          <UserAvatar
+            userId={userProfile?.user_id}
+            name={userName}
+            src={userProfile?.avatar_url}
+            className="h-12 w-12 ring-2 ring-indigo-500/20 shrink-0"
+            fallbackClassName="bg-gradient-to-br from-indigo-500 to-violet-600 text-white"
+          />
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">{greeting}</p>
             <h2 className="text-lg sm:text-xl font-semibold truncate">{userName}</h2>
@@ -222,13 +225,13 @@ export function DashboardBento({
           {members.map((m) => (
             <Link key={m.id} href={`/profile/${m.user_id}`}>
               <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-secondary/50 transition-colors">
-                <div className="relative">
-                  <Avatar className="h-9 w-9">
-                    <AvatarImage src={m.avatar_url || ''} />
-                    <AvatarFallback className="bg-indigo-600 text-white text-[10px]">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <PresenceDot userId={m.user_id} />
-                </div>
+                <UserAvatar
+                  userId={m.user_id}
+                  name={m.full_name}
+                  src={m.avatar_url}
+                  className="h-9 w-9"
+                  fallbackClassName="bg-indigo-600 text-white text-[10px]"
+                />
                 <div>
                   <p className="text-xs font-medium">{m.full_name?.split(' ')[0]}</p>
                   <PresenceLabel userId={m.user_id} />

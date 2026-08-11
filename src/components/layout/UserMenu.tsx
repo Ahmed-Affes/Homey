@@ -21,7 +21,7 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { getRoleLabel } from '@/lib/roles'
 import { useTranslation } from '@/components/providers/I18nProvider'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -103,12 +103,13 @@ function MenuBody({
       {/* Profile hero */}
       <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500/10 via-violet-500/5 to-transparent border border-border/60 p-4">
         <div className="flex items-start gap-3">
-          <Avatar className="h-12 w-12 ring-2 ring-indigo-500/25 shrink-0">
-            <AvatarImage src={userProfile?.avatar_url || ''} />
-            <AvatarFallback className="bg-indigo-600 text-white text-sm font-medium">
-              {userProfile?.full_name?.slice(0, 2).toUpperCase() || 'ME'}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar
+            userId={userProfile?.user_id}
+            name={userProfile?.full_name}
+            src={userProfile?.avatar_url}
+            className="h-12 w-12 ring-2 ring-indigo-500/25 shrink-0"
+            fallbackClassName="bg-indigo-600 text-white text-sm font-medium"
+          />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold truncate">{userProfile?.full_name || t('common.user')}</p>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
@@ -238,12 +239,13 @@ export function UserMenuTrigger({
         className
       )}
     >
-      <Avatar className="h-7 w-7 ring-2 ring-indigo-500/20">
-        <AvatarImage src={userProfile?.avatar_url || ''} />
-        <AvatarFallback className="bg-indigo-600 text-white text-[10px] font-medium">
-          {userProfile?.full_name?.slice(0, 2).toUpperCase() || 'ME'}
-        </AvatarFallback>
-      </Avatar>
+      <UserAvatar
+        userId={userProfile?.user_id}
+        name={userProfile?.full_name}
+        src={userProfile?.avatar_url}
+        className="h-7 w-7 ring-2 ring-indigo-500/20"
+        fallbackClassName="bg-indigo-600 text-white text-[10px] font-medium"
+      />
       <div className="hidden sm:block text-left">
         <p className="text-xs font-medium text-foreground leading-none truncate max-w-[90px]">
           {userProfile?.full_name?.split(' ')[0] || 'User'}

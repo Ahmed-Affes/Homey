@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { getRoleLabel } from '@/lib/roles'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import type { Profile, Task, PointsTransaction } from '@/types/database'
 import { getDirectMessageHref } from '@/lib/chat/dm'
 
@@ -63,12 +63,13 @@ export function ProfileView({
         <div className="px-5 sm:px-8 pb-6 -mt-12 sm:-mt-14">
           <div className="flex flex-col sm:flex-row gap-4 sm:items-end">
             <div className="relative shrink-0">
-              <Avatar className="h-24 w-24 ring-4 ring-background shadow-xl">
-                <AvatarImage src={profile?.avatar_url || ''} />
-                <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-2xl">
-                  {profile?.full_name?.slice(0, 2).toUpperCase() || '?'}
-                </AvatarFallback>
-              </Avatar>
+              <UserAvatar
+                userId={profile?.user_id}
+                name={profile?.full_name}
+                src={profile?.avatar_url}
+                className="h-24 w-24 ring-4 ring-background shadow-xl"
+                fallbackClassName="bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-2xl"
+              />
               {userRank === 1 && (
                 <div className="absolute -top-1 -right-1 h-8 w-8 rounded-full bg-amber-500 flex items-center justify-center shadow-lg">
                   <Crown className="h-4 w-4 text-white" />
@@ -158,10 +159,13 @@ export function ProfileView({
                       transition={{ delay: (rank - 1) * 0.1 }}
                       className="flex flex-col items-center w-16 sm:w-20"
                     >
-                      <Avatar className={cn('ring-2 ring-indigo-500/20 mb-2', isFirst ? 'h-14 w-14' : 'h-11 w-11')}>
-                        <AvatarImage src={item.profile.avatar_url || ''} />
-                        <AvatarFallback className="bg-indigo-600 text-white text-xs">{item.profile.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                      </Avatar>
+                      <UserAvatar
+                        userId={item.profile.user_id}
+                        name={item.profile.full_name}
+                        src={item.profile.avatar_url}
+                        className={cn('ring-2 ring-indigo-500/20 mb-2', isFirst ? 'h-14 w-14' : 'h-11 w-11')}
+                        fallbackClassName="bg-indigo-600 text-white text-xs"
+                      />
                       {isFirst ? (
                         <Crown className="h-5 w-5 mb-1 text-amber-500" />
                       ) : (
@@ -193,10 +197,13 @@ export function ProfileView({
               >
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-mono text-muted-foreground w-6">#{item.rank}</span>
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={item.profile.avatar_url || ''} />
-                    <AvatarFallback className="bg-indigo-600 text-white text-[10px]">{item.profile.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                  </Avatar>
+                  <UserAvatar
+                    userId={item.profile.user_id}
+                    name={item.profile.full_name}
+                    src={item.profile.avatar_url}
+                    className="h-8 w-8"
+                    fallbackClassName="bg-indigo-600 text-white text-[10px]"
+                  />
                   <div>
                     <p className="text-sm font-medium">{item.profile.full_name} {isTarget(item.profile) && <span className="text-[10px] text-indigo-500">(you)</span>}</p>
                     <p className="text-[10px] text-muted-foreground">{getRoleLabel(item.profile.role)}</p>

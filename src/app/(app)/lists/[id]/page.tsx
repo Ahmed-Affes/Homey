@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -587,10 +587,13 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
                     {assignee && (
                       <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full text-[10px] font-bold text-slate-700 dark:text-slate-300 shrink-0">
-                        <Avatar className="h-3.5 w-3.5">
-                          <AvatarImage src={assignee.avatar_url || ''} />
-                          <AvatarFallback className="text-[8px] bg-teal-600 text-white">FM</AvatarFallback>
-                        </Avatar>
+                        <UserAvatar
+                          userId={assignee.user_id}
+                          name={assignee.full_name}
+                          src={assignee.avatar_url}
+                          className="h-3.5 w-3.5"
+                          fallbackClassName="text-[8px] bg-teal-600 text-white"
+                        />
                         <span>{assignee.full_name?.split(' ')[0]}</span>
                       </div>
                     )}

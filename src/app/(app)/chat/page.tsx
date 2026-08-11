@@ -6,10 +6,10 @@ import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { emitNotification } from '@/lib/notifications/client'
 import { getRoleLabelI18n } from '@/lib/roles'
-import { PresenceDot, PresenceLabel } from '@/components/ui/PresenceIndicator'
+import { PresenceLabel } from '@/components/ui/PresenceIndicator'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import {
@@ -391,13 +391,13 @@ function ChatPageContent() {
                         isSelected ? 'bg-indigo-500/10 border border-indigo-500/30' : 'hover:bg-secondary/50 border border-transparent'
                       }`}
                     >
-                      <div className="relative shrink-0">
-                        <Avatar className="h-9 w-9">
-                          <AvatarImage src={m.avatar_url || ''} />
-                          <AvatarFallback className="bg-indigo-600 text-white text-xs">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <PresenceDot userId={m.user_id} />
-                      </div>
+                      <UserAvatar
+                        userId={m.user_id}
+                        name={m.full_name}
+                        src={m.avatar_url}
+                        className="h-9 w-9 shrink-0"
+                        fallbackClassName="bg-indigo-600 text-white text-xs"
+                      />
                       <div className="min-w-0">
                         <p className="text-xs font-medium truncate">{m.full_name}</p>
                         <PresenceLabel userId={m.user_id} />
@@ -433,10 +433,13 @@ function ChatPageContent() {
                 </>
               ) : (
                 <>
-                  <Avatar className="h-9 w-9 shrink-0">
-                    <AvatarImage src={selectedDmUser?.avatar_url || ''} />
-                    <AvatarFallback className="bg-indigo-600 text-white text-xs">{selectedDmUser?.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                  </Avatar>
+                  <UserAvatar
+                    userId={selectedDmUser?.user_id}
+                    name={selectedDmUser?.full_name}
+                    src={selectedDmUser?.avatar_url}
+                    className="h-9 w-9 shrink-0"
+                    fallbackClassName="bg-indigo-600 text-white text-xs"
+                  />
                   <div className="min-w-0">
                     <h3 className="font-medium text-sm truncate">{selectedDmUser?.full_name}</h3>
                     <p className="text-[10px] text-emerald-500">{t('chat.privateMessage')}</p>
@@ -464,12 +467,13 @@ function ChatPageContent() {
                 return (
                   <div key={msg.id} className={`flex items-end gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}`}>
                     {!isMe && (
-                      <Avatar className="h-8 w-8 shrink-0 ring-2 ring-indigo-500/20">
-                        <AvatarImage src={sender?.avatar_url || ''} />
-                        <AvatarFallback className="bg-indigo-600 text-white text-[10px] font-bold">
-                          {sender?.full_name?.slice(0, 2).toUpperCase() || 'FM'}
-                        </AvatarFallback>
-                      </Avatar>
+                      <UserAvatar
+                        userId={msg.sender_id}
+                        name={sender?.full_name}
+                        src={sender?.avatar_url}
+                        className="h-8 w-8 shrink-0 ring-2 ring-indigo-500/20"
+                        fallbackClassName="bg-indigo-600 text-white text-[10px] font-bold"
+                      />
                     )}
 
                     <div className="space-y-1 max-w-[80%] sm:max-w-[70%]">

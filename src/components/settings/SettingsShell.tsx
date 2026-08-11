@@ -18,7 +18,7 @@ import {
   Users,
   Key,
 } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { getDirectMessageHref } from '@/lib/chat/dm'
@@ -105,12 +105,13 @@ export function SettingsShell({
         {/* Account card — desktop left column bottom */}
         <div className="studio-panel p-4 hidden lg:block space-y-3">
           <div className="flex items-center gap-3">
-            <Avatar className="h-10 w-10 ring-2 ring-indigo-500/20">
-              <AvatarImage src={userProfile?.avatar_url || ''} />
-              <AvatarFallback className="bg-indigo-600 text-white text-xs">
-                {userProfile?.full_name?.slice(0, 2).toUpperCase() || 'ME'}
-              </AvatarFallback>
-            </Avatar>
+            <UserAvatar
+              userId={userProfile?.user_id}
+              name={userProfile?.full_name}
+              src={userProfile?.avatar_url}
+              className="h-10 w-10 ring-2 ring-indigo-500/20"
+              fallbackClassName="bg-indigo-600 text-white text-xs"
+            />
             <div className="min-w-0">
               <p className="text-sm font-medium truncate">{userProfile?.full_name}</p>
               <Badge className="teal-badge text-[9px] mt-0.5">{getRoleLabel(userProfile?.role)}</Badge>
@@ -174,12 +175,13 @@ export function SettingsShell({
             ) : (
               otherMembers.map((m) => (
                 <div key={m.id} className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-secondary/30 transition-colors">
-                  <Avatar className="h-8 w-8 shrink-0">
-                    <AvatarImage src={m.avatar_url || ''} />
-                    <AvatarFallback className="bg-indigo-600 text-white text-[10px]">
-                      {m.full_name?.slice(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
+                  <UserAvatar
+                    userId={m.user_id}
+                    name={m.full_name}
+                    src={m.avatar_url}
+                    className="h-8 w-8 shrink-0"
+                    fallbackClassName="bg-indigo-600 text-white text-[10px]"
+                  />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium truncate">{m.full_name}</p>
                     <p className="text-[10px] text-muted-foreground">{getRoleLabel(m.role)}</p>

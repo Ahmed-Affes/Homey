@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Check } from 'lucide-react'
 import { EventLocationField } from '@/components/calendar/EventLocationField'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -123,10 +123,13 @@ export function EventFormFields({
                   onClick={() => onToggleParticipant(m.user_id)}
                   className={`flex items-center gap-2 p-2 rounded-lg text-left text-xs transition-all border ${selected ? 'bg-indigo-500/10 border-indigo-500/40 font-medium' : 'border-transparent hover:bg-secondary'}`}
                 >
-                  <Avatar className="h-6 w-6">
-                    <AvatarImage src={m.avatar_url || ''} />
-                    <AvatarFallback className="bg-indigo-600 text-white text-[9px]">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                  </Avatar>
+                  <UserAvatar
+                    userId={m.user_id}
+                    name={m.full_name}
+                    src={m.avatar_url}
+                    className="h-6 w-6"
+                    fallbackClassName="bg-indigo-600 text-white text-[9px]"
+                  />
                   <span className="truncate">{m.full_name}</span>
                   {selected && <Check className="h-3 w-3 text-indigo-500 ml-auto shrink-0" />}
                 </button>

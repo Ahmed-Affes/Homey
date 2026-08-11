@@ -14,7 +14,7 @@ import {
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import type { Event, Profile } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -152,10 +152,13 @@ export function EventDetailDialog({
                     {members.slice(0, 6).map((m) => (
                       <Link key={m.id} href={`/profile/${m.user_id}`}>
                         <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-background/60 border border-border/60 hover:border-indigo-500/30 transition-colors">
-                          <Avatar className="h-5 w-5">
-                            <AvatarImage src={m.avatar_url || ''} />
-                            <AvatarFallback className="bg-indigo-600 text-white text-[8px]">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                          </Avatar>
+                          <UserAvatar
+                            userId={m.user_id}
+                            name={m.full_name}
+                            src={m.avatar_url}
+                            className="h-5 w-5"
+                            fallbackClassName="bg-indigo-600 text-white text-[8px]"
+                          />
                           <span className="text-[11px] font-medium">{m.full_name?.split(' ')[0]}</span>
                         </div>
                       </Link>

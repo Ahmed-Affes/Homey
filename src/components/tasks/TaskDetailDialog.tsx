@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { getRoleLabelI18n } from '@/lib/roles'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import type { Task, Profile } from '@/types/database'
 import { useMemo } from 'react'
@@ -193,10 +193,13 @@ export function TaskDetailDialog({
               <div className="space-y-2">
                 {assigneeProfiles.map((m) => (
                   <div key={m.id} className="flex items-center gap-3">
-                    <Avatar className="h-8 w-8">
-                      <AvatarImage src={m.avatar_url || ''} />
-                      <AvatarFallback className="bg-indigo-600 text-white text-[10px]">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                    </Avatar>
+                    <UserAvatar
+                      userId={m.user_id}
+                      name={m.full_name}
+                      src={m.avatar_url}
+                      className="h-8 w-8"
+                      fallbackClassName="bg-indigo-600 text-white text-[10px]"
+                    />
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{m.full_name}</p>
                       <p className="text-[10px] text-muted-foreground">{getRoleLabelI18n(m.role, t)}</p>

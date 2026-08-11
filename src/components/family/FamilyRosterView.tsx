@@ -7,11 +7,11 @@ import { Crown, Key, Share2, RefreshCw, Loader2, Mail, MessageSquare, User, User
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import type { Profile } from '@/types/database'
 import { getRoleLabel, ROLE_DESCRIPTIONS, canRemoveTargetMember } from '@/lib/roles'
 import { getDirectMessageHref } from '@/lib/chat/dm'
-import { PresenceDot, PresenceLabel } from '@/components/ui/PresenceIndicator'
+import { PresenceLabel } from '@/components/ui/PresenceIndicator'
 
 const ROLE_COLORS: Record<string, string> = {
   owner: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
@@ -91,10 +91,13 @@ export function FamilyRosterView({
                   className="studio-panel p-4 flex flex-col items-center text-center w-full sm:w-[140px] relative"
                 >
                   {m.role === 'owner' && <Crown className="absolute top-2 right-2 h-4 w-4 text-amber-500" />}
-                  <Avatar className="h-14 w-14 ring-2 ring-indigo-500/20 mb-2">
-                    <AvatarImage src={m.avatar_url || ''} />
-                    <AvatarFallback className="bg-indigo-600 text-white">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                  </Avatar>
+                  <UserAvatar
+                    userId={m.user_id}
+                    name={m.full_name}
+                    src={m.avatar_url}
+                    className="h-14 w-14 ring-2 ring-indigo-500/20 mb-2"
+                    fallbackClassName="bg-indigo-600 text-white"
+                  />
                   <p className="text-sm font-medium truncate w-full">{m.full_name}</p>
                   <Badge className={cn('text-[9px] mt-1 border', ROLE_COLORS[m.role] || ROLE_COLORS.member)}>{getRoleLabel(m.role)}</Badge>
                   <div className="flex gap-1.5 mt-2">
@@ -136,13 +139,13 @@ export function FamilyRosterView({
                 transition={{ delay: i * 0.03 }}
                 className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/30 transition-colors group"
               >
-                <div className="relative shrink-0">
-                  <Avatar className="h-9 w-9">
-                    <AvatarImage src={m.avatar_url || ''} />
-                    <AvatarFallback className="bg-indigo-600 text-white text-xs">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <PresenceDot userId={m.user_id} className="h-2 w-2" />
-                </div>
+                <UserAvatar
+                  userId={m.user_id}
+                  name={m.full_name}
+                  src={m.avatar_url}
+                  className="h-9 w-9"
+                  fallbackClassName="bg-indigo-600 text-white text-xs"
+                />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate flex items-center gap-1.5">
                     {m.full_name}

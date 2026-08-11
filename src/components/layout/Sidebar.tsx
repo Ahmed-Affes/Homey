@@ -18,12 +18,11 @@ import { getRoleLabelI18n } from '@/lib/roles'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Button } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { motion } from 'framer-motion'
-import { PresenceDot } from '@/components/ui/PresenceIndicator'
 
 const NAV_KEYS = [
   { key: 'nav.dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -117,15 +116,13 @@ export function Sidebar() {
       <div className="p-3 border-t border-border/60">
         <div className="flex items-center gap-2 p-2 rounded-xl hover:bg-secondary/50 transition-colors">
           <Link href={`/profile/${userProfile?.user_id}`} className="flex items-center gap-2.5 flex-1 min-w-0">
-            <div className="relative shrink-0">
-              <Avatar className="h-8 w-8 ring-2 ring-indigo-500/20 shrink-0">
-                <AvatarImage src={userProfile?.avatar_url || ''} />
-                <AvatarFallback className="bg-indigo-600 text-white text-xs font-medium">
-                  {userProfile?.full_name?.slice(0, 2).toUpperCase() || 'ME'}
-                </AvatarFallback>
-              </Avatar>
-              {userProfile?.user_id && <PresenceDot userId={userProfile.user_id} className="h-2 w-2" />}
-            </div>
+            <UserAvatar
+              userId={userProfile?.user_id}
+              name={userProfile?.full_name}
+              src={userProfile?.avatar_url}
+              className="h-8 w-8 ring-2 ring-indigo-500/20 shrink-0"
+              fallbackClassName="bg-indigo-600 text-white text-xs font-medium"
+            />
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground truncate">{userProfile?.full_name || 'Member'}</p>
               <p className="text-[11px] text-indigo-500 dark:text-indigo-400">{t('nav.viewProfile')}</p>

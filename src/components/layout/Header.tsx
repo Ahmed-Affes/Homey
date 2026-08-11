@@ -5,7 +5,7 @@ import { Plus, Home, Key, ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { UserMenu } from '@/components/layout/UserMenu'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
 import type { useNotifications } from '@/components/providers/NotificationsProvider'
@@ -38,12 +38,13 @@ export function Header({
 
   const profileTrigger = (
     <div className="flex items-center gap-2 p-1.5 pr-2.5 rounded-xl bg-secondary/60 border border-border/60 hover:border-indigo-500/30 transition-all cursor-pointer">
-      <Avatar className="h-7 w-7 ring-2 ring-indigo-500/20">
-        <AvatarImage src={userProfile?.avatar_url || ''} />
-        <AvatarFallback className="bg-indigo-600 text-white text-[10px] font-medium">
-          {userProfile?.full_name?.slice(0, 2).toUpperCase() || 'ME'}
-        </AvatarFallback>
-      </Avatar>
+      <UserAvatar
+        userId={userProfile?.user_id}
+        name={userProfile?.full_name}
+        src={userProfile?.avatar_url}
+        className="h-7 w-7 ring-2 ring-indigo-500/20"
+        fallbackClassName="bg-indigo-600 text-white text-[10px] font-medium"
+      />
       <div className="hidden sm:block text-left">
         <p className="text-xs font-medium text-foreground leading-none truncate max-w-[90px]">
           {userProfile?.full_name?.split(' ')[0] || t('common.user')}

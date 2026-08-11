@@ -19,7 +19,7 @@ import { Task } from '@/types/database'
 import type { Profile } from '@/types/database'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Input } from '@/components/ui/input'
 import { Search } from 'lucide-react'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -125,10 +125,14 @@ function TaskCard({
             {task.assignees.slice(0, 3).map((a) => {
               const m = members.find((mem) => mem.user_id === a.user_id)
               return (
-                <Avatar key={a.user_id} className="h-5 w-5 ring-1 ring-background">
-                  <AvatarImage src={m?.avatar_url || ''} />
-                  <AvatarFallback className="text-[8px] bg-indigo-600 text-white">{m?.full_name?.slice(0, 1) || '?'}</AvatarFallback>
-                </Avatar>
+                <UserAvatar
+                  key={a.user_id}
+                  userId={a.user_id}
+                  name={m?.full_name}
+                  src={m?.avatar_url}
+                  className="h-5 w-5 ring-1 ring-background"
+                  fallbackClassName="text-[8px] bg-indigo-600 text-white"
+                />
               )
             })}
           </div>
@@ -397,10 +401,13 @@ export function TaskKanbanView({
               {memberWorkload.map(({ member, count }) => (
                 <div key={member.id} className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Avatar className="h-6 w-6">
-                      <AvatarImage src={member.avatar_url || ''} />
-                      <AvatarFallback className="text-[9px] bg-indigo-600 text-white">{member.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                    </Avatar>
+                    <UserAvatar
+                      userId={member.user_id}
+                      name={member.full_name}
+                      src={member.avatar_url}
+                      className="h-6 w-6"
+                      fallbackClassName="text-[9px] bg-indigo-600 text-white"
+                    />
                     <span className="text-xs font-medium truncate">{member.full_name?.split(' ')[0]}</span>
                   </div>
                   <span className="text-xs font-mono text-muted-foreground shrink-0">{t('tasks.openCount', { n: count })}</span>
