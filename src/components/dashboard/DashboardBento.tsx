@@ -23,6 +23,8 @@ import type { Task, Event, List } from '@/types/database'
 import type { Profile } from '@/types/database'
 import { useMemo } from 'react'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import { PresenceDot, PresenceLabel } from '@/components/ui/PresenceIndicator'
+import { usePresence } from '@/components/providers/PresenceProvider'
 
 interface ActivityItem {
   id: string
@@ -69,6 +71,7 @@ export function DashboardBento({
   completionPercent,
 }: DashboardBentoProps) {
   const { t } = useTranslation()
+  const { onlineCount } = usePresence()
   const nextEvent = events[0]
   const urgentTasks = tasks.filter((task) => task.status === 'pending' || task.status === 'in_progress').slice(0, 3)
   const doneCount = tasks.filter((task) => task.status === 'approved' || task.status === 'completed').length
@@ -209,7 +212,10 @@ export function DashboardBento({
         className="md:col-span-6 lg:col-span-8 studio-panel p-4"
       >
         <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-semibold flex items-center gap-1.5"><Users className="h-4 w-4 text-indigo-500" /> {t('dashboard.familyOnline')}</p>
+          <p className="text-sm font-semibold flex items-center gap-1.5">
+            <Users className="h-4 w-4 text-indigo-500" /> {t('dashboard.familyOnline')}
+            <span className="text-[10px] font-normal text-muted-foreground">({onlineCount}/{members.length})</span>
+          </p>
           <Link href="/family"><Button variant="ghost" size="sm" className="h-7 text-[10px] text-indigo-500 gap-1">{t('dashboard.roster')} <ArrowRight className="h-3 w-3" /></Button></Link>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -221,11 +227,11 @@ export function DashboardBento({
                     <AvatarImage src={m.avatar_url || ''} />
                     <AvatarFallback className="bg-indigo-600 text-white text-[10px]">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
-                  <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-background" />
+                  <PresenceDot userId={m.user_id} />
                 </div>
                 <div>
                   <p className="text-xs font-medium">{m.full_name?.split(' ')[0]}</p>
-                  <p className="text-[9px] text-muted-foreground">{getRoleLabelI18n(m.role, t)}</p>
+                  <PresenceLabel userId={m.user_id} />
                 </div>
               </div>
             </Link>

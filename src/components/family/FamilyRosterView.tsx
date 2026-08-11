@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import type { Profile } from '@/types/database'
 import { getRoleLabel, ROLE_DESCRIPTIONS, canRemoveTargetMember } from '@/lib/roles'
 import { getDirectMessageHref } from '@/lib/chat/dm'
+import { PresenceDot, PresenceLabel } from '@/components/ui/PresenceIndicator'
 
 const ROLE_COLORS: Record<string, string> = {
   owner: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
@@ -135,18 +136,20 @@ export function FamilyRosterView({
                 transition={{ delay: i * 0.03 }}
                 className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/30 transition-colors group"
               >
-                <Avatar className="h-9 w-9">
-                  <AvatarImage src={m.avatar_url || ''} />
-                  <AvatarFallback className="bg-indigo-600 text-white text-xs">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                </Avatar>
+                <div className="relative shrink-0">
+                  <Avatar className="h-9 w-9">
+                    <AvatarImage src={m.avatar_url || ''} />
+                    <AvatarFallback className="bg-indigo-600 text-white text-xs">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <PresenceDot userId={m.user_id} className="h-2 w-2" />
+                </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate flex items-center gap-1.5">
                     {m.full_name}
                     {m.role === 'owner' && <Crown className="h-3 w-3 text-amber-500 shrink-0" />}
                   </p>
-                  <p className="text-[10px] text-muted-foreground">{getRoleLabel(m.role)}</p>
+                  <PresenceLabel userId={m.user_id} />
                 </div>
-                <div className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
                 <div className="flex gap-1 shrink-0">
                   <Link href={`/profile/${m.user_id}`}>
                     <Button variant="ghost" size="sm" className="h-7 text-[11px] gap-1 px-2">

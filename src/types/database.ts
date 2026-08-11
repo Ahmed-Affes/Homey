@@ -16,6 +16,7 @@ export interface Profile {
   role_setup_complete?: boolean
   push_enabled?: boolean
   email_notifications?: boolean
+  last_seen_at?: string | null
   created_at: string
 }
 

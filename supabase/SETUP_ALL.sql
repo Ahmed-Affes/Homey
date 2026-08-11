@@ -120,3 +120,7 @@ create policy "Users can join conversations in their household"
 do $$ begin alter publication supabase_realtime add table profiles; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table household_members; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table notifications; exception when duplicate_object then null; end $$;
+
+-- 6) Presence last seen
+alter table profiles add column if not exists last_seen_at timestamptz;
+create index if not exists idx_profiles_last_seen on profiles (last_seen_at desc);

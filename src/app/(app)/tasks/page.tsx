@@ -17,6 +17,7 @@ import { PageHeader } from '@/components/design/cards'
 import { EmptyState } from '@/components/design/EmptyState'
 import { TaskKanbanView } from '@/components/tasks/TaskKanbanView'
 import { TaskDetailDialog } from '@/components/tasks/TaskDetailDialog'
+import { TaskRewardDialog, type TaskRewardAward } from '@/components/tasks/TaskRewardDialog'
 import { Task } from '@/types/database'
 import { emitNotification } from '@/lib/notifications/client'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -43,6 +44,9 @@ export default function TasksPage() {
   const [submitting, setSubmitting] = useState(false)
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
+  const [rewardTask, setRewardTask] = useState<Task | null>(null)
+  const [rewardOpen, setRewardOpen] = useState(false)
+  const [approving, setApproving] = useState(false)
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -89,6 +93,10 @@ export default function TasksPage() {
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !currentHousehold || !userProfile) return
+    if (selectedAssignees.length === 0) {
+      toast.error(t('tasks.assigneeRequired'))
+      return
+    }
     setSubmitting(true)
     try {
       const { data: task, error: taskErr } = await supabase
@@ -106,17 +114,15 @@ export default function TasksPage() {
         .select()
         .single()
       if (taskErr) throw taskErr
-      if (task && selectedAssignees.length > 0) {
-        await supabase.from('task_assignees').insert(
-          selectedAssignees.map((uId) => ({ task_id: task.id, user_id: uId }))
-        )
-      }
+      await supabase.from('task_assignees').insert(
+        selectedAssignees.map((uId) => ({ task_id: task.id, user_id: uId }))
+      )
       toast.success(t('tasks.added'))
       void emitNotification({
         householdId: currentHousehold.id,
         type: 'task.created',
         metadata: { title: task.title },
-        targetUserIds: selectedAssignees.length > 0 ? selectedAssignees : undefined,
+        targetUserIds: selectedAssignees,
       })
       resetForm()
       setIsCreateOpen(false)
@@ -128,47 +134,78 @@ export default function TasksPage() {
     }
   }
 
+  const finalizeApproval = async (taskObj: Task, awards: TaskRewardAward[]) => {
+    setApproving(true)
+    try {
+      const { error } = await supabase.from('tasks').update({ status: 'approved' }).eq('id', taskObj.id)
+      if (error) throw error
+
+      void emitNotification({
+        householdId: currentHousehold!.id,
+        type: 'task.approved',
+        metadata: { title: taskObj.title },
+      })
+
+      const withPoints = awards.filter((a) => a.points > 0)
+      if (withPoints.length > 0) {
+        await supabase.from('points_transactions').insert(
+          withPoints.map((a) => ({
+            user_id: a.userId,
+            points: a.points,
+            reason: `Completed task: ${taskObj.title}`,
+          }))
+        )
+        for (const a of withPoints) {
+          void emitNotification({
+            householdId: currentHousehold!.id,
+            type: 'points.earned',
+            metadata: { title: taskObj.title, points: a.points },
+            targetUserIds: [a.userId],
+          })
+        }
+        const total = withPoints.reduce((s, a) => s + a.points, 0)
+        toast.success(t('tasks.approvedPtsSplit', { pts: total, count: withPoints.length }))
+      } else {
+        toast.success(t('tasks.approved'))
+      }
+
+      setRewardOpen(false)
+      setRewardTask(null)
+      setIsDetailOpen(false)
+      fetchTasks()
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('tasks.failedUpdate'))
+    } finally {
+      setApproving(false)
+    }
+  }
+
+  const handleApproveRequest = (taskObj: Task) => {
+    const count = taskObj.assignees?.length ?? 0
+    if (count > 1) {
+      setRewardTask(taskObj)
+      setRewardOpen(true)
+      return
+    }
+    const userId = taskObj.assignees?.[0]?.user_id
+    if (!userId) {
+      toast.error(t('tasks.assigneeRequired'))
+      return
+    }
+    void finalizeApproval(taskObj, [{ userId, points: taskObj.points }])
+  }
+
   const handleUpdateStatus = async (taskObj: Task, newStatus: string) => {
+    if (newStatus === 'approved') {
+      handleApproveRequest(taskObj)
+      return
+    }
+
     try {
       const { error } = await supabase.from('tasks').update({ status: newStatus }).eq('id', taskObj.id)
       if (error) throw error
 
-      if (newStatus === 'approved') {
-        void emitNotification({
-          householdId: currentHousehold!.id,
-          type: 'task.approved',
-          metadata: { title: taskObj.title },
-        })
-        const { data: assignees } = await supabase
-          .from('task_assignees')
-          .select('user_id')
-          .eq('task_id', taskObj.id)
-
-        const recipientUserIds = assignees?.length
-          ? assignees.map((a) => a.user_id)
-          : [userProfile?.user_id].filter(Boolean) as string[]
-
-        if (recipientUserIds.length > 0 && taskObj.points > 0) {
-          await supabase.from('points_transactions').insert(
-            recipientUserIds.map((uId) => ({
-              user_id: uId,
-              points: taskObj.points,
-              reason: `Completed task: ${taskObj.title}`,
-            }))
-          )
-          for (const uId of recipientUserIds) {
-            void emitNotification({
-              householdId: currentHousehold!.id,
-              type: 'points.earned',
-              metadata: { title: taskObj.title, points: taskObj.points },
-              targetUserIds: [uId],
-            })
-          }
-          toast.success(t('tasks.approvedPts', { pts: taskObj.points }))
-        } else {
-          toast.success(t('tasks.approved'))
-        }
-      } else if (newStatus === 'completed') {
+      if (newStatus === 'completed') {
         void emitNotification({
           householdId: currentHousehold!.id,
           type: 'task.completed',
@@ -249,7 +286,7 @@ export default function TasksPage() {
                 </div>
                 {members.length > 0 && (
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">{t('tasks.assignTo')}</Label>
+                    <Label className="text-xs font-medium">{t('tasks.assignToRequired')}</Label>
                     <div className="grid grid-cols-2 gap-2 max-h-28 overflow-y-auto p-1.5 rounded-lg bg-secondary/40 border border-border">
                       {members.map((m) => {
                         const selected = selectedAssignees.includes(m.user_id)
@@ -270,9 +307,12 @@ export default function TasksPage() {
                         )
                       })}
                     </div>
+                    {selectedAssignees.length === 0 && (
+                      <p className="text-[10px] text-rose-500">{t('tasks.assigneeRequired')}</p>
+                    )}
                   </div>
                 )}
-                <Button type="submit" disabled={submitting} className="w-full teal-btn-primary h-10 rounded-lg">
+                <Button type="submit" disabled={submitting || selectedAssignees.length === 0} className="w-full teal-btn-primary h-10 rounded-lg">
                   {submitting ? t('common.saving') : t('tasks.addToBoard')}
                 </Button>
               </form>
@@ -296,6 +336,7 @@ export default function TasksPage() {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onStatusChange={handleUpdateStatus}
+          onApproveRequest={handleApproveRequest}
           onTaskClick={(task) => { setSelectedTask(task); setIsDetailOpen(true) }}
           loading={loading}
         />
@@ -307,6 +348,16 @@ export default function TasksPage() {
         onOpenChange={setIsDetailOpen}
         members={members}
         onStatusChange={handleUpdateStatus}
+        onApproveRequest={handleApproveRequest}
+      />
+
+      <TaskRewardDialog
+        task={rewardTask}
+        members={members}
+        open={rewardOpen}
+        onOpenChange={setRewardOpen}
+        onConfirm={(awards) => rewardTask && void finalizeApproval(rewardTask, awards)}
+        submitting={approving}
       />
     </PageTransition>
   )

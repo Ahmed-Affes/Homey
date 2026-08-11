@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { emitNotification } from '@/lib/notifications/client'
 import { getRoleLabelI18n } from '@/lib/roles'
+import { PresenceDot, PresenceLabel } from '@/components/ui/PresenceIndicator'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -395,11 +396,11 @@ function ChatPageContent() {
                           <AvatarImage src={m.avatar_url || ''} />
                           <AvatarFallback className="bg-indigo-600 text-white text-xs">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
                         </Avatar>
-                        <div className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-background" />
+                        <PresenceDot userId={m.user_id} />
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-medium truncate">{m.full_name}</p>
-                        <p className="text-[10px] text-muted-foreground">{getRoleLabelI18n(m.role, t)}</p>
+                        <PresenceLabel userId={m.user_id} />
                       </div>
                     </button>
                   )

@@ -8,6 +8,7 @@ import { BottomNav } from '@/components/layout/BottomNav'
 import { useHouseholdSync } from '@/lib/hooks/useHouseholdSync'
 import { NotificationsProvider } from '@/components/providers/NotificationsProvider'
 import { useNotifications } from '@/components/providers/NotificationsProvider'
+import { PresenceProvider } from '@/components/providers/PresenceProvider'
 import { PushRegistration } from '@/components/notifications/PushRegistration'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
@@ -116,7 +117,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <NotificationsProvider>
-      <AppShell>{children}</AppShell>
+      <PresenceProvider>
+        <AppShell>{children}</AppShell>
+      </PresenceProvider>
     </NotificationsProvider>
   )
 }

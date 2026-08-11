@@ -56,6 +56,7 @@ interface TaskKanbanViewProps {
   searchQuery: string
   onSearchChange: (q: string) => void
   onStatusChange: (task: Task, status: string) => void
+  onApproveRequest?: (task: Task) => void
   onTaskClick?: (task: Task) => void
   loading?: boolean
 }
@@ -66,6 +67,7 @@ function TaskCard({
   members,
   idx,
   onStatusChange,
+  onApproveRequest,
   onTaskClick,
   t,
 }: {
@@ -74,6 +76,7 @@ function TaskCard({
   members: Profile[]
   idx: number
   onStatusChange: (task: Task, status: string) => void
+  onApproveRequest?: (task: Task) => void
   onTaskClick?: (task: Task) => void
   t: (key: string, params?: Record<string, string | number>) => string
 }) {
@@ -147,7 +150,11 @@ function TaskCard({
           </Button>
         )}
         {col.id === 'completed' && (
-          <Button size="sm" className="w-full h-8 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-md gap-1" onClick={() => onStatusChange(task, 'approved')}>
+          <Button
+            size="sm"
+            className="w-full h-8 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-md gap-1"
+            onClick={() => (onApproveRequest ?? ((tsk) => onStatusChange(tsk, 'approved')))(task)}
+          >
             <ShieldCheck className="h-3 w-3" /> {t('tasks.approveAward')}
           </Button>
         )}
@@ -166,6 +173,7 @@ function ColumnPanel({
   tasks,
   members,
   onStatusChange,
+  onApproveRequest,
   onTaskClick,
   className,
   t,
@@ -174,6 +182,7 @@ function ColumnPanel({
   tasks: Task[]
   members: Profile[]
   onStatusChange: (task: Task, status: string) => void
+  onApproveRequest?: (task: Task) => void
   onTaskClick?: (task: Task) => void
   className?: string
   t: (key: string, params?: Record<string, string | number>) => string
@@ -194,7 +203,7 @@ function ColumnPanel({
           </div>
         ) : (
           tasks.map((task, idx) => (
-            <TaskCard key={task.id} task={task} col={col} members={members} idx={idx} onStatusChange={onStatusChange} onTaskClick={onTaskClick} t={t} />
+            <TaskCard key={task.id} task={task} col={col} members={members} idx={idx} onStatusChange={onStatusChange} onApproveRequest={onApproveRequest} onTaskClick={onTaskClick} t={t} />
           ))
         )}
       </div>
@@ -208,6 +217,7 @@ export function TaskKanbanView({
   searchQuery,
   onSearchChange,
   onStatusChange,
+  onApproveRequest,
   onTaskClick,
   loading,
 }: TaskKanbanViewProps) {
@@ -324,6 +334,7 @@ export function TaskKanbanView({
                     tasks={byColumn[mobileColumn]}
                     members={members}
                     onStatusChange={onStatusChange}
+                    onApproveRequest={onApproveRequest}
                     onTaskClick={onTaskClick}
                     t={t}
                   />
@@ -340,6 +351,7 @@ export function TaskKanbanView({
                   tasks={byColumn[col.id]}
                   members={members}
                   onStatusChange={onStatusChange}
+                  onApproveRequest={onApproveRequest}
                   onTaskClick={onTaskClick}
                   t={t}
                 />

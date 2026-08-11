@@ -48,6 +48,7 @@ interface TaskDetailDialogProps {
   onOpenChange: (open: boolean) => void
   members: Profile[]
   onStatusChange: (task: Task, status: string) => void
+  onApproveRequest?: (task: Task) => void
 }
 
 function getStepIndex(status: string): number {
@@ -63,6 +64,7 @@ export function TaskDetailDialog({
   onOpenChange,
   members,
   onStatusChange,
+  onApproveRequest,
 }: TaskDetailDialogProps) {
   const { t } = useTranslation()
   const STATUS_STEPS = useMemo(() => buildStatusSteps(t), [t])
@@ -83,6 +85,11 @@ export function TaskDetailDialog({
     .filter(Boolean) as Profile[]
 
   const handleAction = (status: string) => {
+    if (status === 'approved' && onApproveRequest) {
+      onApproveRequest(task)
+      if ((task.assignees?.length ?? 0) <= 1) onOpenChange(false)
+      return
+    }
     onStatusChange(task, status)
     onOpenChange(false)
   }
