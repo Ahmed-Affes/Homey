@@ -1,6 +1,7 @@
 'use client'
 
-import { motion, type HTMLMotionProps } from 'framer-motion'
+import { useRef } from 'react'
+import { motion, useInView, type HTMLMotionProps } from 'framer-motion'
 import { cn } from '@/lib/utils'
 
 const fadeUpVariants = {
@@ -86,6 +87,54 @@ export function PageTransition({ className, children }: { className?: string; ch
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
+interface ScrollRevealProps {
+  children: React.ReactNode
+  className?: string
+  delay?: number
+  y?: number
+  once?: boolean
+}
+
+export function ScrollReveal({ children, className, delay = 0, y = 36, once = true }: ScrollRevealProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  const isInView = useInView(ref, { once, margin: '-60px 0px -40px 0px', amount: 0.15 })
+
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0, y }}
+      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y }}
+      transition={{ duration: 0.65, delay, ease: [0.16, 1, 0.3, 1] }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
+interface ScrollRevealItemProps {
+  children: React.ReactNode
+  className?: string
+  index?: number
+}
+
+export function ScrollRevealItem({ children, className, index = 0 }: ScrollRevealItemProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  const isInView = useInView(ref, { once: true, margin: '-40px 0px', amount: 0.2 })
+
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0, y: 28 }}
+      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+      transition={{ duration: 0.55, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
       className={className}
     >
       {children}

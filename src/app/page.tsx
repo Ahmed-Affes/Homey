@@ -32,6 +32,7 @@ import {
   CheckCircle2,
   TrendingUp,
 } from 'lucide-react'
+import { ScrollReveal, ScrollRevealItem } from '@/components/design/motion'
 
 export default function LandingPage() {
   const supabase = createClient()
@@ -174,6 +175,7 @@ export default function LandingPage() {
         </div>
 
         {/* Seve.live Style Interactive Editor Demo Canvas */}
+        <ScrollReveal delay={0.15}>
         <div className="p-4 sm:p-6 text-left max-w-5xl mx-auto rounded-2xl shadow-2xl relative overflow-hidden studio-panel">
           {/* Top Window Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b border-slate-200 dark:border-slate-800">
@@ -363,9 +365,11 @@ export default function LandingPage() {
             )}
           </div>
         </div>
+        </ScrollReveal>
       </section>
 
       {/* Live Stats Counters Banner */}
+      <ScrollReveal>
       <section className="container mx-auto px-4 py-12 max-w-6xl relative z-10">
         <div className="studio-panel p-6 sm:p-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800 shadow-xl">
           <div className="space-y-1 p-2">
@@ -413,8 +417,10 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      </ScrollReveal>
 
       {/* 3-Column Features Section */}
+      <ScrollReveal>
       <section className="container mx-auto px-4 py-16 max-w-6xl relative z-10">
         <div className="text-center mb-16 space-y-3">
           <h2 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -426,7 +432,8 @@ export default function LandingPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="studio-panel studio-panel-hover p-6 text-left space-y-4">
+          <ScrollRevealItem index={0}>
+          <div className="studio-panel studio-panel-hover p-6 text-left space-y-4 h-full">
             <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
               <CheckSquare className="h-6 w-6" />
             </div>
@@ -438,8 +445,10 @@ export default function LandingPage() {
               Get Started <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
+          </ScrollRevealItem>
 
-          <div className="studio-panel studio-panel-hover p-6 text-left space-y-4">
+          <ScrollRevealItem index={1}>
+          <div className="studio-panel studio-panel-hover p-6 text-left space-y-4 h-full">
             <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
               <MessageSquare className="h-6 w-6" />
             </div>
@@ -451,8 +460,10 @@ export default function LandingPage() {
               Get Started <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
+          </ScrollRevealItem>
 
-          <div className="studio-panel studio-panel-hover p-6 text-left space-y-4">
+          <ScrollRevealItem index={2}>
+          <div className="studio-panel studio-panel-hover p-6 text-left space-y-4 h-full">
             <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
               <Calendar className="h-6 w-6" />
             </div>
@@ -464,10 +475,13 @@ export default function LandingPage() {
               Get Started <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
+          </ScrollRevealItem>
         </div>
       </section>
+      </ScrollReveal>
 
       {/* How It Works (3 Steps) */}
+      <ScrollReveal>
       <section className="container mx-auto px-4 py-16 max-w-5xl relative z-10">
         <div className="text-center mb-12 space-y-2">
           <span className="text-xs font-black uppercase tracking-widest text-indigo-500 dark:text-indigo-400">Simple Setup</span>
@@ -475,33 +489,41 @@ export default function LandingPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
-          <div className="studio-panel p-6 space-y-3">
+          <ScrollRevealItem index={0}>
+          <div className="studio-panel p-6 space-y-3 h-full">
             <div className="text-2xl font-black text-indigo-500 dark:text-indigo-400 font-mono">01.</div>
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">Create Your Family Hub</h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
               Start a new household or join an existing family using a simple 8-character invite code in under 30 seconds.
             </p>
           </div>
+          </ScrollRevealItem>
 
-          <div className="studio-panel p-6 space-y-3">
+          <ScrollRevealItem index={1}>
+          <div className="studio-panel p-6 space-y-3 h-full">
             <div className="text-2xl font-black text-indigo-500 dark:text-indigo-400 font-mono">02.</div>
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">Assign Chores & Events</h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
               Add chores with reward points, set calendar appointments, and share live grocery checklists.
             </p>
           </div>
+          </ScrollRevealItem>
 
-          <div className="studio-panel p-6 space-y-3">
+          <ScrollRevealItem index={2}>
+          <div className="studio-panel p-6 space-y-3 h-full">
             <div className="text-2xl font-black text-indigo-500 dark:text-indigo-400 font-mono">03.</div>
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">Earn Rewards & Connect</h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
               Kids submit photo proof, parents approve points, and everyone stays in sync with real-time chat.
             </p>
           </div>
+          </ScrollRevealItem>
         </div>
       </section>
+      </ScrollReveal>
 
       {/* Testimonials */}
+      <ScrollReveal>
       <section className="container mx-auto px-4 py-16 max-w-6xl relative z-10">
         <div className="text-center mb-14 space-y-2">
           <span className="text-xs font-black uppercase tracking-widest text-indigo-500 dark:text-indigo-400">Loved By Families</span>
@@ -509,7 +531,8 @@ export default function LandingPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="studio-panel p-6 space-y-4">
+          <ScrollRevealItem index={0}>
+          <div className="studio-panel p-6 space-y-4 h-full">
             <div className="flex items-center gap-1 text-amber-500 text-sm">★★★★★</div>
             <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed font-medium">
               &quot;Homey completely eliminated chore arguments in our house. The kids actually compete on the leaderboard to earn points!&quot;
@@ -522,8 +545,10 @@ export default function LandingPage() {
               </div>
             </div>
           </div>
+          </ScrollRevealItem>
 
-          <div className="studio-panel p-6 space-y-4">
+          <ScrollRevealItem index={1}>
+          <div className="studio-panel p-6 space-y-4 h-full">
             <div className="flex items-center gap-1 text-amber-500 text-sm">★★★★★</div>
             <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed font-medium">
               &quot;The live grocery checklist is a lifesaver. My husband checks off items at the store while I add them from home in real time.&quot;
@@ -536,8 +561,10 @@ export default function LandingPage() {
               </div>
             </div>
           </div>
+          </ScrollRevealItem>
 
-          <div className="studio-panel p-6 space-y-4">
+          <ScrollRevealItem index={2}>
+          <div className="studio-panel p-6 space-y-4 h-full">
             <div className="flex items-center gap-1 text-amber-500 text-sm">★★★★★</div>
             <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 italic leading-relaxed font-medium">
               &quot;Super clean interface, no ads, and 100% free. Having our family calendar, chat, and chores in one app is amazing.&quot;
@@ -550,10 +577,13 @@ export default function LandingPage() {
               </div>
             </div>
           </div>
+          </ScrollRevealItem>
         </div>
       </section>
+      </ScrollReveal>
 
       {/* Final CTA Section */}
+      <ScrollReveal y={48}>
       <section className="container mx-auto px-4 py-20 max-w-4xl text-center relative z-10">
         <div className="studio-panel p-8 sm:p-12 bg-gradient-to-br from-slate-900 via-teal-950 to-slate-950 text-white border-indigo-900/40 space-y-6 rounded-3xl shadow-2xl">
           <h2 className="text-3xl sm:text-5xl font-black tracking-tight">
@@ -571,8 +601,10 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      </ScrollReveal>
 
       {/* Footer */}
+      <ScrollReveal y={24} delay={0.1}>
       <footer className="bg-slate-950 text-slate-400 border-t border-slate-800/80 py-12 relative z-20">
         <div className="container mx-auto px-4 max-w-6xl grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="space-y-3 md:col-span-2">
@@ -607,6 +639,7 @@ export default function LandingPage() {
           <span>Designed with seve.live studio precision.</span>
         </div>
       </footer>
+      </ScrollReveal>
     </div>
   )
 }
