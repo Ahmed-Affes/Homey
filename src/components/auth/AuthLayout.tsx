@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Home, Sparkles, Check, Star, Shield } from 'lucide-react'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
+import { useTranslation } from '@/components/providers/I18nProvider'
 import { createClient } from '@/lib/supabase/client'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
@@ -25,6 +27,7 @@ const features = [
 
 export function AuthLayout({ children, title, subtitle, scrollForm }: AuthLayoutProps) {
   const supabase = createClient()
+  const { t } = useTranslation()
   const [householdCount, setHouseholdCount] = useState<number | null>(null)
 
   useEffect(() => {
@@ -54,7 +57,10 @@ export function AuthLayout({ children, title, subtitle, scrollForm }: AuthLayout
             </div>
             <span className="font-semibold">Homey</span>
           </Link>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher compact />
+            <ThemeToggle />
+          </div>
         </div>
         <p className="relative text-sm text-zinc-300 leading-relaxed max-w-sm">
           Your family operating system — chores, calendar, lists & chat in one place.
@@ -134,7 +140,8 @@ export function AuthLayout({ children, title, subtitle, scrollForm }: AuthLayout
 
       {/* Form panel */}
       <div className="flex-1 flex flex-col min-h-0 lg:min-h-screen p-5 sm:p-6 lg:p-10 relative z-10 w-full min-w-0">
-        <div className="hidden lg:flex items-center justify-end shrink-0 mb-2">
+        <div className="hidden lg:flex items-center justify-end gap-2 shrink-0 mb-2">
+          <LanguageSwitcher compact />
           <ThemeToggle />
         </div>
 
@@ -157,7 +164,7 @@ export function AuthLayout({ children, title, subtitle, scrollForm }: AuthLayout
         </motion.div>
 
         <p className="text-center text-[11px] text-muted-foreground flex items-center justify-center gap-1.5 max-w-md mx-auto pt-3 shrink-0">
-          <Shield className="h-3 w-3 shrink-0" /> Your data is private. We never sell your information.
+          <Shield className="h-3 w-3 shrink-0" /> {t('auth.privacyNote')}
         </p>
       </div>
     </div>

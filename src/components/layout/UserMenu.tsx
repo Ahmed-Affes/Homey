@@ -20,6 +20,7 @@ import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { getRoleLabel } from '@/lib/roles'
+import { useTranslation } from '@/components/providers/I18nProvider'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -54,6 +55,7 @@ function MenuBody({
   const router = useRouter()
   const supabase = createClient()
   const { theme, setTheme } = useTheme()
+  const { t } = useTranslation()
   const { currentHousehold, userProfile, unreadCount, setCurrentHousehold, setUserProfile } = useHouseholdStore()
 
   const handleSignOut = async () => {
@@ -61,7 +63,7 @@ function MenuBody({
       await supabase.auth.signOut()
       setCurrentHousehold(null)
       setUserProfile(null)
-      toast.success('Signed out successfully')
+      toast.success(t('menu.signedOut'))
       window.location.href = '/login'
     } catch {
       window.location.href = '/login'
@@ -91,9 +93,9 @@ function MenuBody({
   }
 
   const navItems = [
-    { icon: User, label: 'My profile', desc: 'View stats & activity', onClick: navigateToProfile },
-    { icon: Settings, label: 'Settings', desc: 'Account & household', onClick: () => go('/settings') },
-    { icon: Users, label: 'Family & invites', desc: 'Manage household members', onClick: () => go('/family') },
+    { icon: User, label: t('menu.myProfile'), desc: t('menu.myProfileDesc'), onClick: navigateToProfile },
+    { icon: Settings, label: t('nav.settings'), desc: t('menu.settingsDesc'), onClick: () => go('/settings') },
+    { icon: Users, label: t('menu.familyInvites'), desc: t('menu.familyInvitesDesc'), onClick: () => go('/family') },
   ]
 
   return (
@@ -108,7 +110,7 @@ function MenuBody({
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold truncate">{userProfile?.full_name || 'User'}</p>
+            <p className="text-sm font-semibold truncate">{userProfile?.full_name || t('common.user')}</p>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               <Badge className="teal-badge text-[9px]">{getRoleLabel(userProfile?.role)}</Badge>
               {unreadCount > 0 && (
@@ -181,7 +183,7 @@ function MenuBody({
           onClick={handleSignOut}
           className="w-full rounded-xl gap-2 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/20 h-10"
         >
-          <LogOut className="h-4 w-4" /> Sign out
+          <LogOut className="h-4 w-4" /> {t('nav.signOut')}
         </Button>
       </div>
     </div>

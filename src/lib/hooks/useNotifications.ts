@@ -1,0 +1,105 @@
+'use client'
+
+import { useEffect, useCallback, useRef } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
+import type { Notification } from '@/types/database'
+import { formatNotificationText } from '@/lib/notifications/types'
+import { useTranslation } from '@/components/providers/I18nProvider'
+import { toast } from 'sonner'
+
+export function useNotifications() {
+  const supabase = createClient()
+  const { userProfile, setUnreadCount } = useHouseholdStore()
+  const { locale, t } = useTranslation()
+  const initialLoad = useRef(true)
+
+  const refresh = useCallback(async () => {
+    if (!userProfile?.user_id) return
+    try {
+      const res = await fetch('/api/notifications')
+      if (!res.ok) return
+      const json = await res.json()
+      setUnreadCount(json.unread ?? 0)
+      return json.notifications as Notification[]
+    } catch {
+      return undefined
+    }
+  }, [userProfile?.user_id, setUnreadCount])
+
+  useEffect(() => {
+    if (!userProfile?.user_id) return
+
+    refresh()
+
+    const channel = supabase
+      .channel(`notifications_${userProfile.user_id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${userProfile.user_id}`,
+        },
+        (payload) => {
+          const n = payload.new as Notification
+          setUnreadCount(useHouseholdStore.getState().unreadCount + 1)
+
+          const { title } = formatNotificationText(
+            locale,
+            n.type || '',
+            (n.metadata as Record<string, string | number>) || {},
+            n.title,
+            n.body
+          )
+
+          if (!initialLoad.current && typeof window !== 'undefined' && document.visibilityState === 'visible') {
+            if (Notification.permission === 'granted') {
+              try {
+                new Notification(title, {
+                  body: n.body || undefined,
+                  icon: '/icon-192.png',
+                  tag: n.id,
+                })
+              } catch {
+                toast.info(title)
+              }
+            } else {
+              toast.info(title)
+            }
+          }
+        }
+      )
+      .subscribe()
+
+    initialLoad.current = false
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [userProfile?.user_id, supabase, locale, refresh, setUnreadCount])
+
+  const markAllRead = useCallback(async () => {
+    await fetch('/api/notifications', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ markAll: true }),
+    })
+    setUnreadCount(0)
+  }, [setUnreadCount])
+
+  const markRead = useCallback(
+    async (ids: string[]) => {
+      await fetch('/api/notifications', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      })
+      await refresh()
+    },
+    [refresh]
+  )
+
+  return { refresh, markAllRead, markRead, t }
+}

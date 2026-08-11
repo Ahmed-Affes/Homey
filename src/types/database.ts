@@ -14,6 +14,8 @@ export interface Profile {
   role: UserRole
   household_id: string | null
   role_setup_complete?: boolean
+  push_enabled?: boolean
+  email_notifications?: boolean
   created_at: string
 }
 
@@ -130,9 +132,12 @@ export interface ListItem {
 export interface Notification {
   id: string
   user_id: string
+  household_id?: string | null
+  type?: string | null
   title: string
   body: string | null
   link: string | null
+  metadata?: Record<string, unknown> | null
   is_read: boolean
   created_at: string
 }

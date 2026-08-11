@@ -13,6 +13,17 @@ import { Plus, Users, Copy, Home, ArrowRight } from 'lucide-react'
 import { Task, Event, List } from '@/types/database'
 import { PageTransition } from '@/components/design/motion'
 import { DashboardBento } from '@/components/dashboard/DashboardBento'
+import { useTranslation } from '@/components/providers/I18nProvider'
+
+function taskStatusLabel(status: string, t: (key: string) => string): string {
+  const map: Record<string, string> = {
+    pending: t('tasks.statusTodo'),
+    in_progress: t('tasks.statusInProgress'),
+    completed: t('tasks.statusReview'),
+    approved: t('tasks.statusDone'),
+  }
+  return map[status] ?? status.replace('_', ' ')
+}
 
 interface ActivityItem {
   id: string
@@ -24,6 +35,7 @@ interface ActivityItem {
 
 export default function DashboardPage() {
   const supabase = createClient()
+  const { t } = useTranslation()
   const { currentHousehold, userProfile, setCurrentHousehold, members, setUserProfile } = useHouseholdStore()
 
   const [tasks, setTasks] = useState<Task[]>([])
@@ -41,7 +53,7 @@ export default function DashboardPage() {
   const [isJoinOpen, setIsJoinOpen] = useState(false)
 
   const currentHour = new Date().getHours()
-  const greetingTime = currentHour < 12 ? 'Good morning' : currentHour < 18 ? 'Good afternoon' : 'Good evening'
+  const greetingTime = currentHour < 12 ? t('dashboard.goodMorning') : currentHour < 18 ? t('dashboard.goodAfternoon') : t('dashboard.goodEvening')
 
   useEffect(() => {
     if (!currentHousehold) {
@@ -82,8 +94,20 @@ export default function DashboardPage() {
         }
 
         const activities: ActivityItem[] = []
-        taskData?.forEach((t) => activities.push({ id: `t_${t.id}`, title: `Task "${t.title}" (${t.status.replace('_', ' ')})`, time: t.created_at, type: 'task', actorName: 'Household Member' }))
-        eventData?.forEach((e) => activities.push({ id: `e_${e.id}`, title: `Event "${e.title}" scheduled`, time: e.created_at, type: 'event', actorName: 'Household Admin' }))
+        taskData?.forEach((task) => activities.push({
+          id: `t_${task.id}`,
+          title: t('dashboard.taskActivity', { title: task.title, status: taskStatusLabel(task.status, t) }),
+          time: task.created_at,
+          type: 'task',
+          actorName: t('common.familyMember'),
+        }))
+        eventData?.forEach((e) => activities.push({
+          id: `e_${e.id}`,
+          title: t('dashboard.eventActivity', { title: e.title }),
+          time: e.created_at,
+          type: 'event',
+          actorName: t('common.familyMember'),
+        }))
         activities.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
         setRecentActivities(activities.slice(0, 10))
       } catch (err) {
@@ -100,7 +124,7 @@ export default function DashboardPage() {
     if (!newHouseholdName.trim()) return
     try {
       const { data: { user }, error: userErr } = await supabase.auth.getUser()
-      if (userErr || !user) { toast.error('You must be signed in'); return }
+      if (userErr || !user) { toast.error(t('dashboard.mustSignIn')); return }
 
       let profile = userProfile
       if (!profile) {
@@ -123,10 +147,10 @@ export default function DashboardPage() {
 
       const { data: house } = await supabase.from('households').select('*').eq('id', householdId).single()
       setCurrentHousehold(house || { id: householdId, name: newHouseholdName.trim(), invite_code: inviteCode, owner_id: profile?.id || null, created_at: new Date().toISOString() })
-      toast.success(`Created "${newHouseholdName.trim()}"!`)
+      toast.success(t('dashboard.createdHousehold', { name: newHouseholdName.trim() }))
       setIsCreateOpen(false)
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create household')
+      toast.error(err instanceof Error ? err.message : t('dashboard.failedCreateHousehold'))
     }
   }
 
@@ -134,28 +158,28 @@ export default function DashboardPage() {
     if (!joinCode.trim()) return
     try {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { toast.error('You must be signed in'); return }
+      if (!user) { toast.error(t('dashboard.mustSignIn')); return }
 
       const res = await fetch(`/api/invite/${encodeURIComponent(joinCode.trim())}`, { method: 'POST' })
       const json = await res.json()
-      if (!res.ok || json.error) { toast.error(json.error || 'Invalid invite code'); return }
+      if (!res.ok || json.error) { toast.error(json.error || t('dashboard.invalidInvite')); return }
 
       if (json.updatedProfile) setUserProfile(json.updatedProfile)
       if (json.members) useHouseholdStore.getState().setMembers(json.members)
       if (json.household) setCurrentHousehold(json.household)
 
-      toast.success(`Joined "${json.household?.name || 'household'}"!`)
+      toast.success(t('dashboard.joinedHousehold', { name: json.household?.name || 'household' }))
       setIsJoinOpen(false)
       setJoinCode('')
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to join')
+      toast.error(err instanceof Error ? err.message : t('dashboard.failedJoin'))
     }
   }
 
   const handleCopyInviteCode = async () => {
     if (currentHousehold?.invite_code) {
       const ok = await copyToClipboard(currentHousehold.invite_code)
-      if (ok) toast.success('Invite code copied!')
+      if (ok) toast.success(t('dashboard.inviteCopied'))
       else toast.info(`Code: ${currentHousehold.invite_code}`)
     }
   }
@@ -172,10 +196,10 @@ export default function DashboardPage() {
             <Home className="h-8 w-8" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
-            Welcome, {userProfile?.full_name?.split(' ')[0] || 'there'}
+            {t('dashboard.welcome', { name: userProfile?.full_name?.split(' ')[0] || t('dashboard.welcomeThere') })}
           </h1>
           <p className="text-muted-foreground text-sm mt-2 max-w-md mx-auto">
-            Create a household for your family or join one with an invite code to get started.
+            {t('dashboard.getStarted')}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-10">
@@ -184,18 +208,18 @@ export default function DashboardPage() {
                 <Plus className="h-5 w-5 text-indigo-500" />
               </div>
               <div>
-                <h3 className="font-semibold">Create household</h3>
-                <p className="text-xs text-muted-foreground mt-1">Start fresh as the owner and invite your family.</p>
+                <h3 className="font-semibold">{t('dashboard.createHousehold')}</h3>
+                <p className="text-xs text-muted-foreground mt-1">{t('dashboard.createHouseholdDesc')}</p>
               </div>
               <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
                 <DialogTrigger className="w-full">
-                  <div className="teal-btn-primary w-full py-2.5 text-sm font-semibold rounded-lg cursor-pointer">Create new</div>
+                  <div className="teal-btn-primary w-full py-2.5 text-sm font-semibold rounded-lg cursor-pointer">{t('dashboard.createNew')}</div>
                 </DialogTrigger>
                 <DialogContent className="rounded-xl">
-                  <DialogHeader><DialogTitle>Create household</DialogTitle></DialogHeader>
+                  <DialogHeader><DialogTitle>{t('dashboard.createHousehold')}</DialogTitle></DialogHeader>
                   <div className="space-y-4 pt-2">
-                    <Input placeholder="e.g. The Morgan Family" value={newHouseholdName} onChange={(e) => setNewHouseholdName(e.target.value)} />
-                    <Button onClick={handleCreateHousehold} className="teal-btn-primary w-full h-10">Create</Button>
+                    <Input placeholder={t('dashboard.householdNamePlaceholder')} value={newHouseholdName} onChange={(e) => setNewHouseholdName(e.target.value)} />
+                    <Button onClick={handleCreateHousehold} className="teal-btn-primary w-full h-10">{t('common.create')}</Button>
                   </div>
                 </DialogContent>
               </Dialog>
@@ -206,18 +230,18 @@ export default function DashboardPage() {
                 <Users className="h-5 w-5 text-violet-500" />
               </div>
               <div>
-                <h3 className="font-semibold">Join household</h3>
-                <p className="text-xs text-muted-foreground mt-1">Enter your family&apos;s 8-character invite code.</p>
+                <h3 className="font-semibold">{t('dashboard.joinHousehold')}</h3>
+                <p className="text-xs text-muted-foreground mt-1">{t('dashboard.joinHouseholdDesc')}</p>
               </div>
               <Dialog open={isJoinOpen} onOpenChange={setIsJoinOpen}>
                 <DialogTrigger className="w-full">
-                  <div className="w-full py-2.5 text-sm font-semibold rounded-lg border border-border bg-secondary/50 hover:bg-secondary transition-colors cursor-pointer">Enter code</div>
+                  <div className="w-full py-2.5 text-sm font-semibold rounded-lg border border-border bg-secondary/50 hover:bg-secondary transition-colors cursor-pointer">{t('dashboard.enterCode')}</div>
                 </DialogTrigger>
                 <DialogContent className="rounded-xl">
-                  <DialogHeader><DialogTitle>Join household</DialogTitle></DialogHeader>
+                  <DialogHeader><DialogTitle>{t('dashboard.joinHousehold')}</DialogTitle></DialogHeader>
                   <div className="space-y-4 pt-2">
-                    <Input placeholder="Invite code" value={joinCode} onChange={(e) => setJoinCode(e.target.value)} className="font-mono" />
-                    <Button onClick={handleJoinHousehold} className="teal-btn-primary w-full h-10">Join</Button>
+                    <Input placeholder={t('dashboard.inviteCodePlaceholder')} value={joinCode} onChange={(e) => setJoinCode(e.target.value)} className="font-mono" />
+                    <Button onClick={handleJoinHousehold} className="teal-btn-primary w-full h-10">{t('dashboard.join')}</Button>
                   </div>
                 </DialogContent>
               </Dialog>
@@ -233,17 +257,17 @@ export default function DashboardPage() {
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-2">
           <Button onClick={handleCopyInviteCode} variant="outline" size="sm" className="rounded-lg gap-1.5 text-xs w-full sm:w-auto">
-            <Copy className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Copy invite code</span>
+            <Copy className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{t('dashboard.copyInvite')}</span>
           </Button>
           <Link href="/tasks" className="w-full sm:w-auto">
             <Button className="teal-btn-primary h-9 px-4 text-xs rounded-lg gap-1.5 w-full sm:w-auto">
-              Add chore <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+              {t('dashboard.addChore')} <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </Button>
           </Link>
         </div>
         <DashboardBento
           greeting={greetingTime}
-          userName={userProfile?.full_name || 'Family Member'}
+          userName={userProfile?.full_name || t('common.familyMember')}
           householdName={currentHousehold?.name || ''}
           userProfile={userProfile}
           members={members}

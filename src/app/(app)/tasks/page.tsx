@@ -18,9 +18,22 @@ import { EmptyState } from '@/components/design/EmptyState'
 import { TaskKanbanView } from '@/components/tasks/TaskKanbanView'
 import { TaskDetailDialog } from '@/components/tasks/TaskDetailDialog'
 import { Task } from '@/types/database'
+import { emitNotification } from '@/lib/notifications/client'
+import { useTranslation } from '@/components/providers/I18nProvider'
+
+function taskStatusLabel(status: string, t: (key: string) => string): string {
+  const map: Record<string, string> = {
+    pending: t('tasks.statusTodo'),
+    in_progress: t('tasks.statusInProgress'),
+    completed: t('tasks.statusReview'),
+    approved: t('tasks.statusDone'),
+  }
+  return map[status] ?? status.replace('_', ' ')
+}
 
 export default function TasksPage() {
   const supabase = createClient()
+  const { t } = useTranslation()
   const { currentHousehold, userProfile, members } = useHouseholdStore()
 
   const [tasks, setTasks] = useState<Task[]>([])
@@ -98,12 +111,18 @@ export default function TasksPage() {
           selectedAssignees.map((uId) => ({ task_id: task.id, user_id: uId }))
         )
       }
-      toast.success('Chore added to the board!')
+      toast.success(t('tasks.added'))
+      void emitNotification({
+        householdId: currentHousehold.id,
+        type: 'task.created',
+        metadata: { title: task.title },
+        targetUserIds: selectedAssignees.length > 0 ? selectedAssignees : undefined,
+      })
       resetForm()
       setIsCreateOpen(false)
       fetchTasks()
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create task')
+      toast.error(err instanceof Error ? err.message : t('tasks.failedCreate'))
     } finally {
       setSubmitting(false)
     }
@@ -115,6 +134,11 @@ export default function TasksPage() {
       if (error) throw error
 
       if (newStatus === 'approved') {
+        void emitNotification({
+          householdId: currentHousehold!.id,
+          type: 'task.approved',
+          metadata: { title: taskObj.title },
+        })
         const { data: assignees } = await supabase
           .from('task_assignees')
           .select('user_id')
@@ -132,23 +156,30 @@ export default function TasksPage() {
               reason: `Completed task: ${taskObj.title}`,
             }))
           )
-          toast.success(`Approved! +${taskObj.points} pts awarded`)
+          toast.success(t('tasks.approvedPts', { pts: taskObj.points }))
         } else {
-          toast.success('Chore approved!')
+          toast.success(t('tasks.approved'))
         }
+      } else if (newStatus === 'completed') {
+        void emitNotification({
+          householdId: currentHousehold!.id,
+          type: 'task.completed',
+          metadata: { title: taskObj.title },
+        })
+        toast.success(t('tasks.movedTo', { status: taskStatusLabel(newStatus, t) }))
       } else {
-        toast.success(`Moved to ${newStatus.replace('_', ' ')}`)
+        toast.success(t('tasks.movedTo', { status: taskStatusLabel(newStatus, t) }))
       }
       fetchTasks()
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update status')
+      toast.error(err instanceof Error ? err.message : t('tasks.failedUpdate'))
     }
   }
 
   if (!currentHousehold && !loading) {
     return (
       <PageTransition>
-        <EmptyState icon={CheckSquare} title="No household" description="Join or create a household to manage chores." actionLabel="Go to dashboard" actionHref="/dashboard" />
+        <EmptyState icon={CheckSquare} title={t('common.noHousehold')} description={t('empty.noHouseholdTasks')} actionLabel={t('common.goToDashboard')} actionHref="/dashboard" />
       </PageTransition>
     )
   }
@@ -156,43 +187,43 @@ export default function TasksPage() {
   return (
     <PageTransition className="space-y-5">
       <PageHeader
-        badge="Chore board"
-        title="Chores & Tasks"
-        description="Drag-free kanban — move chores through stages and award points when approved."
+        badge={t('tasks.badge')}
+        title={t('tasks.title')}
+        description={t('tasks.description')}
         actions={
           <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); if (!open) resetForm() }}>
             <DialogTrigger>
               <Button className="teal-btn-primary h-9 px-4 text-sm rounded-lg gap-2">
-                <Plus className="h-4 w-4" /> Add chore
+                <Plus className="h-4 w-4" /> {t('tasks.addChore')}
               </Button>
             </DialogTrigger>
             <DialogContent className="rounded-xl max-w-md">
               <DialogHeader>
-                <DialogTitle>New chore</DialogTitle>
+                <DialogTitle>{t('tasks.newChore')}</DialogTitle>
               </DialogHeader>
               <form onSubmit={handleCreateTask} className="space-y-4 pt-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">Title</Label>
-                  <Input required placeholder="e.g. Take out recycling" value={title} onChange={(e) => setTitle(e.target.value)} />
+                  <Label className="text-xs font-medium">{t('tasks.titleLabel')}</Label>
+                  <Input required placeholder={t('tasks.titlePlaceholder')} value={title} onChange={(e) => setTitle(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">Description</Label>
-                  <Textarea placeholder="Optional instructions..." value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-[72px]" />
+                  <Label className="text-xs font-medium">{t('tasks.descriptionLabel')}</Label>
+                  <Textarea placeholder={t('tasks.descriptionPlaceholder')} value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-[72px]" />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">Priority</Label>
+                    <Label className="text-xs font-medium">{t('tasks.priority')}</Label>
                     <Select value={priority} onValueChange={(v) => setPriority(v as 'low' | 'medium' | 'high')}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="low">{t('tasks.priorityLow')}</SelectItem>
+                        <SelectItem value="medium">{t('tasks.priorityMedium')}</SelectItem>
+                        <SelectItem value="high">{t('tasks.priorityHigh')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">Points</Label>
+                    <Label className="text-xs font-medium">{t('tasks.points')}</Label>
                     <div className="relative">
                       <Award className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-amber-500" />
                       <Input type="number" min={0} value={points} onChange={(e) => setPoints(Number(e.target.value))} className="pl-9" />
@@ -200,12 +231,12 @@ export default function TasksPage() {
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">Due date</Label>
+                  <Label className="text-xs font-medium">{t('tasks.dueDate')}</Label>
                   <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
                 </div>
                 {members.length > 0 && (
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">Assign to</Label>
+                    <Label className="text-xs font-medium">{t('tasks.assignTo')}</Label>
                     <div className="grid grid-cols-2 gap-2 max-h-28 overflow-y-auto p-1.5 rounded-lg bg-secondary/40 border border-border">
                       {members.map((m) => {
                         const selected = selectedAssignees.includes(m.user_id)
@@ -229,7 +260,7 @@ export default function TasksPage() {
                   </div>
                 )}
                 <Button type="submit" disabled={submitting} className="w-full teal-btn-primary h-10 rounded-lg">
-                  {submitting ? 'Saving...' : 'Add to board'}
+                  {submitting ? t('common.saving') : t('tasks.addToBoard')}
                 </Button>
               </form>
             </DialogContent>
@@ -240,9 +271,9 @@ export default function TasksPage() {
       {!loading && tasks.length === 0 ? (
         <EmptyState
           icon={CheckSquare}
-          title="Board is empty"
-          description="Create your first chore and assign it to a family member. It'll appear in the To do column."
-          actionLabel="Add chore"
+          title={t('tasks.boardEmpty')}
+          description={t('tasks.boardEmptyDesc')}
+          actionLabel={t('tasks.addChore')}
           onAction={() => setIsCreateOpen(true)}
         />
       ) : (

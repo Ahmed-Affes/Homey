@@ -13,9 +13,12 @@ import { Plus, Edit2 } from 'lucide-react'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { ListsShelfView, type ListWithStats } from '@/components/lists/ListsShelfView'
+import { emitNotification } from '@/lib/notifications/client'
+import { useTranslation } from '@/components/providers/I18nProvider'
 
 export default function ListsPage() {
   const supabase = createClient()
+  const { t } = useTranslation()
   const { currentHousehold, userProfile } = useHouseholdStore()
 
   const [lists, setLists] = useState<ListWithStats[]>([])
@@ -91,13 +94,18 @@ export default function ListsPage() {
         .select()
         .single()
       if (error) throw error
-      toast.success(`List "${newList.title}" created!`)
+      toast.success(t('lists.created', { title: newList.title }))
+      void emitNotification({
+        householdId: currentHousehold.id,
+        type: 'list.created',
+        metadata: { title: newList.title },
+      })
       setTitle('')
       setType('shopping')
       setIsCreateOpen(false)
       fetchLists()
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create list')
+      toast.error(err instanceof Error ? err.message : t('lists.failedCreate'))
     } finally {
       setSubmitting(false)
     }
@@ -117,11 +125,11 @@ export default function ListsPage() {
     try {
       const { error } = await supabase.from('lists').update({ title: editTitle.trim(), type: editType }).eq('id', editingList.id)
       if (error) throw error
-      toast.success('List updated!')
+      toast.success(t('lists.updated'))
       setIsEditOpen(false)
       fetchLists()
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update list')
+      toast.error(err instanceof Error ? err.message : t('lists.failedUpdate'))
     } finally {
       setSubmitting(false)
     }
@@ -132,7 +140,7 @@ export default function ListsPage() {
     try {
       const { data: newList, error: listErr } = await supabase
         .from('lists')
-        .insert({ household_id: currentHousehold.id, title: `${l.title} (Copy)`, type: l.type, created_by: userProfile.user_id })
+        .insert({ household_id: currentHousehold.id, title: `${l.title} ${t('lists.copySuffix')}`, type: l.type, created_by: userProfile.user_id })
         .select()
         .single()
       if (listErr || !newList) throw listErr
@@ -143,10 +151,10 @@ export default function ListsPage() {
           list_id: newList.id, title: i.title, quantity: i.quantity, category: i.category, is_checked: false, assigned_to: i.assigned_to,
         })))
       }
-      toast.success(`Duplicated as "${newList.title}"`)
+      toast.success(t('lists.duplicated', { title: newList.title }))
       fetchLists()
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to duplicate list')
+      toast.error(err instanceof Error ? err.message : t('lists.failedDuplicate'))
     }
   }
 
@@ -155,9 +163,9 @@ export default function ListsPage() {
       const { error } = await supabase.from('lists').delete().eq('id', listId)
       if (error) throw error
       setLists((prev) => prev.filter((l) => l.id !== listId))
-      toast.success('List deleted')
+      toast.success(t('lists.deleted'))
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete list')
+      toast.error(err instanceof Error ? err.message : t('lists.failedDelete'))
     }
   }
 
@@ -165,38 +173,38 @@ export default function ListsPage() {
     <PageTransition>
       <div className="space-y-6">
         <PageHeader
-          badge="Lists"
-          title="Household Lists"
-          description="Groceries, packing lists, and shared checklists — grouped by type."
+          badge={t('lists.badge')}
+          title={t('lists.title')}
+          description={t('lists.description')}
           actions={
             <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
               <DialogTrigger>
                 <Button className="teal-btn-primary gap-2 rounded-lg">
-                  <Plus className="h-4 w-4" /> New list
+                  <Plus className="h-4 w-4" /> {t('lists.newList')}
                 </Button>
               </DialogTrigger>
               <DialogContent className="rounded-xl max-w-md">
                 <DialogHeader>
-                  <DialogTitle>Create list</DialogTitle>
+                  <DialogTitle>{t('lists.createList')}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleCreateList} className="space-y-4 pt-2">
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Title</Label>
-                    <Input required placeholder="Weekly groceries" value={title} onChange={(e) => setTitle(e.target.value)} />
+                    <Label className="text-xs">{t('lists.titleLabel')}</Label>
+                    <Input required placeholder={t('lists.titlePlaceholder')} value={title} onChange={(e) => setTitle(e.target.value)} />
                   </div>
                   <div className="space-y-1.5">
                     <Label className="text-xs">Type</Label>
                     <Select value={type} onValueChange={(v) => setType(v as typeof type)}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="shopping">Shopping</SelectItem>
-                        <SelectItem value="todo">To-do</SelectItem>
-                        <SelectItem value="custom">Custom</SelectItem>
+                        <SelectItem value="shopping">{t('lists.typeShopping')}</SelectItem>
+                        <SelectItem value="todo">{t('lists.typeTodo')}</SelectItem>
+                        <SelectItem value="custom">{t('lists.typeCustom')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <Button type="submit" disabled={submitting} className="w-full teal-btn-primary">
-                    {submitting ? 'Creating...' : 'Create list'}
+                    {submitting ? t('lists.creating') : t('lists.createList')}
                   </Button>
                 </form>
               </DialogContent>
@@ -219,11 +227,11 @@ export default function ListsPage() {
         <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
           <DialogContent className="rounded-xl max-w-md">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2"><Edit2 className="h-4 w-4" /> Edit list</DialogTitle>
+              <DialogTitle className="flex items-center gap-2"><Edit2 className="h-4 w-4" /> {t('lists.editList')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleUpdateList} className="space-y-4 pt-2">
               <div className="space-y-1.5">
-                <Label className="text-xs">Title</Label>
+                <Label className="text-xs">{t('lists.titleLabel')}</Label>
                 <Input required value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
               </div>
               <div className="space-y-1.5">
@@ -231,14 +239,14 @@ export default function ListsPage() {
                 <Select value={editType} onValueChange={(v) => setEditType(v as typeof editType)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="shopping">Shopping</SelectItem>
-                    <SelectItem value="todo">To-do</SelectItem>
-                    <SelectItem value="custom">Custom</SelectItem>
+                    <SelectItem value="shopping">{t('lists.typeShopping')}</SelectItem>
+                    <SelectItem value="todo">{t('lists.typeTodo')}</SelectItem>
+                    <SelectItem value="custom">{t('lists.typeCustom')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <Button type="submit" disabled={submitting} className="w-full teal-btn-primary">
-                {submitting ? 'Saving...' : 'Save changes'}
+                {submitting ? t('common.saving') : t('common.update')}
               </Button>
             </form>
           </DialogContent>

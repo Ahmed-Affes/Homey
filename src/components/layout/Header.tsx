@@ -1,13 +1,16 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Bell, Plus, Home, Key, ChevronDown } from 'lucide-react'
+import { Plus, Home, Key, ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { UserMenu } from '@/components/layout/UserMenu'
+import { NotificationBell } from '@/components/notifications/NotificationBell'
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { getRoleLabel } from '@/lib/roles'
+import { useTranslation } from '@/components/providers/I18nProvider'
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(false)
@@ -22,7 +25,8 @@ function useIsMobile() {
 }
 
 export function Header() {
-  const { currentHousehold, userProfile, unreadCount } = useHouseholdStore()
+  const { currentHousehold, userProfile } = useHouseholdStore()
+  const { t } = useTranslation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const isMobile = useIsMobile()
 
@@ -36,7 +40,7 @@ export function Header() {
       </Avatar>
       <div className="hidden sm:block text-left">
         <p className="text-xs font-medium text-foreground leading-none truncate max-w-[90px]">
-          {userProfile?.full_name?.split(' ')[0] || 'User'}
+          {userProfile?.full_name?.split(' ')[0] || t('common.user')}
         </p>
         <p className="text-[10px] text-muted-foreground mt-0.5">{getRoleLabel(userProfile?.role)}</p>
       </div>
@@ -56,7 +60,7 @@ export function Header() {
           </div>
           <div className="hidden md:block min-w-0">
             <h1 className="text-lg font-semibold tracking-tight text-foreground truncate">
-              {currentHousehold?.name || 'Welcome to Homey'}
+              {currentHousehold?.name || t('common.welcome')}
             </h1>
             {currentHousehold?.invite_code && (
               <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
@@ -70,18 +74,12 @@ export function Header() {
         <div className="flex items-center gap-1.5 sm:gap-2">
           <Link href="/family">
             <Button variant="outline" size="sm" className="hidden sm:flex h-9 rounded-lg gap-1.5 text-xs font-medium border-border/80">
-              <Plus className="h-3.5 w-3.5 text-indigo-500" /> Invite
+              <Plus className="h-3.5 w-3.5 text-indigo-500" /> {t('common.invite')}
             </Button>
           </Link>
 
-          <Button variant="ghost" size="icon" className="relative h-9 w-9 rounded-lg text-muted-foreground hover:text-foreground">
-            <Bell className="h-4.5 w-4.5" />
-            {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 h-4 min-w-4 px-0.5 rounded-full bg-indigo-500 text-[10px] font-semibold text-white flex items-center justify-center">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            )}
-          </Button>
+          <LanguageSwitcher compact />
+          <NotificationBell />
 
           {isMobile ? (
             <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open account menu">

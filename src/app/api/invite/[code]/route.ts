@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { resolveJoinRole } from '@/lib/roles'
+import { emitHouseholdNotification } from '@/lib/notifications/server'
 
 export async function GET(
   _request: Request,
@@ -113,8 +114,20 @@ export async function POST(
       .from('profiles')
       .update({ household_id: household.id, role: joinRole })
       .eq('user_id', user.id)
-      .select()
+      .select('full_name')
       .single()
+
+    try {
+      await emitHouseholdNotification({
+        householdId: household.id,
+        type: 'member.joined',
+        actorUserId: user.id,
+        actorName: updatedProfile?.full_name || user.email?.split('@')[0] || 'Someone',
+        excludeUserIds: [user.id],
+      })
+    } catch {
+      /* non-blocking */
+    }
 
     const { data: members } = await adminSupabase
       .from('profiles')

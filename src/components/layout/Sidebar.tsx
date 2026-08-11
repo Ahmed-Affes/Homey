@@ -14,7 +14,8 @@ import {
   LogOut,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { getRoleLabel } from '@/lib/roles'
+import { getRoleLabelI18n } from '@/lib/roles'
+import { useTranslation } from '@/components/providers/I18nProvider'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -23,20 +24,21 @@ import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 
-const navigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Family Chat', href: '/chat', icon: MessageSquare },
-  { name: 'Tasks & Chores', href: '/tasks', icon: CheckSquare },
-  { name: 'Shared Calendar', href: '/calendar', icon: Calendar },
-  { name: 'Shared Lists', href: '/lists', icon: ListTodo },
-  { name: 'Family Members', href: '/family', icon: Users },
-  { name: 'Settings', href: '/settings', icon: Settings },
-]
+const NAV_KEYS = [
+  { key: 'nav.dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { key: 'nav.chat', href: '/chat', icon: MessageSquare },
+  { key: 'nav.tasks', href: '/tasks', icon: CheckSquare },
+  { key: 'nav.calendar', href: '/calendar', icon: Calendar },
+  { key: 'nav.lists', href: '/lists', icon: ListTodo },
+  { key: 'nav.family', href: '/family', icon: Users },
+  { key: 'nav.settings', href: '/settings', icon: Settings },
+] as const
 
 export function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
+  const { t } = useTranslation()
   const { currentHousehold, userProfile, setCurrentHousehold, setUserProfile } = useHouseholdStore()
 
   const handleSignOut = async () => {
@@ -44,7 +46,7 @@ export function Sidebar() {
       await supabase.auth.signOut()
       setCurrentHousehold(null)
       setUserProfile(null)
-      toast.success('Signed out successfully')
+      toast.success(t('menu.signedOut'))
       window.location.href = '/login'
     } catch {
       window.location.href = '/login'
@@ -75,7 +77,7 @@ export function Sidebar() {
               </p>
             </div>
             <Badge variant="secondary" className="teal-badge text-[10px] px-2 py-0 shrink-0 capitalize">
-              {getRoleLabel(userProfile?.role)}
+              {getRoleLabelI18n(userProfile?.role, t)}
             </Badge>
           </div>
         </div>
@@ -83,10 +85,10 @@ export function Sidebar() {
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-        {navigation.map((item) => {
+        {NAV_KEYS.map((item) => {
           const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
           return (
-            <Link key={item.name} href={item.href} className="block relative">
+            <Link key={item.key} href={item.href} className="block relative">
               {isActive && (
                 <motion.div
                   layoutId="sidebar-active"
@@ -103,7 +105,7 @@ export function Sidebar() {
                 )}
               >
                 <item.icon className={cn('h-4 w-4 shrink-0', isActive && 'text-indigo-500 dark:text-indigo-400')} />
-                {item.name}
+                {t(item.key)}
               </span>
             </Link>
           )
@@ -122,7 +124,7 @@ export function Sidebar() {
             </Avatar>
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground truncate">{userProfile?.full_name || 'Member'}</p>
-              <p className="text-[11px] text-indigo-500 dark:text-indigo-400">View profile</p>
+              <p className="text-[11px] text-indigo-500 dark:text-indigo-400">{t('nav.viewProfile')}</p>
             </div>
           </Link>
           <Button
@@ -130,7 +132,7 @@ export function Sidebar() {
             size="icon"
             onClick={handleSignOut}
             className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
-            title="Sign out"
+            title={t('nav.signOut')}
           >
             <LogOut className="h-4 w-4" />
           </Button>

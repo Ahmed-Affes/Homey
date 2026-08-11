@@ -11,6 +11,7 @@ const PROTECTED_ROUTES = [
   '/family',
   '/settings',
   '/profile',
+  '/notifications',
 ]
 
 async function getProfileSetupStatus(

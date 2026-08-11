@@ -12,26 +12,34 @@ import {
   Circle,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { getRoleLabel } from '@/lib/roles'
+import { getRoleLabelI18n } from '@/lib/roles'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import type { Task, Profile } from '@/types/database'
+import { useMemo } from 'react'
+import { useTranslation } from '@/components/providers/I18nProvider'
 
 type ColumnId = 'pending' | 'in_progress' | 'completed' | 'approved'
 
-const STATUS_STEPS: { id: ColumnId; label: string; short: string; icon: typeof Circle }[] = [
-  { id: 'pending', label: 'To do', short: 'To do', icon: Circle },
-  { id: 'in_progress', label: 'In progress', short: 'Active', icon: Play },
-  { id: 'completed', label: 'Awaiting approval', short: 'Review', icon: ShieldCheck },
-  { id: 'approved', label: 'Done & rewarded', short: 'Done', icon: CheckCircle2 },
-]
+type StatusStep = { id: ColumnId; label: string; short: string; icon: typeof Circle }
 
-const PRIORITY_CONFIG = {
-  high: { label: 'High', className: 'bg-rose-500/10 text-rose-600 border-rose-500/20' },
-  medium: { label: 'Medium', className: 'bg-amber-500/10 text-amber-600 border-amber-500/20' },
-  low: { label: 'Low', className: 'bg-secondary text-muted-foreground border-border' },
+function buildStatusSteps(t: (key: string) => string): StatusStep[] {
+  return [
+    { id: 'pending', label: t('tasks.statusTodo'), short: t('tasks.colTodo'), icon: Circle },
+    { id: 'in_progress', label: t('tasks.statusInProgress'), short: t('tasks.colActive'), icon: Play },
+    { id: 'completed', label: t('tasks.statusReview'), short: t('tasks.colReviewShort'), icon: ShieldCheck },
+    { id: 'approved', label: t('tasks.statusDone'), short: t('tasks.colDoneShort'), icon: CheckCircle2 },
+  ]
+}
+
+function buildPriorityConfig(t: (key: string) => string) {
+  return {
+    high: { label: t('tasks.priorityHigh'), className: 'bg-rose-500/10 text-rose-600 border-rose-500/20' },
+    medium: { label: t('tasks.priorityMedium'), className: 'bg-amber-500/10 text-amber-600 border-amber-500/20' },
+    low: { label: t('tasks.priorityLow'), className: 'bg-secondary text-muted-foreground border-border' },
+  }
 }
 
 interface TaskDetailDialogProps {
@@ -56,6 +64,10 @@ export function TaskDetailDialog({
   members,
   onStatusChange,
 }: TaskDetailDialogProps) {
+  const { t } = useTranslation()
+  const STATUS_STEPS = useMemo(() => buildStatusSteps(t), [t])
+  const PRIORITY_CONFIG = useMemo(() => buildPriorityConfig(t), [t])
+
   if (!task) return null
 
   const currentStep = getStepIndex(task.status)
@@ -139,7 +151,7 @@ export function TaskDetailDialog({
         <div className="px-6 py-5 space-y-4 overflow-y-auto flex-1 min-h-0">
           {task.description && (
             <div className="rounded-xl border border-border/60 bg-secondary/30 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Instructions</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">{t('tasks.instructions')}</p>
               <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words">{task.description}</p>
             </div>
           )}
@@ -149,7 +161,7 @@ export function TaskDetailDialog({
               <div className={cn('rounded-xl border border-border/60 bg-secondary/30 p-4', isOverdue && 'border-rose-500/30 bg-rose-500/5')}>
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1">
                   {isOverdue ? <AlertTriangle className="h-3 w-3 text-rose-500" /> : <CalendarDays className="h-3 w-3" />}
-                  Due
+                  {t('tasks.due')}
                 </p>
                 <p className={cn('text-sm font-medium', isOverdue && 'text-rose-600 dark:text-rose-400')}>
                   {new Date(task.due_date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
@@ -158,7 +170,7 @@ export function TaskDetailDialog({
             )}
             <div className="rounded-xl border border-border/60 bg-secondary/30 p-4">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1">
-                <Clock className="h-3 w-3" /> Created
+                <Clock className="h-3 w-3" /> {t('tasks.created')}
               </p>
               <p className="text-sm font-medium">
                 {new Date(task.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
@@ -169,7 +181,7 @@ export function TaskDetailDialog({
           {assigneeProfiles.length > 0 && (
             <div className="rounded-xl border border-border/60 bg-secondary/30 p-4 space-y-3">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <Users className="h-3 w-3" /> Assigned to
+                <Users className="h-3 w-3" /> {t('tasks.assignedTo')}
               </p>
               <div className="space-y-2">
                 {assigneeProfiles.map((m) => (
@@ -180,7 +192,7 @@ export function TaskDetailDialog({
                     </Avatar>
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{m.full_name}</p>
-                      <p className="text-[10px] text-muted-foreground">{getRoleLabel(m.role)}</p>
+                      <p className="text-[10px] text-muted-foreground">{getRoleLabelI18n(m.role, t)}</p>
                     </div>
                   </div>
                 ))}
@@ -193,23 +205,23 @@ export function TaskDetailDialog({
         <div className="px-6 py-4 border-t border-border/60 bg-secondary/20 shrink-0">
           {task.status === 'pending' && (
             <Button className="w-full teal-btn-primary rounded-lg gap-2 h-10" onClick={() => handleAction('in_progress')}>
-              <Play className="h-4 w-4" /> Start this chore
+              <Play className="h-4 w-4" /> {t('tasks.startChore')}
             </Button>
           )}
           {task.status === 'in_progress' && (
             <Button className="w-full teal-btn-primary rounded-lg h-10" onClick={() => handleAction('completed')}>
-              Mark as complete
+              {t('tasks.markAsComplete')}
             </Button>
           )}
           {task.status === 'completed' && (
             <Button className="w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg gap-2 h-10" onClick={() => handleAction('approved')}>
-              <ShieldCheck className="h-4 w-4" /> Approve & award {task.points} pts
+              <ShieldCheck className="h-4 w-4" /> {t('tasks.approvePts', { n: task.points })}
             </Button>
           )}
           {task.status === 'approved' && (
             <div className="flex items-center justify-center gap-2 py-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
               <CheckCircle2 className="h-4 w-4" />
-              <span className="text-sm font-medium">Completed — points awarded</span>
+              <span className="text-sm font-medium">{t('tasks.completedAwarded')}</span>
             </div>
           )}
         </div>
@@ -218,4 +230,4 @@ export function TaskDetailDialog({
   )
 }
 
-export { STATUS_STEPS, type ColumnId }
+export { buildStatusSteps as STATUS_STEPS, type ColumnId }

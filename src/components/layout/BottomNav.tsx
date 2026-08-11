@@ -5,28 +5,31 @@ import { usePathname } from 'next/navigation'
 import { LayoutDashboard, MessageSquare, CheckSquare, Calendar, ListTodo, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { motion } from 'framer-motion'
+import { useTranslation } from '@/components/providers/I18nProvider'
 
-const navItems = [
-  { name: 'Home', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Tasks', href: '/tasks', icon: CheckSquare },
-  { name: 'Calendar', href: '/calendar', icon: Calendar },
-  { name: 'Lists', href: '/lists', icon: ListTodo },
-  { name: 'Chat', href: '/chat', icon: MessageSquare },
-  { name: 'Family', href: '/family', icon: Users },
-]
+const NAV_KEYS = [
+  { key: 'navShort.dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { key: 'navShort.tasks', href: '/tasks', icon: CheckSquare },
+  { key: 'navShort.calendar', href: '/calendar', icon: Calendar },
+  { key: 'navShort.lists', href: '/lists', icon: ListTodo },
+  { key: 'navShort.chat', href: '/chat', icon: MessageSquare },
+  { key: 'navShort.family', href: '/family', icon: Users },
+] as const
 
 export function BottomNav() {
   const pathname = usePathname()
+  const { t } = useTranslation()
 
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none">
       <div className="glass-panel rounded-2xl border border-border/60 shadow-lg shadow-black/10 pointer-events-auto mx-auto max-w-lg w-full">
         <div className="flex items-stretch justify-between px-0.5 py-1">
-          {navItems.map((item) => {
+          {NAV_KEYS.map((item) => {
             const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
+            const label = t(item.key)
             return (
               <Link
-                key={item.name}
+                key={item.key}
                 href={item.href}
                 className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 px-0.5 min-w-0"
               >
@@ -49,7 +52,7 @@ export function BottomNav() {
                     isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'
                   )}
                 >
-                  {item.name}
+                  {label}
                 </span>
               </Link>
             )

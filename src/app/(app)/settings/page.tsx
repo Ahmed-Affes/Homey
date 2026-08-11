@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
@@ -14,11 +14,15 @@ import { SettingsShell, Bell, Save, FileText, Download } from '@/components/sett
 import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm'
 import { useRouter } from 'next/navigation'
 import { LogOut } from 'lucide-react'
-import { canManageHousehold, canSelfUpgradeToAdult, getRoleLabel } from '@/lib/roles'
+import { canManageHousehold, canSelfUpgradeToAdult } from '@/lib/roles'
+import { useTranslation } from '@/components/providers/I18nProvider'
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
+import { subscribeToPush, unsubscribeFromPush, isPushSubscribed } from '@/lib/notifications/push-client'
 
 export default function SettingsPage() {
   const router = useRouter()
   const supabase = createClient()
+  const { t } = useTranslation()
   const { currentHousehold, userProfile, members, setCurrentHousehold, setUserProfile, setMembers } = useHouseholdStore()
 
   const [fullName, setFullName] = useState(userProfile?.full_name || '')
@@ -29,12 +33,17 @@ export default function SettingsPage() {
   const [updatingHousehold, setUpdatingHousehold] = useState(false)
 
   const [emailNotifs, setEmailNotifs] = useState(true)
-  const [pushNotifs, setPushNotifs] = useState(true)
+  const [pushNotifs, setPushNotifs] = useState(userProfile?.push_enabled ?? false)
+  const [pushLoading, setPushLoading] = useState(false)
+
+  useEffect(() => {
+    isPushSubscribed().then(setPushNotifs)
+  }, [userProfile?.user_id])
   const [leavingHousehold, setLeavingHousehold] = useState(false)
   const [upgradingRole, setUpgradingRole] = useState(false)
 
   const handleLeaveHousehold = async () => {
-    if (!confirm('Leave this household? You will need a new invite to rejoin.')) return
+    if (!confirm(t('settings.leaveConfirm'))) return
     setLeavingHousehold(true)
     try {
       const res = await fetch('/api/household/leave', { method: 'POST' })
@@ -42,11 +51,11 @@ export default function SettingsPage() {
       if (!res.ok) throw new Error(json.error || 'Failed to leave')
       setCurrentHousehold(null)
       setMembers([])
-      toast.success('You left the household.')
+      toast.success(t('settings.leftHousehold'))
       router.push('/dashboard')
       router.refresh()
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to leave household')
+      toast.error(err instanceof Error ? err.message : t('settings.failedLeave'))
     } finally {
       setLeavingHousehold(false)
     }
@@ -63,9 +72,9 @@ export default function SettingsPage() {
         .eq('user_id', userProfile.user_id)
       if (error) throw error
       setUserProfile({ ...userProfile, full_name: fullName.trim(), avatar_url: avatarUrl.trim() || null })
-      toast.success('Profile updated!')
+      toast.success(t('settings.profileUpdated'))
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update profile')
+      toast.error(err instanceof Error ? err.message : t('settings.failedProfile'))
     } finally {
       setUpdatingProfile(false)
     }
@@ -75,7 +84,7 @@ export default function SettingsPage() {
   const showUpgradeToAdult = canSelfUpgradeToAdult(userProfile?.role)
 
   const handleUpgradeToAdult = async () => {
-    if (!confirm('Upgrade your account from Child/Teen to Adult? You will have standard adult member permissions.')) return
+    if (!confirm(t('settings.upgradeConfirm'))) return
     setUpgradingRole(true)
     try {
       const res = await fetch('/api/profile/upgrade-role', {
@@ -87,10 +96,10 @@ export default function SettingsPage() {
       if (!res.ok) throw new Error(json.error || 'Failed to upgrade')
       if (json.profile) setUserProfile(json.profile)
       if (json.members) setMembers(json.members)
-      toast.success('You are now an adult member!')
+      toast.success(t('settings.nowAdult'))
       router.refresh()
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to upgrade role')
+      toast.error(err instanceof Error ? err.message : t('settings.failedUpgradeRole'))
     } finally {
       setUpgradingRole(false)
     }
@@ -100,7 +109,7 @@ export default function SettingsPage() {
     e.preventDefault()
     if (!currentHousehold || !householdName.trim()) return
     if (!canEditHousehold) {
-      toast.error('Only owners or parents/admins can update household settings.')
+      toast.error(t('settings.onlyAdminSettings'))
       return
     }
     setUpdatingHousehold(true)
@@ -108,9 +117,9 @@ export default function SettingsPage() {
       const { error } = await supabase.from('households').update({ name: householdName.trim() }).eq('id', currentHousehold.id)
       if (error) throw error
       setCurrentHousehold({ ...currentHousehold, name: householdName.trim() })
-      toast.success('Household name updated!')
+      toast.success(t('settings.householdUpdated'))
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update household')
+      toast.error(err instanceof Error ? err.message : t('settings.failedHousehold'))
     } finally {
       setUpdatingHousehold(false)
     }
@@ -124,7 +133,7 @@ export default function SettingsPage() {
     a.href = url
     a.download = `homey_backup_${currentHousehold?.name || 'household'}.json`
     a.click()
-    toast.success('JSON backup downloaded!')
+    toast.success(t('settings.backupDownloaded'))
   }
 
   const handleSignOut = async () => {
@@ -132,7 +141,7 @@ export default function SettingsPage() {
       await supabase.auth.signOut()
       setCurrentHousehold(null)
       setUserProfile(null)
-      toast.success('Signed out')
+      toast.success(t('menu.signedOut'))
     } finally {
       window.location.href = '/login'
     }
@@ -142,8 +151,8 @@ export default function SettingsPage() {
     <PageTransition>
       <div className="space-y-5 max-w-[1400px] mx-auto w-full">
         <PageHeader
-          title="Settings"
-          description="Manage your profile, household, and data."
+          title={t('settings.title')}
+          description={t('settings.description')}
         />
         <SettingsShell
           onSignOut={handleSignOut}
@@ -156,29 +165,29 @@ export default function SettingsPage() {
               return (
                 <div className="space-y-6">
                   <div>
-                    <h2 className="text-lg font-semibold">Profile & security</h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">Update your name, avatar, and password.</p>
+                    <h2 className="text-lg font-semibold">{t('settings.profile')}</h2>
+                    <p className="text-xs text-muted-foreground mt-0.5">{t('settings.profileDesc')}</p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
                     <form onSubmit={handleUpdateProfile} className="space-y-4">
-                      <h3 className="text-sm font-semibold text-foreground">Profile details</h3>
+                      <h3 className="text-sm font-semibold text-foreground">{t('settings.profileDetails')}</h3>
                       <div className="space-y-2">
-                        <Label className="text-xs font-medium">Full name</Label>
+                        <Label className="text-xs font-medium">{t('settings.fullName')}</Label>
                         <Input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="h-10" />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-xs font-medium">Avatar URL (optional)</Label>
+                        <Label className="text-xs font-medium">{t('settings.avatarUrl')}</Label>
                         <Input placeholder="https://..." value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} className="h-10" />
                       </div>
                       <Button type="submit" disabled={updatingProfile} className="teal-btn-primary gap-2 rounded-lg">
-                        <Save className="h-4 w-4" /> {updatingProfile ? 'Saving...' : 'Save profile'}
+                        <Save className="h-4 w-4" /> {updatingProfile ? t('common.saving') : t('settings.saveProfile')}
                       </Button>
                       {showUpgradeToAdult && (
                         <div className="pt-3 mt-1 border-t border-border/60 space-y-2">
-                          <p className="text-xs font-medium">Growing up?</p>
+                          <p className="text-xs font-medium">{t('settings.growingUp')}</p>
                           <p className="text-[10px] text-muted-foreground leading-relaxed">
-                            You are listed as {getRoleLabel('child')}. Upgrade to {getRoleLabel('member')} when you are ready.
+                            {t('settings.growingUpDesc')}
                           </p>
                           <Button
                             type="button"
@@ -187,7 +196,7 @@ export default function SettingsPage() {
                             onClick={handleUpgradeToAdult}
                             className="gap-2 rounded-lg border-indigo-500/30 text-indigo-600 dark:text-indigo-400"
                           >
-                            {upgradingRole ? 'Upgrading...' : 'Upgrade to Adult'}
+                            {upgradingRole ? t('settings.upgrading') : t('settings.upgradeToAdult')}
                           </Button>
                         </div>
                       )}
@@ -195,31 +204,52 @@ export default function SettingsPage() {
 
                     <div className="space-y-4 md:border-l md:border-border/60 md:pl-8">
                       <div className="space-y-3">
-                        <h3 className="text-sm font-semibold text-foreground">Change password</h3>
-                        <p className="text-xs text-muted-foreground">Re-enter your current password to set a new one.</p>
+                        <h3 className="text-sm font-semibold text-foreground">{t('settings.changePassword')}</h3>
+                        <p className="text-xs text-muted-foreground">{t('settings.changePasswordDesc')}</p>
                         <ChangePasswordForm />
                       </div>
                     </div>
                   </div>
 
                   <div className="pt-4 border-t border-border">
-                    <h3 className="text-sm font-semibold flex items-center gap-2 mb-3">
-                      <Bell className="h-4 w-4 text-indigo-500" /> Notifications
-                    </h3>
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-sm font-semibold flex items-center gap-2">
+                        <Bell className="h-4 w-4 text-indigo-500" /> {t('settings.notificationsSection')}
+                      </h3>
+                      <LanguageSwitcher compact />
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/50">
                         <div>
-                          <p className="text-xs font-medium">Email summaries</p>
-                          <p className="text-[10px] text-muted-foreground">Weekly chore digests</p>
+                          <p className="text-xs font-medium">{t('settings.pushAlerts')}</p>
+                          <p className="text-[10px] text-muted-foreground">{t('settings.pushAlertsDesc')}</p>
+                        </div>
+                        <Switch
+                          checked={pushNotifs}
+                          disabled={pushLoading}
+                          onCheckedChange={async (checked) => {
+                            setPushLoading(true)
+                            try {
+                              const ok = checked ? await subscribeToPush() : await unsubscribeFromPush()
+                              if (ok) {
+                                setPushNotifs(checked)
+                                toast.success(checked ? t('settings.pushEnabled') : t('settings.pushDisabled'))
+                                if (userProfile) setUserProfile({ ...userProfile, push_enabled: checked })
+                              } else if (checked) {
+                                toast.error(t('settings.pushDenied'))
+                              }
+                            } finally {
+                              setPushLoading(false)
+                            }
+                          }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 opacity-60">
+                        <div>
+                          <p className="text-xs font-medium">{t('settings.emailSummaries')}</p>
+                          <p className="text-[10px] text-muted-foreground">{t('settings.emailSummariesDesc')}</p>
                         </div>
                         <Switch checked={emailNotifs} onCheckedChange={setEmailNotifs} />
-                      </div>
-                      <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/50">
-                        <div>
-                          <p className="text-xs font-medium">Push alerts</p>
-                          <p className="text-[10px] text-muted-foreground">Instant chore updates</p>
-                        </div>
-                        <Switch checked={pushNotifs} onCheckedChange={setPushNotifs} />
                       </div>
                     </div>
                   </div>
@@ -230,34 +260,34 @@ export default function SettingsPage() {
               return (
                 <div className="space-y-6">
                   <div>
-                    <h2 className="text-lg font-semibold">Household</h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">Manage your household name and invite code.</p>
+                    <h2 className="text-lg font-semibold">{t('settings.household')}</h2>
+                    <p className="text-xs text-muted-foreground mt-0.5">{t('settings.householdDesc')}</p>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
                     {canEditHousehold ? (
                       <form onSubmit={handleUpdateHousehold} className="space-y-4">
                         <div className="space-y-2">
-                          <Label className="text-xs font-medium">Household name</Label>
+                          <Label className="text-xs font-medium">{t('settings.householdName')}</Label>
                           <Input required value={householdName} onChange={(e) => setHouseholdName(e.target.value)} className="h-10" />
                         </div>
                         <Button type="submit" disabled={updatingHousehold} className="teal-btn-primary gap-2 rounded-lg">
-                          <Save className="h-4 w-4" /> {updatingHousehold ? 'Saving...' : 'Update name'}
+                          <Save className="h-4 w-4" /> {updatingHousehold ? t('common.saving') : t('settings.updateName')}
                         </Button>
                       </form>
                     ) : (
                       <div className="space-y-2">
-                        <Label className="text-xs font-medium">Household name</Label>
+                        <Label className="text-xs font-medium">{t('settings.householdName')}</Label>
                         <Input readOnly value={householdName} className="h-10 bg-secondary/50" />
-                        <p className="text-[10px] text-muted-foreground">Only owners or parents/admins can change the household name.</p>
+                        <p className="text-[10px] text-muted-foreground">{t('settings.onlyAdminName')}</p>
                       </div>
                     )}
                     <div className="space-y-4 md:border-l md:border-border/60 md:pl-8">
                       <div className="space-y-2">
-                        <Label className="text-xs font-medium">Invite code</Label>
+                        <Label className="text-xs font-medium">{t('settings.inviteCode')}</Label>
                         <Input readOnly value={currentHousehold?.invite_code || ''} className="font-mono text-indigo-500 h-10" />
                       </div>
                       <p className="text-xs text-muted-foreground leading-relaxed">
-                        Share this code from the Family page. Only the household owner can regenerate it.
+                        {t('settings.inviteCodeNote')}
                       </p>
                       <Button
                         type="button"
@@ -266,7 +296,7 @@ export default function SettingsPage() {
                         onClick={handleLeaveHousehold}
                         className="gap-2 rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
                       >
-                        <LogOut className="h-4 w-4" /> {leavingHousehold ? 'Leaving...' : 'Leave household'}
+                        <LogOut className="h-4 w-4" /> {leavingHousehold ? t('settings.leaving') : t('settings.leaveHousehold')}
                       </Button>
                     </div>
                   </div>
@@ -276,26 +306,26 @@ export default function SettingsPage() {
             return (
               <div className="space-y-6">
                 <div>
-                  <h2 className="text-lg font-semibold">Backups & reports</h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">Export data or print a summary.</p>
+                  <h2 className="text-lg font-semibold">{t('settings.backups')}</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">{t('settings.backupsDesc')}</p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-4 rounded-lg bg-secondary/50 flex flex-col gap-3 h-full">
                     <div>
-                      <p className="text-sm font-medium">JSON backup</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">Export household and profile data</p>
+                      <p className="text-sm font-medium">{t('settings.jsonBackup')}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">{t('settings.jsonBackupDesc')}</p>
                     </div>
                     <Button onClick={handleExportDataJSON} className="teal-btn-primary gap-2 mt-auto w-fit">
-                      <Download className="h-4 w-4" /> Export
+                      <Download className="h-4 w-4" /> {t('settings.export')}
                     </Button>
                   </div>
                   <div className="p-4 rounded-lg bg-secondary/50 flex flex-col gap-3 h-full">
                     <div>
-                      <p className="text-sm font-medium">Print report</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">Printable schedule summary</p>
+                      <p className="text-sm font-medium">{t('settings.printReport')}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">{t('settings.printReportDesc')}</p>
                     </div>
                     <Button variant="outline" onClick={() => window.print()} className="gap-2 mt-auto w-fit">
-                      <FileText className="h-4 w-4" /> Print
+                      <FileText className="h-4 w-4" /> {t('settings.print')}
                     </Button>
                   </div>
                 </div>

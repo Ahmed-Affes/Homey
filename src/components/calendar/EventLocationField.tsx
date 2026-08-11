@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useTranslation } from '@/components/providers/I18nProvider'
 
 interface EventLocationFieldProps {
   value: string
@@ -14,6 +15,7 @@ interface EventLocationFieldProps {
 }
 
 export function EventLocationField({ value, onChange, className }: EventLocationFieldProps) {
+  const { t } = useTranslation()
   const [showMap, setShowMap] = useState(false)
   const trimmed = value.trim()
   const mapsUrl = trimmed ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}` : ''
@@ -23,7 +25,7 @@ export function EventLocationField({ value, onChange, className }: EventLocation
     <div className={cn('space-y-2 min-w-0', className)}>
       <div className="flex items-center justify-between gap-2">
         <Label className="text-xs font-medium shrink-0">
-          Location <span className="text-muted-foreground font-normal">(optional)</span>
+          {t('calendar.location')} <span className="text-muted-foreground font-normal">({t('common.optional')})</span>
         </Label>
         {trimmed && (
           <button
@@ -31,7 +33,7 @@ export function EventLocationField({ value, onChange, className }: EventLocation
             onClick={() => setShowMap((p) => !p)}
             className="text-[10px] font-medium text-indigo-500 hover:underline shrink-0"
           >
-            {showMap ? 'Hide map' : 'Preview map'}
+            {showMap ? t('calendar.hideMap') : t('calendar.previewMap')}
           </button>
         )}
       </div>
@@ -39,7 +41,7 @@ export function EventLocationField({ value, onChange, className }: EventLocation
       <div className="relative min-w-0">
         <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-indigo-500 pointer-events-none" />
         <Input
-          placeholder="Address, place name, or venue"
+          placeholder={t('calendar.locationPlaceholder')}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="pl-9 h-10 min-w-0"
@@ -58,7 +60,7 @@ export function EventLocationField({ value, onChange, className }: EventLocation
               onClick={() => window.open(mapsUrl, '_blank', 'noopener,noreferrer')}
             >
               <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Open in Maps</span>
+              <span className="truncate">{t('calendar.openInMaps')}</span>
             </Button>
             <Button
               type="button"
@@ -66,7 +68,7 @@ export function EventLocationField({ value, onChange, className }: EventLocation
               size="sm"
               className="h-9 text-xs gap-1.5 rounded-lg w-full min-w-0 text-indigo-500 border-indigo-500/30"
               onClick={() => {
-                if (navigator.geolocation && confirm('Use your current location as the event address?')) {
+                if (navigator.geolocation && confirm(t('calendar.nearMeConfirm'))) {
                   navigator.geolocation.getCurrentPosition(
                     async (pos) => {
                       const { latitude, longitude } = pos.coords
@@ -87,7 +89,7 @@ export function EventLocationField({ value, onChange, className }: EventLocation
               }}
             >
               <Navigation className="h-3.5 w-3.5 shrink-0" />
-              Near me
+              {t('calendar.nearMe')}
             </Button>
           </div>
 

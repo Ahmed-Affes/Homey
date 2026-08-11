@@ -4,34 +4,18 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { toast } from 'sonner'
-import {
-  Calendar as CalendarIcon,
-  Plus,
-  Check,
-} from 'lucide-react'
+import { Calendar as CalendarIcon, Plus } from 'lucide-react'
 import { Event } from '@/types/database'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { WeekCalendarView } from '@/components/calendar/WeekCalendarView'
 import { EventDetailDialog } from '@/components/calendar/EventDetailDialog'
-import { EventLocationField } from '@/components/calendar/EventLocationField'
+import { EventFormFields } from '@/components/calendar/EventFormFields'
 import { EmptyState } from '@/components/design/EmptyState'
-
-const COLOR_OPTIONS = [
-  { name: 'Indigo', value: '#6366f1' },
-  { name: 'Violet', value: '#8b5cf6' },
-  { name: 'Emerald', value: '#10b981' },
-  { name: 'Cyan', value: '#06b6d4' },
-  { name: 'Amber', value: '#f59e0b' },
-  { name: 'Rose', value: '#f43f5e' },
-]
+import { emitNotification } from '@/lib/notifications/client'
+import { useTranslation } from '@/components/providers/I18nProvider'
 
 function toLocalDatetimeString(date: Date) {
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -40,6 +24,7 @@ function toLocalDatetimeString(date: Date) {
 
 export default function CalendarPage() {
   const supabase = createClient()
+  const { t } = useTranslation()
   const { currentHousehold, userProfile, members } = useHouseholdStore()
 
   const [events, setEvents] = useState<Event[]>([])
@@ -133,12 +118,18 @@ export default function CalendarPage() {
           selectedParticipants.map((uId) => ({ event_id: evt.id, user_id: uId, status: 'accepted' }))
         )
       }
-      toast.success('Event added to calendar!')
+      toast.success(t('calendar.added'))
+      void emitNotification({
+        householdId: currentHousehold.id,
+        type: 'event.created',
+        metadata: { title: evt.title },
+        targetUserIds: selectedParticipants.length > 0 ? selectedParticipants : undefined,
+      })
       resetForm()
       setIsCreateOpen(false)
       fetchEvents()
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create event')
+      toast.error(err instanceof Error ? err.message : t('calendar.failedCreate'))
     } finally {
       setSubmitting(false)
     }
@@ -173,12 +164,12 @@ export default function CalendarPage() {
         })
         .eq('id', editingEvent.id)
       if (error) throw error
-      toast.success('Event updated!')
+      toast.success(t('calendar.updated'))
       resetForm()
       setIsEditOpen(false)
       fetchEvents()
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update event')
+      toast.error(err instanceof Error ? err.message : t('calendar.failedUpdate'))
     } finally {
       setSubmitting(false)
     }
@@ -190,85 +181,41 @@ export default function CalendarPage() {
       if (error) throw error
       setEvents((prev) => prev.filter((e) => e.id !== eventId))
       if (selectedEvent?.id === eventId) setIsDetailOpen(false)
-      toast.success('Event deleted')
+      toast.success(t('calendar.deleted'))
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete event')
+      toast.error(err instanceof Error ? err.message : t('calendar.failedDelete'))
     }
   }
 
-  const EventFormFields = ({ onSubmit, submitLabel }: { onSubmit: (e: React.FormEvent) => void; submitLabel: string }) => (
-    <form onSubmit={onSubmit} className="space-y-4 pt-2">
-      <div className="space-y-1.5">
-        <Label className="text-xs font-medium">Event title</Label>
-        <Input required placeholder="e.g. Dentist / Family picnic" value={title} onChange={(e) => setTitle(e.target.value)} />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Start</Label>
-          <Input required type="datetime-local" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">End</Label>
-          <Input type="datetime-local" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
-        </div>
-      </div>
-      <div className="space-y-1.5">
-        <EventLocationField value={location} onChange={setLocation} />
-      </div>
-      <div className="space-y-1.5">
-        <Label className="text-xs font-medium">Notes</Label>
-        <Textarea placeholder="Optional details..." value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-[72px]" />
-      </div>
-      <div className="space-y-1.5">
-        <Label className="text-xs font-medium">Color</Label>
-        <div className="flex items-center gap-2">
-          {COLOR_OPTIONS.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              onClick={() => setColor(c.value)}
-              className={`h-7 w-7 rounded-full border-2 transition-transform ${color === c.value ? 'scale-110 border-foreground shadow-md' : 'border-transparent hover:scale-105'}`}
-              style={{ backgroundColor: c.value }}
-              title={c.name}
-            />
-          ))}
-        </div>
-      </div>
-      {members.length > 0 && (
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">Participants</Label>
-          <div className="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto p-1.5 rounded-lg bg-secondary/40 border border-border">
-            {members.map((m) => {
-              const selected = selectedParticipants.includes(m.user_id)
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => toggleParticipant(m.user_id)}
-                  className={`flex items-center gap-2 p-2 rounded-lg text-left text-xs transition-all border ${selected ? 'bg-indigo-500/10 border-indigo-500/40 font-medium' : 'border-transparent hover:bg-secondary'}`}
-                >
-                  <Avatar className="h-6 w-6">
-                    <AvatarImage src={m.avatar_url || ''} />
-                    <AvatarFallback className="bg-indigo-600 text-white text-[9px]">{m.full_name?.slice(0, 2).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <span className="truncate">{m.full_name}</span>
-                  {selected && <Check className="h-3 w-3 text-indigo-500 ml-auto shrink-0" />}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
-      <Button type="submit" disabled={submitting} className="w-full teal-btn-primary h-10 rounded-lg">
-        {submitting ? 'Saving...' : submitLabel}
-      </Button>
-    </form>
-  )
+  const formProps = {
+    title,
+    onTitleChange: setTitle,
+    description,
+    onDescriptionChange: setDescription,
+    startTime,
+    onStartTimeChange: setStartTime,
+    endTime,
+    onEndTimeChange: setEndTime,
+    location,
+    onLocationChange: setLocation,
+    color,
+    onColorChange: setColor,
+    selectedParticipants,
+    onToggleParticipant: toggleParticipant,
+    members,
+    submitting,
+  }
 
   if (!currentHousehold && !loading) {
     return (
       <PageTransition>
-        <EmptyState icon={CalendarIcon} title="No household" description="Join or create a household to use the shared calendar." actionLabel="Go to dashboard" actionHref="/dashboard" />
+        <EmptyState
+          icon={CalendarIcon}
+          title={t('common.noHousehold')}
+          description={t('empty.noHouseholdCalendar')}
+          actionLabel={t('common.goToDashboard')}
+          actionHref="/dashboard"
+        />
       </PageTransition>
     )
   }
@@ -276,28 +223,28 @@ export default function CalendarPage() {
   return (
     <PageTransition className="space-y-5">
       <PageHeader
-        badge="Live schedule"
-        title="Shared Calendar"
-        description="Week view — click any time slot to schedule, or click an event to view details."
+        badge={t('calendar.badge')}
+        title={t('calendar.title')}
+        description={t('calendar.description')}
         actions={
           <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); if (!open) resetForm() }}>
             <DialogTrigger>
               <Button className="teal-btn-primary h-9 px-4 text-sm rounded-lg gap-2">
-                <Plus className="h-4 w-4" /> Add event
+                <Plus className="h-4 w-4" /> {t('calendar.addEvent')}
               </Button>
             </DialogTrigger>
             <DialogContent className="rounded-xl max-w-md max-h-[90dvh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Add calendar event</DialogTitle>
+                <DialogTitle>{t('calendar.addCalendarEvent')}</DialogTitle>
               </DialogHeader>
-              <EventFormFields onSubmit={handleCreateEvent} submitLabel="Save event" />
+              <EventFormFields {...formProps} onSubmit={handleCreateEvent} submitLabel={t('calendar.saveEvent')} />
             </DialogContent>
           </Dialog>
         }
       />
 
       {loading ? (
-        <div className="studio-panel p-16 text-center text-muted-foreground text-sm animate-pulse">Loading calendar...</div>
+        <div className="studio-panel p-16 text-center text-muted-foreground text-sm animate-pulse">{t('calendar.loading')}</div>
       ) : (
         <WeekCalendarView
           events={events}
@@ -312,15 +259,13 @@ export default function CalendarPage() {
         />
       )}
 
-      {/* Edit dialog */}
       <Dialog open={isEditOpen} onOpenChange={(open) => { setIsEditOpen(open); if (!open) resetForm() }}>
         <DialogContent className="rounded-xl max-w-md max-h-[90dvh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Edit event</DialogTitle></DialogHeader>
-          <EventFormFields onSubmit={handleUpdateEvent} submitLabel="Save changes" />
+          <DialogHeader><DialogTitle>{t('calendar.editEvent')}</DialogTitle></DialogHeader>
+          <EventFormFields {...formProps} onSubmit={handleUpdateEvent} submitLabel={t('calendar.saveChanges')} />
         </DialogContent>
       </Dialog>
 
-      {/* Event detail */}
       <EventDetailDialog
         event={selectedEvent}
         open={isDetailOpen}

@@ -22,15 +22,27 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Input } from '@/components/ui/input'
 import { Search } from 'lucide-react'
+import { useTranslation } from '@/components/providers/I18nProvider'
 
 type ColumnId = 'pending' | 'in_progress' | 'completed' | 'approved'
 
-const COLUMNS: { id: ColumnId; label: string; mobileLabel: string; accent: string; dot: string }[] = [
-  { id: 'pending', label: 'To do', mobileLabel: 'To do', accent: 'border-t-slate-400', dot: 'bg-slate-400' },
-  { id: 'in_progress', label: 'In progress', mobileLabel: 'Active', accent: 'border-t-indigo-500', dot: 'bg-indigo-500' },
-  { id: 'completed', label: 'Awaiting approval', mobileLabel: 'Review', accent: 'border-t-amber-500', dot: 'bg-amber-500' },
-  { id: 'approved', label: 'Done & rewarded', mobileLabel: 'Done', accent: 'border-t-emerald-500', dot: 'bg-emerald-500' },
-]
+type ColumnDef = { id: ColumnId; label: string; mobileLabel: string; accent: string; dot: string }
+
+const COLUMN_STYLE: Record<ColumnId, { accent: string; dot: string }> = {
+  pending: { accent: 'border-t-slate-400', dot: 'bg-slate-400' },
+  in_progress: { accent: 'border-t-indigo-500', dot: 'bg-indigo-500' },
+  completed: { accent: 'border-t-amber-500', dot: 'bg-amber-500' },
+  approved: { accent: 'border-t-emerald-500', dot: 'bg-emerald-500' },
+}
+
+function buildColumns(t: (key: string) => string): ColumnDef[] {
+  return [
+    { id: 'pending', label: t('tasks.colTodo'), mobileLabel: t('tasks.colTodo'), ...COLUMN_STYLE.pending },
+    { id: 'in_progress', label: t('tasks.colInProgress'), mobileLabel: t('tasks.colActive'), ...COLUMN_STYLE.in_progress },
+    { id: 'completed', label: t('tasks.colReview'), mobileLabel: t('tasks.colReviewShort'), ...COLUMN_STYLE.completed },
+    { id: 'approved', label: t('tasks.colDone'), mobileLabel: t('tasks.colDoneShort'), ...COLUMN_STYLE.approved },
+  ]
+}
 
 const PRIORITY_STYLES = {
   high: 'border-l-rose-500 bg-rose-500/5',
@@ -55,13 +67,15 @@ function TaskCard({
   idx,
   onStatusChange,
   onTaskClick,
+  t,
 }: {
   task: Task
-  col: (typeof COLUMNS)[0]
+  col: ColumnDef
   members: Profile[]
   idx: number
   onStatusChange: (task: Task, status: string) => void
   onTaskClick?: (task: Task) => void
+  t: (key: string, params?: Record<string, string | number>) => string
 }) {
   const isOverdue =
     task.due_date &&
@@ -117,29 +131,29 @@ function TaskCard({
           </div>
         )}
         <div className="flex items-center gap-1 text-[10px] text-indigo-500 pt-0.5">
-          View details <ChevronRight className="h-3 w-3" />
+          {t('tasks.viewDetails')} <ChevronRight className="h-3 w-3" />
         </div>
       </button>
 
       <div className="px-3 pb-3 pt-0">
         {col.id === 'pending' && (
           <Button size="sm" variant="outline" className="w-full h-8 text-[11px] rounded-md gap-1" onClick={() => onStatusChange(task, 'in_progress')}>
-            <Play className="h-3 w-3" /> Start
+            <Play className="h-3 w-3" /> {t('tasks.start')}
           </Button>
         )}
         {col.id === 'in_progress' && (
           <Button size="sm" className="w-full h-8 text-[11px] teal-btn-primary rounded-md" onClick={() => onStatusChange(task, 'completed')}>
-            Mark complete
+            {t('tasks.markComplete')}
           </Button>
         )}
         {col.id === 'completed' && (
           <Button size="sm" className="w-full h-8 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-md gap-1" onClick={() => onStatusChange(task, 'approved')}>
-            <ShieldCheck className="h-3 w-3" /> Approve & award
+            <ShieldCheck className="h-3 w-3" /> {t('tasks.approveAward')}
           </Button>
         )}
         {col.id === 'approved' && (
           <div className="flex items-center justify-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium py-1">
-            <CheckCircle2 className="h-3.5 w-3.5" /> Points awarded
+            <CheckCircle2 className="h-3.5 w-3.5" /> {t('tasks.pointsAwarded')}
           </div>
         )}
       </div>
@@ -154,13 +168,15 @@ function ColumnPanel({
   onStatusChange,
   onTaskClick,
   className,
+  t,
 }: {
-  col: (typeof COLUMNS)[0]
+  col: ColumnDef
   tasks: Task[]
   members: Profile[]
   onStatusChange: (task: Task, status: string) => void
   onTaskClick?: (task: Task) => void
   className?: string
+  t: (key: string, params?: Record<string, string | number>) => string
 }) {
   return (
     <div className={cn('studio-panel border-t-[3px] flex flex-col', col.accent, className)}>
@@ -174,11 +190,11 @@ function ColumnPanel({
       <div className="flex-1 overflow-y-auto p-2 space-y-2 min-h-[80px] lg:max-h-[calc(100vh-16rem)]">
         {tasks.length === 0 ? (
           <div className="py-10 px-3 text-center">
-            <p className="text-[11px] text-muted-foreground">No chores here</p>
+            <p className="text-[11px] text-muted-foreground">{t('tasks.noChoresHere')}</p>
           </div>
         ) : (
           tasks.map((task, idx) => (
-            <TaskCard key={task.id} task={task} col={col} members={members} idx={idx} onStatusChange={onStatusChange} onTaskClick={onTaskClick} />
+            <TaskCard key={task.id} task={task} col={col} members={members} idx={idx} onStatusChange={onStatusChange} onTaskClick={onTaskClick} t={t} />
           ))
         )}
       </div>
@@ -195,7 +211,9 @@ export function TaskKanbanView({
   onTaskClick,
   loading,
 }: TaskKanbanViewProps) {
+  const { t } = useTranslation()
   const [mobileColumn, setMobileColumn] = useState<ColumnId>('pending')
+  const COLUMNS = useMemo(() => buildColumns(t), [t])
 
   const filtered = useMemo(() => {
     const q = searchQuery.toLowerCase()
@@ -245,25 +263,25 @@ export function TaskKanbanView({
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search chores..."
+              placeholder={t('tasks.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               className="pl-9 h-9 rounded-lg"
             />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1"><Zap className="h-3.5 w-3.5 text-indigo-500" /> {filtered.length} chores</span>
-            <span className="flex items-center gap-1"><Award className="h-3.5 w-3.5 text-amber-500" /> {totalPoints} pts open</span>
+            <span className="flex items-center gap-1"><Zap className="h-3.5 w-3.5 text-indigo-500" /> {t('tasks.choresCount', { n: filtered.length })}</span>
+            <span className="flex items-center gap-1"><Award className="h-3.5 w-3.5 text-amber-500" /> {t('tasks.ptsOpen', { n: totalPoints })}</span>
             {overdueCount > 0 && (
               <span className="flex items-center gap-1 text-rose-500 font-medium">
-                <AlertTriangle className="h-3.5 w-3.5" /> {overdueCount} overdue
+                <AlertTriangle className="h-3.5 w-3.5" /> {t('tasks.overdueCount', { n: overdueCount })}
               </span>
             )}
           </div>
         </div>
 
         {loading ? (
-          <div className="studio-panel p-16 text-center text-muted-foreground text-sm animate-pulse">Loading board...</div>
+          <div className="studio-panel p-16 text-center text-muted-foreground text-sm animate-pulse">{t('tasks.loadingBoard')}</div>
         ) : (
           <>
             {/* Mobile: stage tabs */}
@@ -307,6 +325,7 @@ export function TaskKanbanView({
                     members={members}
                     onStatusChange={onStatusChange}
                     onTaskClick={onTaskClick}
+                    t={t}
                   />
                 </motion.div>
               </AnimatePresence>
@@ -322,6 +341,7 @@ export function TaskKanbanView({
                   members={members}
                   onStatusChange={onStatusChange}
                   onTaskClick={onTaskClick}
+                  t={t}
                 />
               ))}
             </div>
@@ -334,10 +354,10 @@ export function TaskKanbanView({
         <div className="studio-panel p-4 space-y-3">
           <div className="flex items-center gap-2">
             <Trophy className="h-4 w-4 text-amber-500" />
-            <p className="text-sm font-semibold">Points pool</p>
+            <p className="text-sm font-semibold">{t('tasks.pointsPool')}</p>
           </div>
           <p className="text-2xl font-semibold font-mono text-indigo-500">{totalPoints} pts</p>
-          <p className="text-[11px] text-muted-foreground">Available from open chores</p>
+          <p className="text-[11px] text-muted-foreground">{t('tasks.pointsPoolDesc')}</p>
           <div className="grid grid-cols-2 gap-2 pt-1">
             {COLUMNS.map((col) => (
               <div key={col.id} className="p-2 rounded-lg bg-secondary/50 text-center">
@@ -352,15 +372,15 @@ export function TaskKanbanView({
           <div className="studio-panel p-4 border-rose-500/20 bg-rose-500/5 space-y-2">
             <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
               <AlertTriangle className="h-4 w-4" />
-              <p className="text-sm font-semibold">{overdueCount} overdue</p>
+              <p className="text-sm font-semibold">{t('tasks.overdueCount', { n: overdueCount })}</p>
             </div>
-            <p className="text-[11px] text-muted-foreground">These chores passed their due date.</p>
+            <p className="text-[11px] text-muted-foreground">{t('tasks.overdueDesc')}</p>
           </div>
         )}
 
         {members.length > 0 && (
           <div className="studio-panel p-4 space-y-3">
-            <p className="section-label flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> Workload</p>
+            <p className="section-label flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> {t('tasks.workload')}</p>
             <div className="space-y-2">
               {memberWorkload.map(({ member, count }) => (
                 <div key={member.id} className="flex items-center justify-between gap-2">
@@ -371,7 +391,7 @@ export function TaskKanbanView({
                     </Avatar>
                     <span className="text-xs font-medium truncate">{member.full_name?.split(' ')[0]}</span>
                   </div>
-                  <span className="text-xs font-mono text-muted-foreground shrink-0">{count} open</span>
+                  <span className="text-xs font-mono text-muted-foreground shrink-0">{t('tasks.openCount', { n: count })}</span>
                 </div>
               ))}
             </div>

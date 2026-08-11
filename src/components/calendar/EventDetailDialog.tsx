@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import type { Event, Profile } from '@/types/database'
+import { useTranslation } from '@/components/providers/I18nProvider'
 
 interface EventDetailDialogProps {
   event: Event | null
@@ -45,6 +46,7 @@ export function EventDetailDialog({
   onEdit,
   onDelete,
 }: EventDetailDialogProps) {
+  const { t } = useTranslation()
   if (!event) return null
 
   const color = event.color || '#6366f1'
@@ -65,7 +67,7 @@ export function EventDetailDialog({
             <div className="px-6 pt-6 pb-5 border-b border-border/60">
               <div className="flex items-center gap-2 mb-3 pr-10">
                 <Badge variant="outline" className="text-[10px] font-medium border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
-                  Event
+                  {t('calendar.event')}
                 </Badge>
                 <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                   <Clock className="h-3 w-3" /> {formatDuration(event.start_time, event.end_time)}
@@ -115,7 +117,7 @@ export function EventDetailDialog({
                       <MapPin className="h-4 w-4 text-indigo-500" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Location</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">{t('calendar.location')}</p>
                       <p className="text-sm font-medium group-hover:text-indigo-500 transition-colors break-words">{event.location}</p>
                     </div>
                     <ExternalLink className="h-4 w-4 text-muted-foreground shrink-0 mt-1" />
@@ -135,7 +137,7 @@ export function EventDetailDialog({
               {event.description && (
                 <div className="rounded-xl border border-border/60 bg-secondary/30 p-4 space-y-2">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <FileText className="h-3 w-3" /> Notes
+                    <FileText className="h-3 w-3" /> {t('calendar.notes')}
                   </p>
                   <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words">{event.description}</p>
                 </div>
@@ -144,7 +146,7 @@ export function EventDetailDialog({
               {members.length > 0 && (
                 <div className="rounded-xl border border-border/60 bg-secondary/30 p-4 space-y-3">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <Users className="h-3 w-3" /> Household
+                    <Users className="h-3 w-3" /> {t('calendar.household')}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {members.slice(0, 6).map((m) => (
@@ -166,7 +168,7 @@ export function EventDetailDialog({
             {/* Footer */}
             <div className="px-6 py-4 border-t border-border/60 flex gap-3 bg-secondary/20">
               <Button variant="outline" className="flex-1 rounded-lg gap-2 h-10" onClick={() => onEdit(event)}>
-                <Edit2 className="h-4 w-4" /> Edit
+                <Edit2 className="h-4 w-4" /> {t('common.edit')}
               </Button>
               <Button
                 variant="outline"

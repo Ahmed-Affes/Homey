@@ -23,6 +23,17 @@ export function getRoleLabel(role: UserRole | string | null | undefined): string
   return ROLE_LABELS[role as UserRole] ?? role
 }
 
+/** i18n-aware role label — pass `t` from useTranslation */
+export function getRoleLabelI18n(
+  role: UserRole | string | null | undefined,
+  t: (key: string) => string
+): string {
+  const r = (role || 'member') as UserRole
+  const key = `roles.${r}` as const
+  const translated = t(key)
+  return translated === key ? getRoleLabel(role) : translated
+}
+
 export function isOwnerOrAdmin(role: UserRole | string | null | undefined): boolean {
   return role === 'owner' || role === 'admin'
 }

@@ -4,7 +4,8 @@ import { useState, useEffect, useRef, useCallback, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
-import { getRoleLabel } from '@/lib/roles'
+import { emitNotification } from '@/lib/notifications/client'
+import { getRoleLabelI18n } from '@/lib/roles'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -21,16 +22,23 @@ import {
   CheckCheck,
 } from 'lucide-react'
 import { Message, Profile } from '@/types/database'
+import { useTranslation } from '@/components/providers/I18nProvider'
+
+function ChatLoading() {
+  const { t } = useTranslation()
+  return <div className="text-center py-16 text-muted-foreground text-sm">{t('chat.loading')}</div>
+}
 
 export default function ChatPage() {
   return (
-    <Suspense fallback={<div className="text-center py-16 text-muted-foreground text-sm">Loading chat...</div>}>
+    <Suspense fallback={<ChatLoading />}>
       <ChatPageContent />
     </Suspense>
   )
 }
 
 function ChatPageContent() {
+  const { t } = useTranslation()
   const searchParams = useSearchParams()
   const dmUserId = searchParams.get('dm')
   const supabase = createClient()
@@ -195,15 +203,15 @@ function ChatPageContent() {
       })
       const json = await res.json()
       if (!res.ok || !json.conversationId) {
-        toast.error(json.error || 'Failed to open private chat')
+        toast.error(json.error || t('chat.failedOpenChat'))
         return
       }
       setActiveConvId(json.conversationId)
       fetchMessages(json.conversationId)
     } catch {
-      toast.error('Failed to open private DM')
+      toast.error(t('chat.failedOpenDm'))
     }
-  }, [currentHousehold, userProfile])
+  }, [currentHousehold, userProfile, t])
 
   // Open DM from ?dm=userId query param (e.g. from profile or family page)
   useEffect(() => {
@@ -239,6 +247,23 @@ function ChatPageContent() {
       if (error) throw error
 
       if (newMsg) {
+        if (currentHousehold) {
+          const otherMembers = members.filter((m) => m.user_id !== userProfile.user_id)
+          void emitNotification({
+            householdId: currentHousehold.id,
+            type: 'message.new',
+            metadata: { actor: userProfile.full_name?.split(' ')[0] || t('common.someone') },
+            targetUserIds:
+              activeTab === 'group'
+                ? otherMembers.map((m) => m.user_id)
+                : selectedDmUser
+                  ? [selectedDmUser.user_id]
+                  : dmUserId
+                    ? [dmUserId]
+                    : [],
+            link: '/chat',
+          })
+        }
         setMessages((prev) => {
           if (prev.some((m) => m.id === newMsg.id)) return prev
           return [...prev, newMsg as Message]
@@ -249,7 +274,7 @@ function ChatPageContent() {
       shouldAutoScrollRef.current = true
       requestAnimationFrame(() => scrollToBottom('smooth'))
     } catch (err: any) {
-      toast.error(err.message || 'Failed to send message')
+      toast.error(err.message || t('chat.failedSend'))
     } finally {
       setSending(false)
     }
@@ -279,9 +304,9 @@ function ChatPageContent() {
 
       mediaRecorder.start()
       setRecording(true)
-      toast.info('Recording voice note...')
+      toast.info(t('chat.recording'))
     } catch (err) {
-      toast.error('Microphone access denied')
+      toast.error(t('chat.micDenied'))
     }
   }
 
@@ -289,7 +314,7 @@ function ChatPageContent() {
     if (mediaRecorderRef.current && recording) {
       mediaRecorderRef.current.stop()
       setRecording(false)
-      toast.success('Voice note sent!')
+      toast.success(t('chat.voiceSent'))
     }
   }
 
@@ -305,7 +330,7 @@ function ChatPageContent() {
   )
 
   if (loading) {
-    return <div className="text-center py-16 text-muted-foreground text-sm">Loading chat...</div>
+    return <ChatLoading />
   }
 
   return (
@@ -321,7 +346,7 @@ function ChatPageContent() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search members..."
+                placeholder={t('chat.searchMembers')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9 h-9 rounded-lg text-xs"
@@ -331,7 +356,7 @@ function ChatPageContent() {
 
           <div className="flex-1 overflow-y-auto p-3 space-y-5">
             <div className="space-y-1.5">
-              <p className="section-label px-1">Channels</p>
+              <p className="section-label px-1">{t('chat.channels')}</p>
               <button
                 type="button"
                 onClick={selectGroupChat}
@@ -343,16 +368,16 @@ function ChatPageContent() {
                   <Hash className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium truncate">General Family Chat</p>
-                  <p className="text-[10px] text-muted-foreground">{members.length} members</p>
+                  <p className="text-xs font-medium truncate">{t('chat.generalChat')}</p>
+                  <p className="text-[10px] text-muted-foreground">{t('chat.membersCount', { n: members.length })}</p>
                 </div>
               </button>
             </div>
 
             <div className="space-y-1.5">
-              <p className="section-label px-1">Direct messages</p>
+              <p className="section-label px-1">{t('chat.directMessages')}</p>
               {filteredOtherMembers.length === 0 ? (
-                <p className="text-xs text-muted-foreground px-1">No other members yet.</p>
+                <p className="text-xs text-muted-foreground px-1">{t('chat.noOtherMembers')}</p>
               ) : (
                 filteredOtherMembers.map((m) => {
                   const isSelected = activeTab === 'dm' && selectedDmUser?.user_id === m.user_id
@@ -374,7 +399,7 @@ function ChatPageContent() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-medium truncate">{m.full_name}</p>
-                        <p className="text-[10px] text-muted-foreground">{getRoleLabel(m.role)}</p>
+                        <p className="text-[10px] text-muted-foreground">{getRoleLabelI18n(m.role, t)}</p>
                       </div>
                     </button>
                   )
@@ -401,8 +426,8 @@ function ChatPageContent() {
                     <Hash className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-medium text-sm truncate">General Family Chat</h3>
-                    <p className="text-[10px] text-muted-foreground">Live for all members</p>
+                    <h3 className="font-medium text-sm truncate">{t('chat.generalChat')}</h3>
+                    <p className="text-[10px] text-muted-foreground">{t('chat.liveForAll')}</p>
                   </div>
                 </>
               ) : (
@@ -413,12 +438,12 @@ function ChatPageContent() {
                   </Avatar>
                   <div className="min-w-0">
                     <h3 className="font-medium text-sm truncate">{selectedDmUser?.full_name}</h3>
-                    <p className="text-[10px] text-emerald-500">Private message</p>
+                    <p className="text-[10px] text-emerald-500">{t('chat.privateMessage')}</p>
                   </div>
                 </>
               )}
             </div>
-            <Badge variant="secondary" className="text-[10px] shrink-0">{messages.length} msgs</Badge>
+            <Badge variant="secondary" className="text-[10px] shrink-0">{t('chat.msgsCount', { n: messages.length })}</Badge>
           </div>
 
 
@@ -427,7 +452,7 @@ function ChatPageContent() {
               <div className="text-center py-16 text-muted-foreground space-y-2">
                 <MessageSquare className="h-8 w-8 mx-auto opacity-40" />
                 <p className="text-sm">
-                  {activeTab === 'group' ? 'Say hello to the family!' : `Start a conversation with ${selectedDmUser?.full_name}`}
+                  {activeTab === 'group' ? t('chat.sayHello') : t('chat.startConversation', { name: selectedDmUser?.full_name || '' })}
                 </p>
               </div>
             ) : (
@@ -449,7 +474,7 @@ function ChatPageContent() {
                     <div className="space-y-1 max-w-[80%] sm:max-w-[70%]">
                       {!isMe && (
                         <span className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 pl-1 block">
-                          {sender?.full_name || 'Family Member'}
+                          {sender?.full_name || t('common.familyMember')}
                         </span>
                       )}
 
@@ -503,7 +528,7 @@ function ChatPageContent() {
               {recording ? <StopCircle className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
             </Button>
             <Input
-              placeholder={recording ? 'Recording...' : `Message ${activeTab === 'group' ? 'family' : selectedDmUser?.full_name?.split(' ')[0] || ''}...`}
+              placeholder={recording ? t('chat.recordingPlaceholder') : activeTab === 'group' ? t('chat.messageFamily') : t('chat.messageUser', { name: selectedDmUser?.full_name?.split(' ')[0] || '' })}
               value={content}
               disabled={recording}
               onChange={(e) => setContent(e.target.value)}
@@ -511,7 +536,7 @@ function ChatPageContent() {
             />
             <Button type="submit" disabled={sending || (!content.trim() && !recording)} className="h-9 w-9 sm:h-10 sm:w-auto sm:px-4 teal-btn-primary rounded-lg gap-1.5 shrink-0 p-0 sm:p-2">
               <Send className="h-4 w-4" />
-              <span className="hidden sm:inline">Send</span>
+              <span className="hidden sm:inline">{t('chat.send')}</span>
             </Button>
           </form>
         </div>

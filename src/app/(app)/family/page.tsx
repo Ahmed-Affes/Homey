@@ -9,9 +9,11 @@ import { toast } from 'sonner'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { FamilyRosterView } from '@/components/family/FamilyRosterView'
+import { useTranslation } from '@/components/providers/I18nProvider'
 
 export default function FamilyPage() {
   const supabase = createClient()
+  const { t } = useTranslation()
   const { currentHousehold, setCurrentHousehold, members, userProfile, setMembers } = useHouseholdStore()
   const [regenerating, setRegenerating] = useState(false)
   const [kickingId, setKickingId] = useState<string | null>(null)
@@ -20,16 +22,16 @@ export default function FamilyPage() {
   const handleCopyCode = async () => {
     if (!currentHousehold?.invite_code) return
     const ok = await copyToClipboard(currentHousehold.invite_code)
-    if (ok) toast.success('Invite code copied!')
-    else toast.info(`Invite Code: ${currentHousehold.invite_code}`)
+    if (ok) toast.success(t('family.inviteCopied'))
+    else toast.info(t('family.inviteCode', { code: currentHousehold.invite_code }))
   }
 
   const handleCopyLink = async () => {
     if (!currentHousehold?.invite_code) return
     const link = `${window.location.origin}/invite/${currentHousehold.invite_code}`
     const ok = await copyToClipboard(link)
-    if (ok) toast.success('Invite link copied!')
-    else toast.info(`Invite Link: ${link}`)
+    if (ok) toast.success(t('family.linkCopied'))
+    else toast.info(t('family.inviteLink', { link }))
   }
 
   const actorRole = userProfile?.role
@@ -39,7 +41,7 @@ export default function FamilyPage() {
   const handleRegenerateCode = async () => {
     if (!currentHousehold) return
     if (!isOwner(actorRole)) {
-      toast.error('Only the household owner can regenerate the invite code.')
+      toast.error(t('family.onlyOwnerRegenerate'))
       return
     }
     setRegenerating(true)
@@ -48,16 +50,16 @@ export default function FamilyPage() {
       const { error } = await supabase.from('households').update({ invite_code: newCode }).eq('id', currentHousehold.id)
       if (error) throw error
       setCurrentHousehold({ ...currentHousehold, invite_code: newCode })
-      toast.success('New invite code generated!')
+      toast.success(t('family.codeRegenerated'))
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to regenerate code')
+      toast.error(err instanceof Error ? err.message : t('family.failedRegenerate'))
     } finally {
       setRegenerating(false)
     }
   }
 
   const handleKickMember = async (userId: string, name: string) => {
-    if (!confirm(`Remove ${name} from the household?`)) return
+    if (!confirm(t('family.removeConfirm', { name }))) return
     setKickingId(userId)
     try {
       const res = await fetch('/api/household/kick', {
@@ -68,16 +70,16 @@ export default function FamilyPage() {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Failed to remove member')
       if (json.members) setMembers(json.members)
-      toast.success(`${name} was removed from the household.`)
+      toast.success(t('family.memberRemoved', { name }))
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to remove member')
+      toast.error(err instanceof Error ? err.message : t('family.failedRemove'))
     } finally {
       setKickingId(null)
     }
   }
 
   const handlePromoteToAdult = async (userId: string, name: string) => {
-    if (!confirm(`Upgrade ${name} from Child/Teen to Adult?`)) return
+    if (!confirm(t('family.upgradeConfirm', { name }))) return
     setPromotingId(userId)
     try {
       const res = await fetch('/api/profile/upgrade-role', {
@@ -88,9 +90,9 @@ export default function FamilyPage() {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Failed to upgrade member')
       if (json.members) setMembers(json.members)
-      toast.success(json.message || `${name} is now an adult member.`)
+      toast.success(json.message || t('family.memberUpgraded', { name }))
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to upgrade member')
+      toast.error(err instanceof Error ? err.message : t('family.failedUpgrade'))
     } finally {
       setPromotingId(null)
     }
@@ -104,9 +106,9 @@ export default function FamilyPage() {
     <PageTransition>
       <div className="space-y-6 max-w-6xl mx-auto">
         <PageHeader
-          badge="Roster"
-          title="Family Members"
-          description="Your household roster — invite new members and view profiles."
+          badge={t('family.badge')}
+          title={t('family.title')}
+          description={t('family.description')}
         />
         <FamilyRosterView
           members={members}

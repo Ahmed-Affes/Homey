@@ -30,12 +30,15 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { List, ListItem } from '@/types/database'
+import { emitNotification } from '@/lib/notifications/client'
+import { useTranslation } from '@/components/providers/I18nProvider'
 
 export default function ListDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
   const supabase = createClient()
-  const { userProfile, members } = useHouseholdStore()
+  const { t } = useTranslation()
+  const { currentHousehold, userProfile, members } = useHouseholdStore()
 
   const [list, setList] = useState<List | null>(null)
   const [items, setItems] = useState<ListItem[]>([])
@@ -123,10 +126,18 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         setQuantity('')
         setPriority('medium')
         setAssignedTo('unassigned')
-        toast.success(`Added "${newItem.title}"!`)
+        toast.success(t('lists.addedItem', { title: newItem.title }))
+        if (currentHousehold) {
+          void emitNotification({
+            householdId: currentHousehold.id,
+            type: 'list.item_added',
+            metadata: { item: newItem.title, list: list?.title || 'List' },
+            link: `/lists/${id}`,
+          })
+        }
       }
     } catch (err: any) {
-      toast.error(err.message || 'Failed to add item')
+      toast.error(err.message || t('lists.failedAddItem'))
     } finally {
       setAdding(false)
     }
@@ -161,11 +172,11 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
       if (error) throw error
 
-      toast.success('Item updated!')
+      toast.success(t('lists.itemUpdated'))
       setIsEditOpen(false)
       fetchListAndItems()
     } catch (err: any) {
-      toast.error(err.message || 'Failed to update item')
+      toast.error(err.message || t('lists.failedUpdateItem'))
     } finally {
       setUpdating(false)
     }
@@ -183,11 +194,19 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         .eq('id', itemId)
 
       if (error) {
-        toast.error('Failed to update status')
+        toast.error(t('lists.failedUpdateStatus'))
         fetchListAndItems()
+      } else if (!currentChecked && currentHousehold) {
+        const item = items.find((i) => i.id === itemId)
+        void emitNotification({
+          householdId: currentHousehold.id,
+          type: 'list.item_checked',
+          metadata: { item: item?.title || 'Item', list: list?.title || 'List' },
+          link: `/lists/${id}`,
+        })
       }
     } catch (err: any) {
-      toast.error('Failed to update item')
+      toast.error(t('lists.failedUpdateItem'))
       fetchListAndItems()
     }
   }
@@ -202,9 +221,9 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
       }
 
       setItems((prev) => prev.filter((i) => i.id !== itemId))
-      toast.success('Item removed')
+      toast.success(t('lists.itemRemoved'))
     } catch (err: any) {
-      toast.error('Failed to delete item')
+      toast.error(t('lists.failedRemoveItem'))
     }
   }
 
@@ -221,9 +240,9 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
       }
 
       setItems((prev) => prev.filter((i) => !i.is_checked))
-      toast.success('Cleared completed items')
+      toast.success(t('lists.clearedCompleted'))
     } catch (err) {
-      toast.error('Failed to clear items')
+      toast.error(t('lists.failedClear'))
     }
   }
 
@@ -244,18 +263,18 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
   })
 
   if (loading) {
-    return <div className="text-center py-16 text-slate-500 font-medium">Loading list items...</div>
+    return <div className="text-center py-16 text-slate-500 font-medium">{t('lists.loadingItems')}</div>
   }
 
   if (!list) {
     return (
       <div className="max-w-xl mx-auto py-16 text-center space-y-4">
         <ShoppingBag className="h-12 w-12 mx-auto text-slate-400 dark:text-slate-600" />
-        <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">List Not Found</h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">This list does not exist or you do not have permission to view it.</p>
+        <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">{t('lists.notFound')}</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{t('lists.notFoundDesc')}</p>
         <Link href="/lists">
           <Button className="teal-btn-primary text-white font-bold rounded-xl text-xs px-4">
-            Return to Lists
+            {t('lists.returnToLists')}
           </Button>
         </Link>
       </div>
@@ -279,7 +298,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
                   {list?.type || 'Shopping'} List
                 </Badge>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">{list?.title || 'Shared List'}</h1>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">{list?.title || t('lists.sharedList')}</h1>
             </div>
           </div>
 
@@ -290,7 +309,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
               size="sm"
               className="border-rose-300 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 font-extrabold rounded-2xl text-xs gap-1.5 shadow-sm"
             >
-              <Trash2 className="h-4 w-4" /> Clear Done ({completedCount})
+              <Trash2 className="h-4 w-4" /> {t('lists.clearDone', { count: completedCount })}
             </Button>
           )}
         </div>
@@ -298,7 +317,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         {/* Real-time Progress Bar */}
         <div className="space-y-1.5 pt-2 relative z-10">
           <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-            <span>Overall Progress ({completedCount} of {items.length} completed)</span>
+            <span>{t('lists.progress', { completed: completedCount, total: items.length })}</span>
             <span className="text-teal-600 dark:text-teal-400 font-mono">{progressPercent}%</span>
           </div>
           <div className="h-3 w-full bg-slate-100 dark:bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-slate-800 shadow-inner">
@@ -316,7 +335,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
           <div className="sm:col-span-4">
             <Input
               required
-              placeholder="Add item name (e.g. Milk, Bread, Battery)..."
+              placeholder={t('lists.addItemPlaceholder')}
               value={itemTitle}
               onChange={(e) => setItemTitle(e.target.value)}
               className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 focus:border-teal-500 font-medium text-xs sm:text-sm"
@@ -325,7 +344,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
           <div className="sm:col-span-2">
             <Input
-              placeholder="Qty (2L / 1 pack)"
+              placeholder={t('lists.qtyPlaceholder')}
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
               className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 focus:border-teal-500 font-medium text-xs sm:text-sm"
@@ -335,15 +354,15 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
           <div className="sm:col-span-2">
             <Select value={category} onValueChange={(val) => val && setCategory(val)}>
               <SelectTrigger className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs">
-                <SelectValue placeholder="Category" />
+                <SelectValue placeholder={t('lists.category')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Produce">Produce</SelectItem>
-                <SelectItem value="Dairy">Dairy</SelectItem>
-                <SelectItem value="Meat">Meat & Seafood</SelectItem>
-                <SelectItem value="Pantry">Pantry</SelectItem>
-                <SelectItem value="Household">Household</SelectItem>
-                <SelectItem value="Other">Other</SelectItem>
+                <SelectItem value="Produce">{t('lists.catProduce')}</SelectItem>
+                <SelectItem value="Dairy">{t('lists.catDairy')}</SelectItem>
+                <SelectItem value="Meat">{t('lists.catMeat')}</SelectItem>
+                <SelectItem value="Pantry">{t('lists.catPantry')}</SelectItem>
+                <SelectItem value="Household">{t('lists.catHousehold')}</SelectItem>
+                <SelectItem value="Other">{t('lists.catOther')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -351,12 +370,12 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
           <div className="sm:col-span-2">
             <Select value={priority} onValueChange={(val) => setPriority(val as any)}>
               <SelectTrigger className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs">
-                <SelectValue placeholder="Priority" />
+                <SelectValue placeholder={t('lists.priorityMedium')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="low">Low Priority</SelectItem>
-                <SelectItem value="medium">Medium Priority</SelectItem>
-                <SelectItem value="high">High Priority</SelectItem>
+                <SelectItem value="low">{t('lists.priorityLow')}</SelectItem>
+                <SelectItem value="medium">{t('lists.priorityMedium')}</SelectItem>
+                <SelectItem value="high">{t('lists.priorityHigh')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -367,7 +386,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
               disabled={adding}
               className="w-full h-11 teal-btn-primary text-white font-extrabold rounded-xl gap-1 text-xs sm:text-sm shadow-md"
             >
-              <Plus className="h-4 w-4" /> Add
+              <Plus className="h-4 w-4" /> {t('common.add')}
             </Button>
           </div>
         </form>
@@ -378,7 +397,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
           <Input
-            placeholder="Search items..."
+            placeholder={t('lists.searchItems')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-teal-500 text-xs sm:text-sm font-medium shadow-sm"
@@ -387,9 +406,9 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
         <Tabs value={filterStatus} onValueChange={setFilterStatus} className="w-full sm:w-auto">
           <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5 w-full sm:w-auto text-xs font-bold h-auto shadow-sm">
-            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">All Items</TabsTrigger>
-            <TabsTrigger value="unchecked" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">To Buy</TabsTrigger>
-            <TabsTrigger value="done" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">Completed</TabsTrigger>
+            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.allItems')}</TabsTrigger>
+            <TabsTrigger value="unchecked" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.toBuy')}</TabsTrigger>
+            <TabsTrigger value="done" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.completed')}</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -403,15 +422,15 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
                 <Edit2 className="h-5 w-5" />
               </div>
               <div>
-                <DialogTitle className="text-xl font-extrabold text-slate-900 dark:text-white">Edit List Item</DialogTitle>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Update title, quantity, category or assignee</p>
+                <DialogTitle className="text-xl font-extrabold text-slate-900 dark:text-white">{t('lists.editItem')}</DialogTitle>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('lists.editItemDesc')}</p>
               </div>
             </div>
           </DialogHeader>
 
           <form onSubmit={handleUpdateItem} className="space-y-4 pt-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Item Title</Label>
+              <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">{t('lists.itemTitle')}</Label>
               <Input
                 required
                 value={editTitle}
@@ -422,7 +441,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Quantity</Label>
+                <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">{t('lists.quantity')}</Label>
                 <Input
                   value={editQuantity}
                   onChange={(e) => setEditQuantity(e.target.value)}
@@ -431,18 +450,18 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Category</Label>
+                <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">{t('lists.category')}</Label>
                 <Select value={editCategory} onValueChange={(val) => val && setEditCategory(val)}>
                   <SelectTrigger className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs">
-                    <SelectValue placeholder="Category" />
+                    <SelectValue placeholder={t('lists.category')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Produce">Produce</SelectItem>
-                    <SelectItem value="Dairy">Dairy</SelectItem>
-                    <SelectItem value="Meat">Meat & Seafood</SelectItem>
-                    <SelectItem value="Pantry">Pantry</SelectItem>
-                    <SelectItem value="Household">Household</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
+                    <SelectItem value="Produce">{t('lists.catProduce')}</SelectItem>
+                    <SelectItem value="Dairy">{t('lists.catDairy')}</SelectItem>
+                    <SelectItem value="Meat">{t('lists.catMeat')}</SelectItem>
+                    <SelectItem value="Pantry">{t('lists.catPantry')}</SelectItem>
+                    <SelectItem value="Household">{t('lists.catHousehold')}</SelectItem>
+                    <SelectItem value="Other">{t('lists.catOther')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -450,27 +469,27 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Priority</Label>
+                <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">{t('tasks.priority')}</Label>
                 <Select value={editPriority} onValueChange={(val) => setEditPriority(val as any)}>
                   <SelectTrigger className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs">
-                    <SelectValue placeholder="Priority" />
+                    <SelectValue placeholder={t('lists.priorityMedium')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="low">Low Priority</SelectItem>
-                    <SelectItem value="medium">Medium Priority</SelectItem>
-                    <SelectItem value="high">High Priority</SelectItem>
+                    <SelectItem value="low">{t('lists.priorityLow')}</SelectItem>
+                    <SelectItem value="medium">{t('lists.priorityMedium')}</SelectItem>
+                    <SelectItem value="high">{t('lists.priorityHigh')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">Assignee</Label>
+                <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">{t('lists.assignee')}</Label>
                 <Select value={editAssignedTo} onValueChange={(val) => setEditAssignedTo(val || '')}>
                   <SelectTrigger className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs">
-                    <SelectValue placeholder="Assign Member" />
+                    <SelectValue placeholder={t('lists.assignMember')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="unassigned">Unassigned</SelectItem>
+                    <SelectItem value="unassigned">{t('lists.unassigned')}</SelectItem>
                     {members.map((m) => (
                       <SelectItem key={m.id} value={m.user_id}>
                         {m.full_name}
@@ -486,7 +505,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
               disabled={updating}
               className="w-full h-12 teal-btn-primary text-white font-bold rounded-2xl shadow-lg mt-2"
             >
-              {updating ? 'Saving Item...' : 'Save Item Changes'}
+              {updating ? t('lists.savingItem') : t('lists.saveItemChanges')}
             </Button>
           </form>
         </DialogContent>
@@ -496,9 +515,9 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
       {filteredItems.length === 0 ? (
         <div className="studio-panel p-12 text-center text-slate-500 space-y-3">
           <ShoppingBag className="h-12 w-12 mx-auto text-slate-400 dark:text-slate-600" />
-          <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">No items found</h3>
+          <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">{t('lists.noItemsFound')}</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto font-medium">
-            There are no items matching your search or filters. Use the form above to add new items!
+            {t('lists.noItemsDesc')}
           </p>
         </div>
       ) : (
@@ -543,7 +562,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
                     {item.priority === 'high' && (
                       <Badge className="bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 border border-rose-300 dark:border-rose-800 text-[9px] uppercase px-2 py-0.5 font-extrabold shrink-0">
-                        High
+                        {t('priority.high')}
                       </Badge>
                     )}
 
@@ -565,7 +584,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
                     size="icon"
                     onClick={() => handleOpenEditItem(item)}
                     className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-                    title="Edit item"
+                    title={t('common.edit')}
                   >
                     <Edit2 className="h-4 w-4" />
                   </Button>
@@ -575,7 +594,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
                     size="icon"
                     onClick={() => handleDeleteItem(item.id)}
                     className="h-8 w-8 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg"
-                    title="Delete item"
+                    title={t('common.delete')}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

@@ -5,6 +5,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from 'sonner'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { ScrollToTop } from '@/components/ui/ScrollToTop'
+import { I18nProvider } from '@/components/providers/I18nProvider'
 
 const geistSans = Geist({
   subsets: ['latin'],
@@ -38,11 +39,13 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className={`dark ${geistSans.variable} ${geistMono.variable}`}>
       <body className="min-h-screen bg-background text-foreground antialiased">
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
-          <TooltipProvider>
-            {children}
-            <ScrollToTop />
-            <Toaster position="top-right" richColors closeButton />
-          </TooltipProvider>
+          <I18nProvider>
+            <TooltipProvider>
+              {children}
+              <ScrollToTop />
+              <Toaster position="top-right" richColors closeButton />
+            </TooltipProvider>
+          </I18nProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -15,12 +15,14 @@ import {
   Activity,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { getRoleLabel } from '@/lib/roles'
+import { getRoleLabelI18n } from '@/lib/roles'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import type { Task, Event, List } from '@/types/database'
 import type { Profile } from '@/types/database'
+import { useMemo } from 'react'
+import { useTranslation } from '@/components/providers/I18nProvider'
 
 interface ActivityItem {
   id: string
@@ -44,12 +46,12 @@ interface DashboardBentoProps {
   completionPercent: number
 }
 
-const QUICK_LINKS = [
-  { href: '/tasks', label: 'Chores', icon: CheckSquare, color: 'bg-indigo-500/10 text-indigo-500' },
-  { href: '/calendar', label: 'Calendar', icon: CalendarDays, color: 'bg-violet-500/10 text-violet-500' },
-  { href: '/lists', label: 'Lists', icon: ListTodo, color: 'bg-emerald-500/10 text-emerald-500' },
-  { href: '/chat', label: 'Chat', icon: MessageSquare, color: 'bg-rose-500/10 text-rose-500' },
-]
+const QUICK_LINK_KEYS = [
+  { href: '/tasks', key: 'dashboard.chores', icon: CheckSquare, color: 'bg-indigo-500/10 text-indigo-500' },
+  { href: '/calendar', key: 'dashboard.calendar', icon: CalendarDays, color: 'bg-violet-500/10 text-violet-500' },
+  { href: '/lists', key: 'dashboard.lists', icon: ListTodo, color: 'bg-emerald-500/10 text-emerald-500' },
+  { href: '/chat', key: 'dashboard.chat', icon: MessageSquare, color: 'bg-rose-500/10 text-rose-500' },
+] as const
 
 export function DashboardBento({
   greeting,
@@ -66,8 +68,17 @@ export function DashboardBento({
   activities,
   completionPercent,
 }: DashboardBentoProps) {
+  const { t } = useTranslation()
   const nextEvent = events[0]
-  const urgentTasks = tasks.filter((t) => t.status === 'pending' || t.status === 'in_progress').slice(0, 3)
+  const urgentTasks = tasks.filter((task) => task.status === 'pending' || task.status === 'in_progress').slice(0, 3)
+  const doneCount = tasks.filter((task) => task.status === 'approved' || task.status === 'completed').length
+
+  const statLabels = useMemo(() => [
+    { label: t('dashboard.points'), value: userPoints !== null ? `${userPoints}` : '—', icon: Trophy },
+    { label: t('dashboard.dueToday'), value: tasksDueToday ?? '—', icon: Zap },
+    { label: t('dashboard.events'), value: upcomingEvents ?? '—', icon: CalendarDays },
+    { label: t('dashboard.family'), value: members.length, icon: Users },
+  ], [t, userPoints, tasksDueToday, upcomingEvents, members.length])
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 gap-3 auto-rows-min">
@@ -89,12 +100,7 @@ export function DashboardBento({
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
-          {[
-            { label: 'Points', value: userPoints !== null ? `${userPoints}` : '—', icon: Trophy },
-            { label: 'Due today', value: tasksDueToday ?? '—', icon: Zap },
-            { label: 'Events', value: upcomingEvents ?? '—', icon: CalendarDays },
-            { label: 'Family', value: members.length, icon: Users },
-          ].map((s) => (
+          {statLabels.map((s) => (
             <div key={s.label} className="p-3 rounded-lg bg-secondary/50 text-center">
               <s.icon className="h-4 w-4 mx-auto text-indigo-500 mb-1" />
               <p className="text-lg font-semibold font-mono">{s.value}</p>
@@ -111,15 +117,15 @@ export function DashboardBento({
         transition={{ delay: 0.05 }}
         className="md:col-span-6 lg:col-span-4 studio-panel p-4"
       >
-        <p className="section-label mb-3">Quick jump</p>
+        <p className="section-label mb-3">{t('dashboard.quickJump')}</p>
         <div className="grid grid-cols-2 gap-2">
-          {QUICK_LINKS.map((q) => (
+          {QUICK_LINK_KEYS.map((q) => (
             <Link key={q.href} href={q.href}>
               <div className="p-3 rounded-lg border border-border/60 hover:border-indigo-500/30 hover:bg-secondary/40 transition-all text-center">
                 <div className={cn('h-8 w-8 rounded-lg mx-auto flex items-center justify-center mb-1.5', q.color)}>
                   <q.icon className="h-4 w-4" />
                 </div>
-                <p className="text-[11px] font-medium">{q.label}</p>
+                <p className="text-[11px] font-medium">{t(q.key)}</p>
               </div>
             </Link>
           ))}
@@ -134,11 +140,11 @@ export function DashboardBento({
         className="md:col-span-3 lg:col-span-4 studio-panel p-4 min-h-[180px]"
       >
         <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-semibold flex items-center gap-1.5"><CheckSquare className="h-4 w-4 text-indigo-500" /> Today&apos;s chores</p>
-          <Link href="/tasks"><Button variant="ghost" size="sm" className="h-7 text-[10px] text-indigo-500">All</Button></Link>
+          <p className="text-sm font-semibold flex items-center gap-1.5"><CheckSquare className="h-4 w-4 text-indigo-500" /> {t('dashboard.todaysChores')}</p>
+          <Link href="/tasks"><Button variant="ghost" size="sm" className="h-7 text-[10px] text-indigo-500">{t('common.all')}</Button></Link>
         </div>
         {urgentTasks.length === 0 ? (
-          <p className="text-xs text-muted-foreground py-6 text-center">All caught up!</p>
+          <p className="text-xs text-muted-foreground py-6 text-center">{t('dashboard.allCaughtUp')}</p>
         ) : (
           <div className="space-y-2">
             {urgentTasks.map((t) => (
@@ -159,8 +165,8 @@ export function DashboardBento({
         className="md:col-span-3 lg:col-span-4 studio-panel p-4 min-h-[180px]"
       >
         <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-semibold flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-violet-500" /> Next up</p>
-          <Link href="/calendar"><Button variant="ghost" size="sm" className="h-7 text-[10px] text-indigo-500">Calendar</Button></Link>
+          <p className="text-sm font-semibold flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-violet-500" /> {t('dashboard.nextUp')}</p>
+          <Link href="/calendar"><Button variant="ghost" size="sm" className="h-7 text-[10px] text-indigo-500">{t('dashboard.calendar')}</Button></Link>
         </div>
         {nextEvent ? (
           <div className="space-y-2">
@@ -173,7 +179,7 @@ export function DashboardBento({
             </div>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground py-6 text-center">No upcoming events</p>
+          <p className="text-xs text-muted-foreground py-6 text-center">{t('dashboard.noUpcomingEvents')}</p>
         )}
       </motion.div>
 
@@ -184,7 +190,7 @@ export function DashboardBento({
         transition={{ delay: 0.14 }}
         className="md:col-span-3 lg:col-span-4 studio-panel p-4 flex flex-col items-center justify-center min-h-[180px]"
       >
-        <p className="section-label mb-2 self-start">Chore progress</p>
+        <p className="section-label mb-2 self-start">{t('dashboard.choreProgress')}</p>
         <div className="relative h-20 w-20">
           <svg className="-rotate-90 h-20 w-20">
             <circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" strokeWidth="6" className="text-secondary" />
@@ -192,7 +198,7 @@ export function DashboardBento({
           </svg>
           <span className="absolute inset-0 flex items-center justify-center text-lg font-semibold font-mono">{completionPercent}%</span>
         </div>
-        <p className="text-[10px] text-muted-foreground mt-2">{tasks.filter((t) => t.status === 'approved' || t.status === 'completed').length}/{tasks.length} done</p>
+        <p className="text-[10px] text-muted-foreground mt-2">{t('dashboard.done', { done: doneCount, total: tasks.length })}</p>
       </motion.div>
 
       {/* Family avatars strip */}
@@ -203,8 +209,8 @@ export function DashboardBento({
         className="md:col-span-6 lg:col-span-8 studio-panel p-4"
       >
         <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-semibold flex items-center gap-1.5"><Users className="h-4 w-4 text-indigo-500" /> Family online</p>
-          <Link href="/family"><Button variant="ghost" size="sm" className="h-7 text-[10px] text-indigo-500 gap-1">Roster <ArrowRight className="h-3 w-3" /></Button></Link>
+          <p className="text-sm font-semibold flex items-center gap-1.5"><Users className="h-4 w-4 text-indigo-500" /> {t('dashboard.familyOnline')}</p>
+          <Link href="/family"><Button variant="ghost" size="sm" className="h-7 text-[10px] text-indigo-500 gap-1">{t('dashboard.roster')} <ArrowRight className="h-3 w-3" /></Button></Link>
         </div>
         <div className="flex flex-wrap gap-3">
           {members.map((m) => (
@@ -219,7 +225,7 @@ export function DashboardBento({
                 </div>
                 <div>
                   <p className="text-xs font-medium">{m.full_name?.split(' ')[0]}</p>
-                  <p className="text-[9px] text-muted-foreground">{getRoleLabel(m.role)}</p>
+                  <p className="text-[9px] text-muted-foreground">{getRoleLabelI18n(m.role, t)}</p>
                 </div>
               </div>
             </Link>
@@ -235,11 +241,11 @@ export function DashboardBento({
         className="md:col-span-3 lg:col-span-4 studio-panel p-4"
       >
         <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-semibold flex items-center gap-1.5"><ListTodo className="h-4 w-4 text-emerald-500" /> Lists</p>
-          <Link href="/lists"><Button variant="ghost" size="sm" className="h-7 text-[10px] text-indigo-500">All</Button></Link>
+          <p className="text-sm font-semibold flex items-center gap-1.5"><ListTodo className="h-4 w-4 text-emerald-500" /> {t('dashboard.lists')}</p>
+          <Link href="/lists"><Button variant="ghost" size="sm" className="h-7 text-[10px] text-indigo-500">{t('common.all')}</Button></Link>
         </div>
         {lists.length === 0 ? (
-          <p className="text-xs text-muted-foreground text-center py-4">No lists yet</p>
+          <p className="text-xs text-muted-foreground text-center py-4">{t('dashboard.noListsYet')}</p>
         ) : (
           <div className="space-y-1.5">
             {lists.slice(0, 4).map((l) => (
@@ -261,9 +267,9 @@ export function DashboardBento({
         transition={{ delay: 0.2 }}
         className="md:col-span-6 lg:col-span-12 studio-panel p-4"
       >
-        <p className="text-sm font-semibold flex items-center gap-1.5 mb-3"><Activity className="h-4 w-4 text-indigo-500" /> Recent activity</p>
+        <p className="text-sm font-semibold flex items-center gap-1.5 mb-3"><Activity className="h-4 w-4 text-indigo-500" /> {t('dashboard.recentActivity')}</p>
         {activities.length === 0 ? (
-          <p className="text-xs text-muted-foreground text-center py-4">Activity will show up as your family uses Homey</p>
+          <p className="text-xs text-muted-foreground text-center py-4">{t('dashboard.activityHint')}</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             {activities.slice(0, 4).map((a) => (

@@ -6,11 +6,15 @@ import { Sidebar } from '@/components/layout/Sidebar'
 import { Header } from '@/components/layout/Header'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { useHouseholdSync } from '@/lib/hooks/useHouseholdSync'
+import { useNotifications } from '@/lib/hooks/useNotifications'
+import { PushRegistration } from '@/components/notifications/PushRegistration'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { motion } from 'framer-motion'
+import { useTranslation } from '@/components/providers/I18nProvider'
 
 function LoadingScreen() {
+  const { t } = useTranslation()
   return (
     <div className="min-h-screen bg-background flex items-center justify-center">
       <motion.div
@@ -22,7 +26,7 @@ function LoadingScreen() {
           <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 animate-pulse" />
           <div className="absolute inset-0 rounded-xl border-2 border-transparent border-t-white/40 animate-spin" />
         </div>
-        <p className="text-sm text-muted-foreground font-medium">Loading Homey...</p>
+        <p className="text-sm text-muted-foreground font-medium">{t('common.loading')}</p>
       </motion.div>
     </div>
   )
@@ -36,6 +40,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useHouseholdSync()
+  useNotifications()
 
   useEffect(() => {
     async function loadUserData() {
@@ -93,6 +98,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row relative">
+      <PushRegistration />
       <div className="fixed inset-0 mesh-grid-bg pointer-events-none opacity-60" />
       <Sidebar />
       <div className="flex-1 md:pl-[260px] flex flex-col min-h-screen min-w-0 overflow-x-hidden pb-nav-safe md:pb-0 relative">
