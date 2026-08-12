@@ -24,6 +24,8 @@ interface EventDetailDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   members: Profile[]
+  canEdit?: boolean
+  canDelete?: boolean
   onEdit: (event: Event) => void
   onDelete: (eventId: string) => void
 }
@@ -43,6 +45,8 @@ export function EventDetailDialog({
   open,
   onOpenChange,
   members,
+  canEdit,
+  canDelete,
   onEdit,
   onDelete,
 }: EventDetailDialogProps) {
@@ -168,19 +172,25 @@ export function EventDetailDialog({
               )}
             </div>
 
-            {/* Footer */}
-            <div className="px-6 py-4 border-t border-border/60 flex gap-3 bg-secondary/20">
-              <Button variant="outline" className="flex-1 rounded-lg gap-2 h-10" onClick={() => onEdit(event)}>
-                <Edit2 className="h-4 w-4" /> {t('common.edit')}
-              </Button>
-              <Button
-                variant="outline"
-                className={cn('rounded-lg h-10 w-10 p-0 shrink-0 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30')}
-                onClick={() => onDelete(event.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
+            {(canEdit || canDelete) && (
+              <div className="px-6 py-4 border-t border-border/60 flex gap-3 bg-secondary/20">
+                {canEdit && (
+                  <Button variant="outline" className="flex-1 rounded-lg gap-2 h-10" onClick={() => onEdit(event)}>
+                    <Edit2 className="h-4 w-4" /> {t('common.edit')}
+                  </Button>
+                )}
+                {canDelete && (
+                  <Button
+                    variant="outline"
+                    className={cn('rounded-lg h-10 shrink-0 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30', canEdit ? 'w-10 p-0' : 'flex-1 gap-2 px-4')}
+                    onClick={() => onDelete(event.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    {!canEdit && t('common.delete')}
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </DialogContent>

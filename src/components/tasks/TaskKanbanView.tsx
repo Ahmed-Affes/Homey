@@ -28,6 +28,7 @@ import {
   isTaskCreator,
   creatorName,
   assigneesAwaitingApproval,
+  assigneeProgress,
 } from '@/lib/tasks/taskHelpers'
 import { useTranslation } from '@/components/providers/I18nProvider'
 
@@ -96,6 +97,7 @@ function TaskCard({
   const myAssignee = getAssigneeRecord(task, currentUserId)
   const isCreator = isTaskCreator(task, currentUserId)
   const awaitingCount = assigneesAwaitingApproval(task).length
+  const progress = assigneeProgress(task.assignees)
   const publisher = creatorName(task, members)
   const isOverdue =
     task.due_date &&
@@ -136,6 +138,11 @@ function TaskCard({
             </span>
           )}
           <Badge variant="outline" className="text-[9px] capitalize h-4 px-1">{task.priority}</Badge>
+          {progress.total > 1 && (
+            <Badge variant="outline" className="text-[9px] h-4 px-1">
+              {t('tasks.assigneeProgress', { done: progress.approved, total: progress.total })}
+            </Badge>
+          )}
           {publisher && (
             <span className="text-[9px] text-muted-foreground truncate max-w-[120px]">
               {t('tasks.byPublisher', { name: publisher.split(' ')[0] })}
@@ -282,7 +289,7 @@ export function TaskKanbanView({
   const byColumn = useMemo(() => {
     const map: Record<ColumnId, Task[]> = { pending: [], in_progress: [], completed: [], approved: [] }
     filtered.forEach((task) => {
-      const status = deriveTaskStatus(task.assignees, task.completion_mode ?? 'all')
+      const status = deriveTaskStatus(task.assignees)
       const col = (status === 'completed' ? 'completed' : status) as ColumnId
       if (map[col]) map[col].push(task)
     })
@@ -292,7 +299,7 @@ export function TaskKanbanView({
   const totalPoints = useMemo(
     () =>
       filtered
-        .filter((t) => deriveTaskStatus(t.assignees, t.completion_mode ?? 'all') !== 'approved')
+        .filter((t) => deriveTaskStatus(t.assignees) !== 'approved')
         .reduce((s, t) => s + t.points, 0),
     [filtered]
   )
@@ -304,8 +311,8 @@ export function TaskKanbanView({
       (t) =>
         t.due_date &&
         new Date(t.due_date) < now &&
-        deriveTaskStatus(t.assignees, t.completion_mode ?? 'all') !== 'approved' &&
-        deriveTaskStatus(t.assignees, t.completion_mode ?? 'all') !== 'completed'
+        deriveTaskStatus(t.assignees) !== 'approved' &&
+        deriveTaskStatus(t.assignees) !== 'completed'
     ).length
   }, [filtered])
 
@@ -316,7 +323,7 @@ export function TaskKanbanView({
         count: filtered.filter(
           (t) =>
             t.assignees?.some((a) => a.user_id === m.user_id) &&
-            deriveTaskStatus(t.assignees, t.completion_mode ?? 'all') !== 'approved'
+            deriveTaskStatus(t.assignees) !== 'approved'
         ).length,
       }))
       .sort((a, b) => b.count - a.count)

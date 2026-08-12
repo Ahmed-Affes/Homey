@@ -21,10 +21,11 @@ import {
   subscribeToPush,
   unsubscribeFromPush,
   isPushSubscribed,
-  getPushSupport,
+  getPushSupportDetailed,
   sendTestPush,
   syncPushRegistration,
   getNotificationPermission,
+  isDocumentVisible,
 } from '@/lib/notifications/push-client'
 
 export default function SettingsPage() {
@@ -44,12 +45,14 @@ export default function SettingsPage() {
   const [pushNotifs, setPushNotifs] = useState(false)
   const [pushLoading, setPushLoading] = useState(false)
   const [pushSyncing, setPushSyncing] = useState(true)
-  const [pushSupport, setPushSupport] = useState(() => getPushSupport())
+  const [pushSupport, setPushSupport] = useState<Awaited<ReturnType<typeof getPushSupportDetailed>>>({ supported: false })
   const [pushPermission, setPushPermission] = useState<NotificationPermission>('default')
 
   useEffect(() => {
-    setPushSupport(getPushSupport())
-    setPushPermission(getNotificationPermission())
+    void (async () => {
+      setPushSupport(await getPushSupportDetailed())
+      setPushPermission(getNotificationPermission())
+    })()
 
     async function loadPushState() {
       setPushSyncing(true)
@@ -249,11 +252,17 @@ export default function SettingsPage() {
                         <div className="min-w-0 pr-3">
                           <p className="text-xs font-medium">{t('settings.pushAlerts')}</p>
                           <p className="text-[10px] text-muted-foreground">{t('settings.pushAlertsDesc')}</p>
+                          <p className="text-[10px] text-muted-foreground mt-1">{t('settings.pushOsHint')}</p>
                           {!pushSupport.supported && pushSupport.reason === 'ios-not-installed' ? (
                             <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1">{t('settings.pushIosHint')}</p>
                           ) : null}
                           {!pushSupport.supported && pushSupport.reason === 'no-vapid' ? (
                             <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1">{t('settings.pushVapidMissing')}</p>
+                          ) : null}
+                          {!pushSupport.supported && pushSupport.reason === 'browser-blocked' ? (
+                            <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1">
+                              {pushSupport.browserHint || t('settings.pushBraveBlocked')}
+                            </p>
                           ) : null}
                           {pushPermission === 'denied' ? (
                             <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1">{t('settings.pushDenied')}</p>
@@ -266,13 +275,14 @@ export default function SettingsPage() {
                         </div>
                         <Switch
                           checked={pushNotifs}
-                          disabled={pushLoading || pushSyncing}
+                          disabled={pushLoading || pushSyncing || !pushSupport.supported}
                           onCheckedChange={async (checked) => {
                             setPushLoading(true)
                             try {
                               if (checked) {
                                 const result = await subscribeToPush()
                                 setPushPermission(getNotificationPermission())
+                                setPushSupport(await getPushSupportDetailed())
                                 if (result.ok) {
                                   setPushNotifs(true)
                                   toast.success(t('settings.pushEnabled'))
@@ -283,6 +293,8 @@ export default function SettingsPage() {
                                   toast.error(t('settings.pushIosHint'))
                                 } else if (result.reason === 'no-vapid') {
                                   toast.error(t('settings.pushVapidMissing'))
+                                } else if (result.reason === 'browser-blocked') {
+                                  toast.error(result.message || t('settings.pushBraveBlocked'))
                                 } else {
                                   toast.error(result.message || t('settings.pushFailed'))
                                 }
@@ -303,16 +315,29 @@ export default function SettingsPage() {
                         />
                       </div>
                       {pushNotifs ? (
-                        <div className="sm:col-span-2 p-3 rounded-lg bg-secondary/30 border border-border/60">
-                          <p className="text-[10px] text-muted-foreground mb-2">{t('settings.pushTestHint')}</p>
+                        <div className="sm:col-span-2 p-3 rounded-lg bg-secondary/30 border border-border/60 space-y-2">
+                          <p className="text-[10px] text-muted-foreground">{t('settings.pushTestHint')}</p>
+                          {isDocumentVisible() && (
+                            <p className="text-[10px] text-amber-600 dark:text-amber-400">{t('settings.pushForegroundHint')}</p>
+                          )}
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             className="h-8 text-xs"
                             onClick={async () => {
-                              const ok = await sendTestPush()
-                              toast[ok ? 'success' : 'error'](ok ? t('settings.pushTestSent') : t('settings.pushFailed'))
+                              const result = await sendTestPush()
+                              if (result.ok) {
+                                if (result.local && result.remote) {
+                                  toast.success(t('settings.pushTestSentBoth'))
+                                } else if (result.local) {
+                                  toast.success(t('settings.pushTestSentLocal'))
+                                } else {
+                                  toast.success(t('settings.pushTestSentRemote'))
+                                }
+                              } else {
+                                toast.error(result.reason || t('settings.pushFailed'))
+                              }
                             }}
                           >
                             {t('settings.pushTestButton')}

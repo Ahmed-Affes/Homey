@@ -16,6 +16,7 @@ import { EventFormFields } from '@/components/calendar/EventFormFields'
 import { EmptyState } from '@/components/design/EmptyState'
 import { emitNotification } from '@/lib/notifications/client'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import { canEditContent, canDeleteContent } from '@/lib/contentPermissions'
 
 function toLocalDatetimeString(date: Date) {
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -136,6 +137,10 @@ export default function CalendarPage() {
   }
 
   const handleOpenEdit = (evt: Event) => {
+    if (!canEditContent(evt.created_by, userProfile?.user_id, userProfile?.role)) {
+      toast.error(t('calendar.cannotEdit'))
+      return
+    }
     setEditingEvent(evt)
     setTitle(evt.title)
     setDescription(evt.description || '')
@@ -183,6 +188,12 @@ export default function CalendarPage() {
   }
 
   const handleDeleteEvent = async (eventId: string) => {
+    const evt = events.find((e) => e.id === eventId)
+    if (!evt || !canDeleteContent(evt.created_by, userProfile?.user_id, userProfile?.role)) {
+      toast.error(t('calendar.cannotDelete'))
+      return
+    }
+    if (!confirm(t('calendar.deleteConfirm', { title: evt.title }))) return
     try {
       const removed = events.find((e) => e.id === eventId)
       const { error } = await supabase.from('events').delete().eq('id', eventId)
@@ -284,6 +295,8 @@ export default function CalendarPage() {
         open={isDetailOpen}
         onOpenChange={setIsDetailOpen}
         members={members}
+        canEdit={selectedEvent ? canEditContent(selectedEvent.created_by, userProfile?.user_id, userProfile?.role) : false}
+        canDelete={selectedEvent ? canDeleteContent(selectedEvent.created_by, userProfile?.user_id, userProfile?.role) : false}
         onEdit={handleOpenEdit}
         onDelete={handleDeleteEvent}
       />

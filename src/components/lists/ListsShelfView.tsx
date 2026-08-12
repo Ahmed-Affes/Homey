@@ -14,6 +14,7 @@ export interface ListWithStats {
   title: string
   type: string
   created_at: string
+  created_by?: string | null
   totalItems?: number
   completedItems?: number
 }
@@ -48,6 +49,7 @@ interface ListsShelfViewProps {
   onEdit: (l: ListWithStats) => void
   onDuplicate: (l: ListWithStats) => void
   onDelete: (id: string) => void
+  canManageList?: (list: ListWithStats) => boolean
   loading?: boolean
 }
 
@@ -60,6 +62,7 @@ export function ListsShelfView({
   onEdit,
   onDuplicate,
   onDelete,
+  canManageList,
   loading,
 }: ListsShelfViewProps) {
   const filtered = lists.filter((l) => {
@@ -152,11 +155,13 @@ export function ListsShelfView({
                               <h4 className="font-medium text-sm truncate">{l.title}</h4>
                               <p className="text-[10px] text-muted-foreground">{done}/{total} items · {new Date(l.created_at).toLocaleDateString()}</p>
                             </div>
-                            <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onEdit(l)}><Edit2 className="h-3.5 w-3.5" /></Button>
-                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDuplicate(l)}><Copy className="h-3.5 w-3.5" /></Button>
-                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => onDelete(l.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
-                            </div>
+                            {canManageList?.(l) && (
+                              <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onEdit(l)}><Edit2 className="h-3.5 w-3.5" /></Button>
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDuplicate(l)}><Copy className="h-3.5 w-3.5" /></Button>
+                                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => onDelete(l.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                              </div>
+                            )}
                           </div>
                           <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
                             <div className="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all" style={{ width: `${percent}%` }} />

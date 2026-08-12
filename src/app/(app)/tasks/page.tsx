@@ -18,9 +18,11 @@ import { EmptyState } from '@/components/design/EmptyState'
 import { TaskKanbanView } from '@/components/tasks/TaskKanbanView'
 import { TaskDetailDialog } from '@/components/tasks/TaskDetailDialog'
 import { TaskCompleteDialog, type TaskCompletionPayload } from '@/components/tasks/TaskCompleteDialog'
-import { Task, TaskProofType, TaskCompletionMode } from '@/types/database'
+import { TaskEditDialog } from '@/components/tasks/TaskEditDialog'
+import { Task, TaskProofType } from '@/types/database'
 import { emitNotification } from '@/lib/notifications/client'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import { canDeleteContent, canEditTaskMetadata } from '@/lib/contentPermissions'
 import {
   getAssigneeRecord,
   isTaskCreator,
@@ -41,6 +43,8 @@ export default function TasksPage() {
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   const [completeTask, setCompleteTask] = useState<Task | null>(null)
   const [completeOpen, setCompleteOpen] = useState(false)
+  const [editTask, setEditTask] = useState<Task | null>(null)
+  const [editOpen, setEditOpen] = useState(false)
   const [approving, setApproving] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
 
@@ -50,7 +54,6 @@ export default function TasksPage() {
   const [points, setPoints] = useState(10)
   const [dueDate, setDueDate] = useState('')
   const [proofType, setProofType] = useState<TaskProofType>('photo')
-  const [completionMode, setCompletionMode] = useState<TaskCompletionMode>('all')
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([])
 
   const userId = userProfile?.user_id
@@ -126,9 +129,16 @@ export default function TasksPage() {
     setPoints(10)
     setDueDate('')
     setProofType('photo')
-    setCompletionMode('all')
     setSelectedAssignees([])
   }
+
+  const canEditTask = (task: Task) => {
+    const statuses = (task.assignees ?? []).map((a) => a.status)
+    return canEditTaskMetadata(task.created_by, userId, userProfile?.role, statuses)
+  }
+
+  const canDeleteTask = (task: Task) =>
+    canDeleteContent(task.created_by, userId, userProfile?.role)
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -150,7 +160,6 @@ export default function TasksPage() {
           due_date: dueDate ? new Date(dueDate).toISOString() : null,
           created_by: userProfile.user_id,
           proof_type: proofType,
-          completion_mode: completionMode,
           status: 'pending',
         })
         .select()
@@ -269,6 +278,74 @@ export default function TasksPage() {
     setCompleteOpen(true)
   }
 
+  const handleEditTask = (taskObj: Task) => {
+    if (!canEditTask(taskObj)) {
+      toast.error(t('tasks.cannotEditStarted'))
+      return
+    }
+    setEditTask(taskObj)
+    setEditOpen(true)
+    setIsDetailOpen(false)
+  }
+
+  const handleSaveEdit = async (payload: {
+    taskId: string
+    title: string
+    description: string
+    priority: 'low' | 'medium' | 'high'
+    points: number
+    dueDate: string | null
+    proofType: TaskProofType
+    assigneeIds: string[]
+  }) => {
+    setSubmitting(true)
+    try {
+      const res = await fetch('/api/tasks/manage', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          taskId: payload.taskId,
+          title: payload.title,
+          description: payload.description,
+          priority: payload.priority,
+          points: payload.points,
+          dueDate: payload.dueDate,
+          proofType: payload.proofType,
+          assigneeIds: payload.assigneeIds,
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || t('tasks.failedUpdate'))
+      toast.success(t('tasks.updated'))
+      setEditOpen(false)
+      setEditTask(null)
+      fetchTasks()
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('tasks.failedUpdate'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleDeleteTask = async (taskObj: Task) => {
+    if (!canDeleteTask(taskObj)) {
+      toast.error(t('tasks.cannotDelete'))
+      return
+    }
+    if (!confirm(t('tasks.deleteConfirm', { title: taskObj.title }))) return
+    try {
+      const res = await fetch(`/api/tasks/manage?taskId=${taskObj.id}`, { method: 'DELETE' })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || t('tasks.failedDelete'))
+      toast.success(t('tasks.deleted'))
+      setIsDetailOpen(false)
+      setSelectedTask(null)
+      fetchTasks()
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('tasks.failedDelete'))
+    }
+  }
+
   if (!currentHousehold && !loading) {
     return (
       <PageTransition>
@@ -340,17 +417,7 @@ export default function TasksPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">{t('tasks.completionMode')}</Label>
-                  <Select value={completionMode} onValueChange={(v) => setCompletionMode(v as TaskCompletionMode)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t('tasks.completionModeAll')}</SelectItem>
-                      <SelectItem value="any">{t('tasks.completionModeAny')}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-[10px] text-muted-foreground">{completionMode === 'any' ? t('tasks.completionModeAnyHint') : t('tasks.completionModeAllHint')}</p>
-                </div>
+                <p className="text-[10px] text-muted-foreground">{t('tasks.multiAssignHint')}</p>
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium">{t('tasks.dueDate')}</Label>
                   <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
@@ -412,10 +479,23 @@ export default function TasksPage() {
         onOpenChange={setIsDetailOpen}
         members={members}
         currentUserId={userId}
+        canEdit={selectedTask ? canEditTask(selectedTask) : false}
+        canDelete={selectedTask ? canDeleteTask(selectedTask) : false}
         onStartTask={handleStartTask}
         onCompleteRequest={handleCompleteRequest}
         onApproveAssignee={approveAssignee}
+        onEdit={handleEditTask}
+        onDelete={handleDeleteTask}
         approving={approving}
+      />
+
+      <TaskEditDialog
+        task={editTask}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        members={members}
+        onSave={handleSaveEdit}
+        saving={submitting}
       />
 
       <TaskCompleteDialog

@@ -16,6 +16,7 @@ import { ListsShelfView, type ListWithStats } from '@/components/lists/ListsShel
 import { emitNotification } from '@/lib/notifications/client'
 import { List, ListItem } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import { canEditContent, canDeleteContent } from '@/lib/contentPermissions'
 
 export default function ListsPage() {
   const supabase = createClient()
@@ -113,6 +114,10 @@ export default function ListsPage() {
   }
 
   const handleOpenEdit = (l: ListWithStats) => {
+    if (!canEditContent(l.created_by, userProfile?.user_id, userProfile?.role)) {
+      toast.error(t('lists.cannotEdit'))
+      return
+    }
     setEditingList(l)
     setEditTitle(l.title)
     setEditType(l.type as 'shopping' | 'todo' | 'custom')
@@ -160,6 +165,12 @@ export default function ListsPage() {
   }
 
   const handleDeleteList = async (listId: string) => {
+    const list = lists.find((l) => l.id === listId)
+    if (!list || !canDeleteContent(list.created_by, userProfile?.user_id, userProfile?.role)) {
+      toast.error(t('lists.cannotDelete'))
+      return
+    }
+    if (!confirm(t('lists.deleteConfirm', { title: list.title }))) return
     try {
       const { error } = await supabase.from('lists').delete().eq('id', listId)
       if (error) throw error
@@ -220,6 +231,7 @@ export default function ListsPage() {
           onEdit={handleOpenEdit}
           onDuplicate={handleDuplicateList}
           onDelete={handleDeleteList}
+          canManageList={(l) => canEditContent(l.created_by, userProfile?.user_id, userProfile?.role) || canDeleteContent(l.created_by, userProfile?.user_id, userProfile?.role)}
           loading={loading}
         />
 

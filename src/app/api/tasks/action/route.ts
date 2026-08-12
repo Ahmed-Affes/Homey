@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { deriveTaskStatus } from '@/lib/tasks/taskHelpers'
 import { emitHouseholdNotification } from '@/lib/notifications/server'
-import type { TaskCompletionMode, TaskProofType } from '@/types/database'
+import type { TaskProofType } from '@/types/database'
 
 type ProofItem = {
   kind: 'photo' | 'text' | 'note' | 'file'
@@ -59,13 +59,9 @@ async function uploadProofFiles(
   return uploaded
 }
 
-async function syncTaskStatus(
-  admin: ReturnType<typeof createAdminClient>,
-  taskId: string,
-  mode: TaskCompletionMode = 'all'
-) {
+async function syncTaskStatus(admin: ReturnType<typeof createAdminClient>, taskId: string) {
   const { data: assignees } = await admin.from('task_assignees').select('*').eq('task_id', taskId)
-  const status = deriveTaskStatus(assignees ?? [], mode)
+  const status = deriveTaskStatus(assignees ?? [])
   await admin.from('tasks').update({ status }).eq('id', taskId)
 }
 
@@ -163,8 +159,7 @@ export async function POST(request: Request) {
 
       if (updateErr) throw updateErr
 
-      const mode = (task.completion_mode ?? 'all') as TaskCompletionMode
-      await syncTaskStatus(admin, taskId, mode)
+      await syncTaskStatus(admin, taskId)
 
       if (task.created_by) {
         await emitHouseholdNotification({
@@ -201,8 +196,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 })
     }
 
-    const mode = (task.completion_mode ?? 'all') as TaskCompletionMode
-
     if (action === 'start') {
       const mine = task.assignees?.find((a: { user_id: string }) => a.user_id === user.id)
       if (!mine || mine.status !== 'pending') {
@@ -216,7 +209,7 @@ export async function POST(request: Request) {
         .eq('user_id', user.id)
       if (error) throw error
 
-      await syncTaskStatus(admin, taskId, mode)
+      await syncTaskStatus(admin, taskId)
 
       if (task.created_by) {
         await emitHouseholdNotification({
@@ -252,16 +245,7 @@ export async function POST(request: Request) {
         .eq('user_id', assigneeUserId)
       if (approveErr) throw approveErr
 
-      if (mode === 'any') {
-        await admin
-          .from('task_assignees')
-          .update({ status: 'skipped' })
-          .eq('task_id', taskId)
-          .neq('user_id', assigneeUserId)
-          .in('status', ['pending', 'in_progress'])
-      }
-
-      await syncTaskStatus(admin, taskId, mode)
+      await syncTaskStatus(admin, taskId)
 
       if (task.points > 0) {
         await admin.from('points_transactions').insert({

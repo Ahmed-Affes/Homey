@@ -12,6 +12,8 @@ import {
   Circle,
   UserPen,
   Paperclip,
+  Edit2,
+  Trash2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getRoleLabelI18n } from '@/lib/roles'
@@ -27,6 +29,7 @@ import {
   isTaskCreator,
   creatorName,
   deriveTaskStatus,
+  assigneeProgress,
 } from '@/lib/tasks/taskHelpers'
 
 type ColumnId = 'pending' | 'in_progress' | 'completed' | 'approved'
@@ -64,9 +67,13 @@ interface TaskDetailDialogProps {
   onOpenChange: (open: boolean) => void
   members: Profile[]
   currentUserId?: string
+  canEdit?: boolean
+  canDelete?: boolean
   onStartTask: (task: Task) => void
   onCompleteRequest: (task: Task) => void
   onApproveAssignee: (task: Task, assigneeUserId: string) => void
+  onEdit?: (task: Task) => void
+  onDelete?: (task: Task) => void
   approving?: boolean
 }
 
@@ -86,6 +93,10 @@ export function TaskDetailDialog({
   onStartTask,
   onCompleteRequest,
   onApproveAssignee,
+  onEdit,
+  onDelete,
+  canEdit,
+  canDelete,
   approving,
 }: TaskDetailDialogProps) {
   const { t } = useTranslation()
@@ -94,7 +105,8 @@ export function TaskDetailDialog({
 
   if (!task) return null
 
-  const derivedStatus = deriveTaskStatus(task.assignees, task.completion_mode ?? 'all')
+  const derivedStatus = deriveTaskStatus(task.assignees)
+  const progress = assigneeProgress(task.assignees)
   const currentStep = getStepIndex(derivedStatus)
   const priority = PRIORITY_CONFIG[task.priority] || PRIORITY_CONFIG.medium
   const isOverdue =
@@ -204,9 +216,16 @@ export function TaskDetailDialog({
 
           {(task.assignees?.length ?? 0) > 0 && (
             <div className="rounded-xl border border-border/60 bg-secondary/30 p-4 space-y-3">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <Users className="h-3 w-3" /> {t('tasks.assignedTo')}
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <Users className="h-3 w-3" /> {t('tasks.assignedTo')}
+                </p>
+                {progress.total > 1 && (
+                  <Badge variant="secondary" className="text-[9px] h-5">
+                    {t('tasks.assigneeProgress', { done: progress.approved, total: progress.total })}
+                  </Badge>
+                )}
+              </div>
               <div className="space-y-3">
                 {task.assignees!.map((a) => {
                   const m = members.find((mem) => mem.user_id === a.user_id)
@@ -260,7 +279,26 @@ export function TaskDetailDialog({
           )}
         </div>
 
-        <div className="px-6 py-4 border-t border-border/60 bg-secondary/20 shrink-0">
+        <div className="px-6 py-4 border-t border-border/60 bg-secondary/20 shrink-0 space-y-3">
+          {(canEdit || canDelete) && (onEdit || onDelete) && (
+            <div className="flex gap-2">
+              {canEdit && onEdit && (
+                <Button variant="outline" className="flex-1 rounded-lg gap-2 h-9 text-xs" onClick={() => onEdit(task)}>
+                  <Edit2 className="h-3.5 w-3.5" /> {t('common.edit')}
+                </Button>
+              )}
+              {canDelete && onDelete && (
+                <Button
+                  variant="outline"
+                  className={cn('rounded-lg h-9 p-0 shrink-0 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30', canEdit ? 'w-9' : 'flex-1 gap-2 px-3')}
+                  onClick={() => onDelete(task)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {!canEdit && <span className="text-xs">{t('common.delete')}</span>}
+                </Button>
+              )}
+            </div>
+          )}
           {myAssignee?.status === 'pending' && (
             <Button className="w-full teal-btn-primary rounded-lg gap-2 h-10" onClick={() => onStartTask(task)}>
               <Play className="h-4 w-4" /> {t('tasks.startChore')}
@@ -281,11 +319,6 @@ export function TaskDetailDialog({
             <div className="flex items-center justify-center gap-2 py-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
               <CheckCircle2 className="h-4 w-4" />
               <span className="text-sm font-medium">{t('tasks.completedAwarded')}</span>
-            </div>
-          )}
-          {myAssignee?.status === 'skipped' && (
-            <div className="flex items-center justify-center gap-2 py-3 rounded-lg bg-secondary/50 border border-border/60 text-muted-foreground">
-              <span className="text-sm font-medium">{t('tasks.assigneeSkipped')}</span>
             </div>
           )}
           {!myAssignee && isCreator && derivedStatus === 'completed' && (
