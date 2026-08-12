@@ -78,6 +78,7 @@ function ChatPageContent() {
   const [searchQuery, setSearchQuery] = useState('')
   const [locationOpen, setLocationOpen] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [hiddenMessageIds, setHiddenMessageIds] = useState<Set<string>>(() => new Set())
 
   // Mobile View Toggle ('sidebar' | 'chat')
   const [mobileView, setMobileView] = useState<'sidebar' | 'chat'>('sidebar')
@@ -182,6 +183,16 @@ function ChatPageContent() {
       { onConflict: 'conversation_id,user_id', ignoreDuplicates: true }
     )
   }, [groupConvId, userProfile?.user_id, supabase])
+
+  useEffect(() => {
+    if (!userProfile?.user_id) return
+    void fetch('/api/chat/messages/hidden')
+      .then((r) => r.json())
+      .then((data: { ids?: string[] }) => {
+        if (Array.isArray(data.ids)) setHiddenMessageIds(new Set(data.ids))
+      })
+      .catch(() => {})
+  }, [userProfile?.user_id])
 
   // Prefetch DM conversation ids + warm message cache in background
   useEffect(() => {
@@ -492,10 +503,10 @@ function ChatPageContent() {
     }
   }
 
-  const handleDeleteMessage = async (msg: Message) => {
+  const handleDeleteForEveryone = async (msg: Message) => {
     setDeletingId(msg.id)
     try {
-      const res = await fetch(`/api/chat/messages?id=${encodeURIComponent(msg.id)}`, { method: 'DELETE' })
+      const res = await fetch(`/api/chat/messages?id=${encodeURIComponent(msg.id)}&scope=everyone`, { method: 'DELETE' })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || t('chat.deleteFailed'))
 
@@ -512,7 +523,25 @@ function ChatPageContent() {
     }
   }
 
-  const canDeleteMessage = (msg: Message) => {
+  const handleDeleteForMe = async (msg: Message) => {
+    setDeletingId(msg.id)
+    try {
+      const res = await fetch(`/api/chat/messages?id=${encodeURIComponent(msg.id)}&scope=me`, { method: 'DELETE' })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || t('chat.deleteFailed'))
+
+      setHiddenMessageIds((prev) => new Set([...prev, msg.id]))
+      setMessages((prev) => {
+        const next = prev.filter((m) => m.id !== msg.id)
+        if (activeConvId) setCachedMessages(activeConvId, next)
+        return next
+      })
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  const canDeleteForEveryone = (msg: Message) => {
     if (msg.deleted_at || msg.sender_id === null) return false
     if (msg.sender_id === userProfile?.user_id) return true
     return activeTab === 'group' && canDeleteOthersContent(userProfile?.role)
@@ -531,7 +560,7 @@ function ChatPageContent() {
 
   // Safety net — never render messages from a different conversation
   const visibleMessages = activeConvId
-    ? messages.filter((m) => m.conversation_id === activeConvId)
+    ? messages.filter((m) => m.conversation_id === activeConvId && !hiddenMessageIds.has(m.id))
     : []
 
   if (loading) {
@@ -684,8 +713,9 @@ function ChatPageContent() {
                   msg={msg}
                   isMe={msg.sender_id === userProfile?.user_id}
                   sender={getSenderProfile(msg.sender_id)}
-                  canDelete={canDeleteMessage(msg) && deletingId !== msg.id}
-                  onDelete={handleDeleteMessage}
+                  canDeleteForEveryone={canDeleteForEveryone(msg) && deletingId !== msg.id}
+                  onDeleteForEveryone={handleDeleteForEveryone}
+                  onDeleteForMe={handleDeleteForMe}
                 />
               ))
             )}

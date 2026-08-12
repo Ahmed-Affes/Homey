@@ -8,7 +8,7 @@ import { useTranslation } from '@/components/providers/I18nProvider'
 import type { Profile } from '@/types/database'
 import type { MealWishRow } from '@/lib/meals/mealHelpers'
 import { wishPollStatus, wishVoteStats, type WishVoteRow } from '@/lib/meals/wishVoteProgress'
-import { ThumbsUp, Trash2, Trophy } from 'lucide-react'
+import { ThumbsUp, Trash2, Trophy, ChefHat } from 'lucide-react'
 
 interface MealWishVoteCardProps {
   wish: MealWishRow
@@ -83,7 +83,15 @@ export function MealWishVoteCard({
           </div>
           <p className="text-[10px] text-muted-foreground mt-0.5">
             {author?.full_name?.split(' ')[0]} · {t(`meals.type.${wish.meal_type}`)}
+            {wish.offering_to_cook !== false && (
+              <span className="inline-flex items-center gap-0.5 ml-1 text-amber-600 dark:text-amber-400">
+                · <ChefHat className="h-3 w-3 inline" /> {t('meals.willCook')}
+              </span>
+            )}
           </p>
+          {wish.chef_pitch && (
+            <p className="text-[10px] text-muted-foreground mt-1 line-clamp-2 italic">&ldquo;{wish.chef_pitch}&rdquo;</p>
+          )}
         </div>
 
         <div className="flex flex-col gap-1 shrink-0">
@@ -135,6 +143,9 @@ export function MealWishVoteCard({
             {t('meals.waitingOn', {
               names: stats.pending.map((m) => m.full_name?.split(' ')[0]).filter(Boolean).join(', '),
             })}
+            {stats.hasMajority && (
+              <span className="block mt-0.5 text-violet-600 dark:text-violet-400">{t('meals.majorityCanPlan')}</span>
+            )}
           </p>
         )}
 

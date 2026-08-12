@@ -40,6 +40,7 @@ import {
 import { toggleMealWishVote } from '@/lib/meals/wishVote'
 import { PlanMealDialog } from '@/components/meals/PlanMealDialog'
 import { MealWishVoteCard } from '@/components/meals/MealWishVoteCard'
+import { leadingWishId, wishVoteStats } from '@/lib/meals/wishVoteProgress'
 
 const MEAL_ICONS: Record<MealType, string> = {
   breakfast: '🌅',
@@ -76,7 +77,9 @@ export function MealPlannerView() {
   const [submitting, setSubmitting] = useState(false)
 
   const [wishText, setWishText] = useState('')
+  const [wishPitch, setWishPitch] = useState('')
   const [wishMealType, setWishMealType] = useState<MealType>('dinner')
+  const [offeringToCook, setOfferingToCook] = useState(true)
 
   const weekDates = useMemo(() => getWeekDates(weekAnchor), [weekAnchor])
   const weekStart = toDateStr(weekDates[0])
@@ -108,7 +111,11 @@ export function MealPlannerView() {
       }))
       setPlans(parsedPlans)
 
-      const wishList = wishData ?? []
+      const wishList = (wishData ?? []).map((w: Record<string, unknown>) => ({
+        ...(w as MealWishRow),
+        chef_pitch: (w.chef_pitch as string | null) ?? null,
+        offering_to_cook: w.offering_to_cook !== false,
+      }))
       setWishes(wishList)
 
       if (wishList.length > 0) {
@@ -163,6 +170,16 @@ export function MealPlannerView() {
       ),
     [wishes, selectedDate, votes]
   )
+
+  const familyPickWish = useMemo(() => {
+    const leadId = leadingWishId(dayWishes, votes, members)
+    if (!leadId) return null
+    const wish = dayWishes.find((w) => w.id === leadId)
+    if (!wish) return null
+    const stats = wishVoteStats(wish.id, votes, members, userProfile?.user_id)
+    if (stats.count === 0) return null
+    return { wish, stats }
+  }, [dayWishes, votes, members, userProfile?.user_id])
 
   const openCreate = (type: MealType, prefill?: string, fromWish?: MealWishRow) => {
     setEditing(null)
@@ -292,9 +309,13 @@ export function MealPlannerView() {
         wish_date: selectedDate,
         meal_type: wishMealType,
         wish_text: wishText.trim(),
+        chef_pitch: wishPitch.trim() || null,
+        offering_to_cook: offeringToCook,
       })
       if (error) throw error
       setWishText('')
+      setWishPitch('')
+      setOfferingToCook(true)
       toast.success(t('meals.wishAdded'))
       void emitNotification({
         householdId: currentHousehold.id,
@@ -498,14 +519,14 @@ export function MealPlannerView() {
       {loading ? (
         <div className="studio-panel p-12 text-center text-muted-foreground animate-pulse">{t('common.loading')}</div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 space-y-3">
-            <p className="section-label">{t('meals.planFor', { date: new Date(selectedDate + 'T12:00:00').toLocaleDateString() })}</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="space-y-4">
+          <div>
+            <p className="section-label mb-3">{t('meals.planFor', { date: new Date(selectedDate + 'T12:00:00').toLocaleDateString() })}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
               {MEAL_TYPES.map((type) => {
                 const plan = plansForDay.find((p) => p.meal_type === type)
                 return (
-                  <div key={type} className="studio-panel p-3 space-y-2 min-h-[130px] flex flex-col">
+                  <div key={type} className="studio-panel p-3 space-y-2 flex flex-col">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold flex items-center gap-1.5">
                         {MEAL_ICONS[type]} {t(`meals.type.${type}`)}
@@ -520,7 +541,7 @@ export function MealPlannerView() {
                     </div>
                     {plan ? (
                       <>
-                        <p className="font-bold text-sm flex-1">{plan.dish_name}</p>
+                        <p className="font-bold text-sm">{plan.dish_name}</p>
                         <div className="flex items-center gap-2">
                           {plan.chef_id ? (
                             <>
@@ -571,7 +592,7 @@ export function MealPlannerView() {
                         </div>
                       </>
                     ) : (
-                      <p className="text-[11px] text-muted-foreground flex-1">{t('meals.emptySlot')}</p>
+                      <p className="text-[11px] text-muted-foreground">{t('meals.emptySlot')}</p>
                     )}
                   </div>
                 )
@@ -579,52 +600,88 @@ export function MealPlannerView() {
             </div>
           </div>
 
-          <div className="space-y-3">
-            <div className="studio-panel p-4 space-y-3">
-              <p className="text-sm font-semibold flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-violet-500" /> {t('meals.wishBoard')}
-              </p>
-              <p className="text-[11px] text-muted-foreground">{t('meals.wishBoardDesc')}</p>
-              <p className="text-[10px] text-muted-foreground rounded-lg bg-secondary/50 border border-border/50 px-2.5 py-2 leading-relaxed">
-                {t('meals.voteHowItWorks')}
-              </p>
-              <form onSubmit={handleAddWish} className="space-y-2">
-                <Input placeholder={t('meals.wishPlaceholder')} value={wishText} onChange={(e) => setWishText(e.target.value)} className="h-9 text-sm" />
-                <div className="flex gap-2">
-                  <Select value={wishMealType} onValueChange={(v) => setWishMealType(v as MealType)}>
-                    <SelectTrigger className="h-9 flex-1"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {MEAL_TYPES.map((mt) => (
-                        <SelectItem key={mt} value={mt}>{t(`meals.type.${mt}`)}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button type="submit" size="sm" className="h-9 teal-btn-primary shrink-0">{t('common.add')}</Button>
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
+            <div className="xl:col-span-2 space-y-3">
+              {familyPickWish && (
+                <div className="studio-panel p-4 border-violet-500/30 bg-gradient-to-r from-violet-500/10 to-indigo-500/5 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400 flex items-center gap-1">
+                        <Sparkles className="h-3.5 w-3.5" />
+                        {familyPickWish.stats.allVoted
+                          ? t('meals.familyPickReady')
+                          : familyPickWish.stats.hasMajority
+                            ? t('meals.majorityPick')
+                            : t('meals.currentLeader')}
+                      </p>
+                      <p className="text-lg font-bold mt-1">{familyPickWish.wish.wish_text}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {t('meals.votesProgress', { count: familyPickWish.stats.count, total: familyPickWish.stats.total })}
+                        {!familyPickWish.stats.allVoted && ` · ${t('meals.nonVotersCanSkip')}`}
+                      </p>
+                    </div>
+                    <Button
+                      className="teal-btn-primary shrink-0"
+                      size="sm"
+                      onClick={() => openCreate(familyPickWish.wish.meal_type, familyPickWish.wish.wish_text, familyPickWish.wish)}
+                    >
+                      {t('meals.planFamilyPick')}
+                    </Button>
+                  </div>
                 </div>
-              </form>
-              <div className="max-h-[min(420px,50vh)] overflow-y-auto space-y-2">
-                {dayWishes.length === 0 ? (
-                  <p className="text-[11px] text-muted-foreground text-center py-4">{t('meals.noWishes')}</p>
-                ) : (
-                  dayWishes.map((w) => (
-                    <MealWishVoteCard
-                      key={w.id}
-                      wish={w}
-                      wishes={dayWishes}
-                      votes={votes}
-                      members={members}
-                      currentUserId={userProfile?.user_id}
-                      canDelete={w.user_id === userProfile?.user_id || userProfile?.role === 'owner' || userProfile?.role === 'admin'}
-                      onVote={() => void toggleVote(w.id)}
-                      onPlan={() => openCreate(w.meal_type, w.wish_text, w)}
-                      onDelete={() => void handleDeleteWish(w.id)}
-                    />
-                  ))
-                )}
+              )}
+
+              <div className="studio-panel p-4 space-y-3">
+                <p className="text-sm font-semibold flex items-center gap-1.5">
+                  <Sparkles className="h-4 w-4 text-violet-500" /> {t('meals.wishBoard')}
+                </p>
+                <p className="text-[11px] text-muted-foreground">{t('meals.wishBoardDesc')}</p>
+                <p className="text-[10px] text-muted-foreground rounded-lg bg-secondary/50 border border-border/50 px-2.5 py-2 leading-relaxed">
+                  {t('meals.voteHowItWorks')}
+                </p>
+                <form onSubmit={handleAddWish} className="space-y-2 rounded-xl border border-border/60 bg-secondary/20 p-3">
+                  <Input placeholder={t('meals.wishPlaceholder')} value={wishText} onChange={(e) => setWishText(e.target.value)} className="h-9 text-sm" required />
+                  <Input placeholder={t('meals.chefPitchPlaceholder')} value={wishPitch} onChange={(e) => setWishPitch(e.target.value)} className="h-9 text-sm" />
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+                    <input type="checkbox" checked={offeringToCook} onChange={(e) => setOfferingToCook(e.target.checked)} className="rounded border-border" />
+                    {t('meals.offeringToCook')}
+                  </label>
+                  <div className="flex gap-2">
+                    <Select value={wishMealType} onValueChange={(v) => setWishMealType(v as MealType)}>
+                      <SelectTrigger className="h-9 flex-1"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {MEAL_TYPES.map((mt) => (
+                          <SelectItem key={mt} value={mt}>{t(`meals.type.${mt}`)}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button type="submit" size="sm" className="h-9 teal-btn-primary shrink-0">{t('meals.postWish')}</Button>
+                  </div>
+                </form>
+                <div className="space-y-2 max-h-[min(480px,55vh)] overflow-y-auto">
+                  {dayWishes.length === 0 ? (
+                    <p className="text-[11px] text-muted-foreground text-center py-4">{t('meals.noWishes')}</p>
+                  ) : (
+                    dayWishes.map((w) => (
+                      <MealWishVoteCard
+                        key={w.id}
+                        wish={w}
+                        wishes={dayWishes}
+                        votes={votes}
+                        members={members}
+                        currentUserId={userProfile?.user_id}
+                        canDelete={w.user_id === userProfile?.user_id || userProfile?.role === 'owner' || userProfile?.role === 'admin'}
+                        onVote={() => void toggleVote(w.id)}
+                        onPlan={() => openCreate(w.meal_type, w.wish_text, w)}
+                        onDelete={() => void handleDeleteWish(w.id)}
+                      />
+                    ))
+                  )}
+                </div>
               </div>
             </div>
 
-            <div className="studio-panel p-4 space-y-2">
+            <div className="studio-panel p-4 space-y-2 xl:sticky xl:top-24">
               <p className="text-sm font-semibold flex items-center gap-1.5">
                 <UtensilsCrossed className="h-4 w-4 text-emerald-500" /> {t('meals.quickTips')}
               </p>
@@ -633,6 +690,7 @@ export function MealPlannerView() {
                 <li>{t('meals.tip2')}</li>
                 <li>{t('meals.tip3')}</li>
                 <li>{t('meals.tip4')}</li>
+                <li>{t('meals.tip5')}</li>
               </ul>
             </div>
           </div>

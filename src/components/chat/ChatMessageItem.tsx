@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CheckCheck, Copy, Loader2, MoreHorizontal, Trash2 } from 'lucide-react'
+import { CheckCheck, Copy, EyeOff, Loader2, MoreHorizontal, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Message, Profile } from '@/types/database'
 import { UserAvatar } from '@/components/ui/UserAvatar'
@@ -9,6 +9,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ChatMessageContent } from '@/components/chat/ChatMessageContent'
@@ -18,20 +19,23 @@ export function ChatMessageItem({
   msg,
   isMe,
   sender,
-  canDelete,
-  onDelete,
+  canDeleteForEveryone,
+  onDeleteForEveryone,
+  onDeleteForMe,
 }: {
   msg: Message
   isMe: boolean
   sender: Profile | null
-  canDelete: boolean
-  onDelete: (msg: Message) => Promise<void>
+  canDeleteForEveryone: boolean
+  onDeleteForEveryone: (msg: Message) => Promise<void>
+  onDeleteForMe: (msg: Message) => Promise<void>
 }) {
   const { t } = useTranslation()
   const [deleting, setDeleting] = useState(false)
   const isDeleted = Boolean(msg.deleted_at)
   const type = msg.type || msg.message_type || 'text'
   const canCopy = !isDeleted && type === 'text' && Boolean(msg.content?.trim())
+  const showMenu = !isDeleted && !deleting && (canCopy || canDeleteForEveryone || onDeleteForMe)
 
   const handleCopy = async () => {
     if (!msg.content) return
@@ -43,12 +47,14 @@ export function ChatMessageItem({
     }
   }
 
-  const handleDelete = async () => {
-    if (!window.confirm(t('chat.deleteConfirm'))) return
+  const runDelete = async (scope: 'me' | 'everyone') => {
+    const confirmKey = scope === 'me' ? 'chat.deleteForMeConfirm' : 'chat.deleteForEveryoneConfirm'
+    if (!window.confirm(t(confirmKey))) return
     setDeleting(true)
     try {
-      await onDelete(msg)
-      toast.success(t('chat.messageDeletedToast'))
+      if (scope === 'me') await onDeleteForMe(msg)
+      else await onDeleteForEveryone(msg)
+      toast.success(scope === 'me' ? t('chat.hiddenForMeToast') : t('chat.messageDeletedToast'))
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('chat.deleteFailed'))
     } finally {
@@ -70,7 +76,7 @@ export function ChatMessageItem({
 
       <div className="space-y-1 max-w-[80%] sm:max-w-[70%]">
         {!isMe && (
-          <span className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 pl-1 block">
+          <span className="text-[10px] font-extrabold text-muted-foreground pl-1 block">
             {sender?.full_name || t('common.familyMember')}
           </span>
         )}
@@ -95,7 +101,7 @@ export function ChatMessageItem({
             )}
           </div>
 
-          {!isDeleted && (canDelete || canCopy) && !deleting && (
+          {showMenu && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 className="h-7 w-7 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 data-[popup-open]:opacity-100 inline-flex items-center justify-center text-muted-foreground hover:bg-secondary/80 transition-opacity shrink-0"
@@ -103,21 +109,28 @@ export function ChatMessageItem({
               >
                 <MoreHorizontal className="h-4 w-4" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align={isMe ? 'end' : 'start'} className="w-40 rounded-lg">
+              <DropdownMenuContent align={isMe ? 'end' : 'start'} className="w-48 rounded-xl">
                 {canCopy && (
                   <DropdownMenuItem onClick={() => void handleCopy()} className="gap-2 cursor-pointer">
                     <Copy className="h-3.5 w-3.5" />
                     {t('chat.copyText')}
                   </DropdownMenuItem>
                 )}
-                {canDelete && (
-                  <DropdownMenuItem
-                    onClick={() => void handleDelete()}
-                    className="gap-2 cursor-pointer text-destructive focus:text-destructive"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    {t('chat.deleteMessage')}
-                  </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void runDelete('me')} className="gap-2 cursor-pointer">
+                  <EyeOff className="h-3.5 w-3.5" />
+                  {t('chat.deleteForMe')}
+                </DropdownMenuItem>
+                {canDeleteForEveryone && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => void runDelete('everyone')}
+                      className="gap-2 cursor-pointer text-destructive focus:text-destructive"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {t('chat.deleteForEveryone')}
+                    </DropdownMenuItem>
+                  </>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
@@ -125,7 +138,7 @@ export function ChatMessageItem({
         </div>
 
         <div className={`flex items-center gap-1 pr-1 ${isMe ? 'justify-end' : 'justify-start pl-1'}`}>
-          <span className="text-[9px] text-slate-400 font-mono">
+          <span className="text-[9px] text-muted-foreground font-mono">
             {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </span>
           {isMe && !isDeleted && <CheckCheck className="h-3 w-3 text-indigo-500" />}

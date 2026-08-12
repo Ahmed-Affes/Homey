@@ -3,10 +3,12 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isOwnerOrAdmin } from '@/lib/roles'
 
-/** DELETE — soft-delete a chat message (own messages; parents/admins may remove in group chat) */
+/** DELETE — hide for me, or soft-delete for everyone */
 export async function DELETE(request: Request) {
   try {
-    const messageId = new URL(request.url).searchParams.get('id')
+    const url = new URL(request.url)
+    const messageId = url.searchParams.get('id')
+    const scope = url.searchParams.get('scope') === 'me' ? 'me' : 'everyone'
     if (!messageId) {
       return NextResponse.json({ error: 'Message id is required' }, { status: 400 })
     }
@@ -27,10 +29,6 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Message not found' }, { status: 404 })
     }
 
-    if (message.deleted_at) {
-      return NextResponse.json({ success: true, alreadyDeleted: true })
-    }
-
     const convRaw = message.conversations as { type: string; household_id: string } | { type: string; household_id: string }[] | null
     const conv = Array.isArray(convRaw) ? convRaw[0] : convRaw
     if (!conv?.household_id) {
@@ -47,11 +45,27 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Not allowed' }, { status: 403 })
     }
 
+    if (scope === 'me') {
+      if (message.deleted_at) {
+        return NextResponse.json({ success: true, scope: 'me' })
+      }
+      const { error: hideErr } = await admin.from('message_hides').upsert(
+        { user_id: user.id, message_id: messageId },
+        { onConflict: 'user_id,message_id' }
+      )
+      if (hideErr) throw hideErr
+      return NextResponse.json({ success: true, scope: 'me' })
+    }
+
+    if (message.deleted_at) {
+      return NextResponse.json({ success: true, alreadyDeleted: true, scope: 'everyone' })
+    }
+
     const isSender = message.sender_id === user.id
     const canModerateGroup = conv.type === 'group' && isOwnerOrAdmin(profile.role)
 
     if (!isSender && !canModerateGroup) {
-      return NextResponse.json({ error: 'You cannot delete this message' }, { status: 403 })
+      return NextResponse.json({ error: 'You cannot delete this message for everyone' }, { status: 403 })
     }
 
     const { error: updateErr } = await admin
@@ -65,7 +79,7 @@ export async function DELETE(request: Request) {
 
     if (updateErr) throw updateErr
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({ success: true, scope: 'everyone' })
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to delete message' },

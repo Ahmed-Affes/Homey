@@ -397,3 +397,26 @@ create policy "Senders can soft-delete own messages"
     )
   )
   with check (sender_id = auth.uid());
+
+-- Message hide for me (20260812320000)
+create table if not exists message_hides (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  message_id uuid references messages(id) on delete cascade not null,
+  hidden_at timestamptz default now(),
+  unique (user_id, message_id)
+);
+
+create index if not exists message_hides_user_idx on message_hides (user_id);
+alter table message_hides enable row level security;
+
+drop policy if exists "Users manage own message hides" on message_hides;
+create policy "Users manage own message hides"
+  on message_hides for all
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+-- Meal wish chef offers (20260812330000)
+alter table meal_wishes
+  add column if not exists chef_pitch text,
+  add column if not exists offering_to_cook boolean not null default true;

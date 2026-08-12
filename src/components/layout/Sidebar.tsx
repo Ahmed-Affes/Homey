@@ -59,6 +59,34 @@ const NAV_SECTIONS = [
   },
 ] as const
 
+const NAV_SECTIONS_STORAGE_KEY = 'homey_nav_sections'
+
+const DEFAULT_OPEN_SECTIONS: Record<string, boolean> = {
+  overview: true,
+  connect: true,
+  plan: true,
+  household: true,
+}
+
+function loadOpenSections(): Record<string, boolean> {
+  if (typeof window === 'undefined') return { ...DEFAULT_OPEN_SECTIONS }
+  try {
+    const raw = localStorage.getItem(NAV_SECTIONS_STORAGE_KEY)
+    if (raw) return { ...DEFAULT_OPEN_SECTIONS, ...(JSON.parse(raw) as Record<string, boolean>) }
+  } catch {
+    /* ignore */
+  }
+  return { ...DEFAULT_OPEN_SECTIONS }
+}
+
+function saveOpenSections(next: Record<string, boolean>) {
+  try {
+    localStorage.setItem(NAV_SECTIONS_STORAGE_KEY, JSON.stringify(next))
+  } catch {
+    /* ignore */
+  }
+}
+
 function NavSection({
   id,
   label,
@@ -113,12 +141,11 @@ export function Sidebar() {
   const { currentHousehold, userProfile, members, setCurrentHousehold, setUserProfile } = useHouseholdStore()
   const { onlineCount } = usePresence()
 
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    overview: true,
-    connect: true,
-    plan: true,
-    household: true,
-  })
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(DEFAULT_OPEN_SECTIONS)
+
+  useEffect(() => {
+    setOpenSections(loadOpenSections())
+  }, [])
 
   useEffect(() => {
     for (const section of NAV_SECTIONS) {
@@ -126,7 +153,12 @@ export function Sidebar() {
         (item) => pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
       )
       if (hasActive) {
-        setOpenSections((prev) => ({ ...prev, [section.id]: true }))
+        setOpenSections((prev) => {
+          if (prev[section.id]) return prev
+          const next = { ...prev, [section.id]: true }
+          saveOpenSections(next)
+          return next
+        })
       }
     }
   }, [pathname])
@@ -147,7 +179,11 @@ export function Sidebar() {
     pathname === href || (href !== '/dashboard' && pathname.startsWith(href))
 
   const toggleSection = (id: string) => {
-    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }))
+    setOpenSections((prev) => {
+      const next = { ...prev, [id]: !prev[id] }
+      saveOpenSections(next)
+      return next
+    })
   }
 
   return (

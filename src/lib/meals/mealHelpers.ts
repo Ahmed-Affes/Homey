@@ -28,6 +28,8 @@ export type MealWishRow = {
   wish_date: string | null
   meal_type: MealType
   wish_text: string
+  chef_pitch: string | null
+  offering_to_cook: boolean
   created_at: string
 }
 
