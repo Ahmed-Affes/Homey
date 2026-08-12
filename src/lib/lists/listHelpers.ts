@@ -56,6 +56,21 @@ export function isListItemForUser(item: ListItem, userId: string | undefined) {
   return item.assigned_to === userId
 }
 
+export function listCategories(items: ListItem[]): string[] {
+  const cats = new Set(items.map((i) => i.category || 'Other'))
+  return Array.from(cats).sort((a, b) => a.localeCompare(b))
+}
+
+export function groupListItemsByCategory(items: ListItem[]): [string, ListItem[]][] {
+  const groups = new Map<string, ListItem[]>()
+  for (const item of items) {
+    const cat = item.category || 'Other'
+    if (!groups.has(cat)) groups.set(cat, [])
+    groups.get(cat)!.push(item)
+  }
+  return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b))
+}
+
 export function canToggleListItem(
   item: ListItem,
   userId: string | undefined,

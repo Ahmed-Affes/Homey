@@ -21,8 +21,8 @@ export interface ListWithStats {
 
 const SHELVES = [
   { id: 'shopping', label: 'Shopping & groceries', icon: ShoppingBag, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-  { id: 'todo', label: 'To-do lists', icon: CheckSquare, color: 'text-indigo-500', bg: 'bg-indigo-500/10' },
-  { id: 'custom', label: 'Custom checklists', icon: Layers, color: 'text-violet-500', bg: 'bg-violet-500/10' },
+  { id: 'todo', label: 'Packing & errands', icon: CheckSquare, color: 'text-sky-500', bg: 'bg-sky-500/10' },
+  { id: 'custom', label: 'Home & custom', icon: Layers, color: 'text-violet-500', bg: 'bg-violet-500/10' },
 ] as const
 
 function ProgressRing({ percent, size = 56 }: { percent: number; size?: number }) {

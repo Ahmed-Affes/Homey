@@ -26,10 +26,11 @@ import {
   Sparkles,
   Search,
   Edit2,
-  User,
-  AlertCircle,
+  LayoutGrid,
+  List as ListIcon,
+  Store,
 } from 'lucide-react'
-import { List, ListItem } from '@/types/database'
+import { List as ListType, ListItem } from '@/types/database'
 import { emitNotification } from '@/lib/notifications/client'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import {
@@ -38,8 +39,24 @@ import {
   listItemProgress,
   memberListProgress,
   canToggleListItem,
+  groupListItemsByCategory,
+  listCategories,
   type ListItemFilter,
 } from '@/lib/lists/listHelpers'
+
+const CATEGORY_I18N: Record<string, string> = {
+  Produce: 'lists.catProduce',
+  Dairy: 'lists.catDairy',
+  Meat: 'lists.catMeat',
+  Pantry: 'lists.catPantry',
+  Household: 'lists.catHousehold',
+  Other: 'lists.catOther',
+}
+
+function categoryLabel(cat: string, t: (key: string) => string) {
+  const key = CATEGORY_I18N[cat]
+  return key ? t(key) : cat
+}
 
 export default function ListDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
@@ -48,12 +65,14 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
   const { t } = useTranslation()
   const { currentHousehold, userProfile, members } = useHouseholdStore()
 
-  const [list, setList] = useState<List | null>(null)
+  const [list, setList] = useState<ListType | null>(null)
   const [items, setItems] = useState<ListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [filterStatus, setFilterStatus] = useState<ListItemFilter>('all')
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
+  const [viewMode, setViewMode] = useState<'list' | 'aisle'>('list')
+  const [storeMode, setStoreMode] = useState(false)
 
   // New Item Form State
   const [itemTitle, setItemTitle] = useState('')
@@ -298,8 +317,103 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
     return true
   })
 
+  const aisleGroups = groupListItemsByCategory(filteredItems)
+  const categories = listCategories(items)
+
   const completedCount = overall.done
   const progressPercent = overall.total > 0 ? Math.round((completedCount / overall.total) * 100) : 0
+
+  const renderItem = (item: ListItem) => {
+    const assignee = members.find((m) => m.user_id === item.assigned_to)
+
+    return (
+      <div
+        key={item.id}
+        className={`flex items-center justify-between rounded-2xl border transition-all duration-200 ${
+          storeMode ? 'p-4 sm:p-5' : 'p-3.5 sm:p-4'
+        } ${
+          item.is_checked
+            ? 'bg-slate-100/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 opacity-60'
+            : 'studio-panel border-slate-200/80 dark:border-slate-800/80 hover:border-teal-500/40'
+        }`}
+      >
+        <div className="flex items-center gap-3.5 flex-1 min-w-0">
+          <Checkbox
+            checked={item.is_checked}
+            onCheckedChange={() => handleToggleItem(item.id, item.is_checked)}
+            className={`rounded-md border-teal-500 data-[state=checked]:bg-teal-600 data-[state=checked]:text-white shrink-0 ${
+              storeMode ? 'h-6 w-6' : 'h-5 w-5'
+            }`}
+          />
+
+          <div className="flex items-center gap-2 flex-1 min-w-0 truncate flex-wrap">
+            <span
+              className={`font-bold truncate ${storeMode ? 'text-base' : 'text-sm'} ${
+                item.is_checked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
+              }`}
+            >
+              {item.title}
+            </span>
+
+            {item.quantity && (
+              <Badge variant="outline" className="text-[10px] font-mono border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
+                {item.quantity}
+              </Badge>
+            )}
+
+            {viewMode === 'list' && item.category && (
+              <Badge className="teal-badge text-[9px] uppercase px-2 py-0.5 font-extrabold shrink-0">
+                {categoryLabel(item.category, t)}
+              </Badge>
+            )}
+
+            {item.priority === 'high' && (
+              <Badge className="bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 border border-rose-300 dark:border-rose-800 text-[9px] uppercase px-2 py-0.5 font-extrabold shrink-0">
+                {t('lists.needMustHave')}
+              </Badge>
+            )}
+
+            {assignee && (
+              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full text-[10px] font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                <UserAvatar
+                  userId={assignee.user_id}
+                  name={assignee.full_name}
+                  src={assignee.avatar_url}
+                  className="h-3.5 w-3.5"
+                  fallbackClassName="text-[8px] bg-teal-600 text-white"
+                />
+                <span>{assignee.full_name?.split(' ')[0]}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {!storeMode && (
+          <div className="flex items-center gap-1 shrink-0 ml-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => handleOpenEditItem(item)}
+              className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+              title={t('common.edit')}
+            >
+              <Edit2 className="h-4 w-4" />
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => handleDeleteItem(item.id)}
+              className="h-8 w-8 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg"
+              title={t('common.delete')}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   if (loading) {
     return <div className="text-center py-16 text-slate-500 font-medium">{t('lists.loadingItems')}</div>
@@ -423,12 +537,12 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
           <div className="sm:col-span-2">
             <Select value={priority} onValueChange={(val) => setPriority(val as any)}>
               <SelectTrigger className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs">
-                <SelectValue placeholder={t('lists.priorityMedium')} />
+                <SelectValue placeholder={t('lists.needNormal')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="low">{t('lists.priorityLow')}</SelectItem>
-                <SelectItem value="medium">{t('lists.priorityMedium')}</SelectItem>
-                <SelectItem value="high">{t('lists.priorityHigh')}</SelectItem>
+                <SelectItem value="low">{t('lists.needNice')}</SelectItem>
+                <SelectItem value="medium">{t('lists.needNormal')}</SelectItem>
+                <SelectItem value="high">{t('lists.needMustHave')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -445,26 +559,78 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         </form>
       </Card>
 
-      {/* Toolbar - Search & Category/Status Filters */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-          <Input
-            placeholder={t('lists.searchItems')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-teal-500 text-xs sm:text-sm font-medium shadow-sm"
-          />
+      {/* Toolbar - Search, filters & view modes */}
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="relative w-full sm:w-80">
+            <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+            <Input
+              placeholder={t('lists.searchItems')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 h-11 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-2xl focus:border-teal-500 text-xs sm:text-sm font-medium shadow-sm"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Button
+              type="button"
+              variant={viewMode === 'aisle' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode(viewMode === 'aisle' ? 'list' : 'aisle')}
+              className="rounded-xl h-9 gap-1.5 text-xs font-semibold shrink-0"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              {viewMode === 'aisle' ? t('lists.listView') : t('lists.shopByAisle')}
+            </Button>
+            <Button
+              type="button"
+              variant={storeMode ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setStoreMode(!storeMode)}
+              className="rounded-xl h-9 gap-1.5 text-xs font-semibold shrink-0"
+              title={t('lists.storeModeHint')}
+            >
+              <Store className="h-3.5 w-3.5" />
+              {t('lists.storeMode')}
+            </Button>
+          </div>
         </div>
 
-        <Tabs value={filterStatus} onValueChange={(v) => setFilterStatus(v as ListItemFilter)} className="w-full sm:w-auto">
-          <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5 w-full sm:w-auto text-xs font-bold h-auto shadow-sm flex-wrap">
+        <Tabs value={filterStatus} onValueChange={(v) => setFilterStatus(v as ListItemFilter)} className="w-full">
+          <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5 w-full text-xs font-bold h-auto shadow-sm flex-wrap">
             <TabsTrigger value="all" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.allItems')} ({counts.all})</TabsTrigger>
             <TabsTrigger value="mine" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.myItems')} ({counts.mine})</TabsTrigger>
-            <TabsTrigger value="open" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.toBuy')} ({counts.open})</TabsTrigger>
-            <TabsTrigger value="done" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.completed')} ({counts.done})</TabsTrigger>
+            <TabsTrigger value="open" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.stillNeeded')} ({counts.open})</TabsTrigger>
+            <TabsTrigger value="done" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.inCart')} ({counts.done})</TabsTrigger>
           </TabsList>
         </Tabs>
+
+        {categories.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('all')}
+              className={`px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-colors ${
+                selectedCategory === 'all' ? 'bg-teal-600 text-white' : 'bg-secondary text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {t('lists.allAisles')}
+            </button>
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-colors ${
+                  selectedCategory === cat ? 'bg-teal-600 text-white' : 'bg-secondary text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {categoryLabel(cat, t)}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Edit Item Dialog Modal */}
@@ -523,15 +689,15 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">{t('tasks.priority')}</Label>
+                <Label className="text-xs text-slate-700 dark:text-slate-300 font-bold">{t('lists.needLevel')}</Label>
                 <Select value={editPriority} onValueChange={(val) => setEditPriority(val as any)}>
                   <SelectTrigger className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl h-11 font-medium text-xs">
-                    <SelectValue placeholder={t('lists.priorityMedium')} />
+                    <SelectValue placeholder={t('lists.needNormal')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="low">{t('lists.priorityLow')}</SelectItem>
-                    <SelectItem value="medium">{t('lists.priorityMedium')}</SelectItem>
-                    <SelectItem value="high">{t('lists.priorityHigh')}</SelectItem>
+                    <SelectItem value="low">{t('lists.needNice')}</SelectItem>
+                    <SelectItem value="medium">{t('lists.needNormal')}</SelectItem>
+                    <SelectItem value="high">{t('lists.needMustHave')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -574,92 +740,21 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
             {t('lists.noItemsDesc')}
           </p>
         </div>
-      ) : (
-        <div className="space-y-2.5">
-          {filteredItems.map((item) => {
-            const assignee = members.find((m) => m.user_id === item.assigned_to)
-
-            return (
-              <div
-                key={item.id}
-                className={`flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 ${item.is_checked
-                  ? 'bg-slate-100/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 opacity-60'
-                  : 'studio-panel border-slate-200/80 dark:border-slate-800/80 hover:border-teal-500/40'
-                  }`}
-              >
-                <div className="flex items-center gap-3.5 flex-1 min-w-0">
-                  <Checkbox
-                    checked={item.is_checked}
-                    onCheckedChange={() => handleToggleItem(item.id, item.is_checked)}
-                    className="h-5 w-5 rounded-md border-teal-500 data-[state=checked]:bg-teal-600 data-[state=checked]:text-white shrink-0"
-                  />
-
-                  <div className="flex items-center gap-2 flex-1 min-w-0 truncate flex-wrap">
-                    <span
-                      className={`text-sm font-bold truncate ${item.is_checked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
-                        }`}
-                    >
-                      {item.title}
-                    </span>
-
-                    {item.quantity && (
-                      <Badge variant="outline" className="text-[10px] font-mono border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
-                        {item.quantity}
-                      </Badge>
-                    )}
-
-                    {item.category && (
-                      <Badge className="teal-badge text-[9px] uppercase px-2 py-0.5 font-extrabold shrink-0">
-                        {item.category}
-                      </Badge>
-                    )}
-
-                    {item.priority === 'high' && (
-                      <Badge className="bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 border border-rose-300 dark:border-rose-800 text-[9px] uppercase px-2 py-0.5 font-extrabold shrink-0">
-                        {t('priority.high')}
-                      </Badge>
-                    )}
-
-                    {assignee && (
-                      <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full text-[10px] font-bold text-slate-700 dark:text-slate-300 shrink-0">
-                        <UserAvatar
-                          userId={assignee.user_id}
-                          name={assignee.full_name}
-                          src={assignee.avatar_url}
-                          className="h-3.5 w-3.5"
-                          fallbackClassName="text-[8px] bg-teal-600 text-white"
-                        />
-                        <span>{assignee.full_name?.split(' ')[0]}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0 ml-2">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleOpenEditItem(item)}
-                    className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-                    title={t('common.edit')}
-                  >
-                    <Edit2 className="h-4 w-4" />
-                  </Button>
-
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleDeleteItem(item.id)}
-                    className="h-8 w-8 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg"
-                    title={t('common.delete')}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
+      ) : viewMode === 'aisle' ? (
+        <div className="space-y-6">
+          {aisleGroups.map(([cat, groupItems]) => (
+            <section key={cat} className="space-y-2.5">
+              <div className="flex items-center gap-2 px-1">
+                <ListIcon className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{categoryLabel(cat, t)}</h3>
+                <Badge variant="secondary" className="text-[10px] font-mono">{groupItems.length}</Badge>
               </div>
-            )
-          })}
+              <div className="space-y-2.5">{groupItems.map(renderItem)}</div>
+            </section>
+          ))}
         </div>
+      ) : (
+        <div className="space-y-2.5">{filteredItems.map(renderItem)}</div>
       )}
     </div>
   )

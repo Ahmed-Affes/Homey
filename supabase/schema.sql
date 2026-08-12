@@ -135,6 +135,7 @@ create table if not exists list_items (
   is_checked boolean default false,
   assigned_to uuid references auth.users(id) on delete set null,
   category text,
+  priority text default 'medium' check (priority in ('low', 'medium', 'high')),
   created_at timestamptz default now()
 );
 

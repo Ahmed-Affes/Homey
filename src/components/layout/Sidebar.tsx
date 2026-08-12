@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard,
   MessageSquare,
@@ -12,34 +12,51 @@ import {
   Settings,
   Home,
   LogOut,
+  Sparkles,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getRoleLabelI18n } from '@/lib/roles'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
+import { usePresence } from '@/components/providers/PresenceProvider'
 import { Badge } from '@/components/ui/badge'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Button } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
-import { motion } from 'framer-motion'
 
-const NAV_KEYS = [
-  { key: 'nav.dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { key: 'nav.chat', href: '/chat', icon: MessageSquare },
-  { key: 'nav.tasks', href: '/tasks', icon: CheckSquare },
-  { key: 'nav.calendar', href: '/calendar', icon: Calendar },
-  { key: 'nav.lists', href: '/lists', icon: ListTodo },
-  { key: 'nav.family', href: '/family', icon: Users },
-  { key: 'nav.settings', href: '/settings', icon: Settings },
+const NAV_SECTIONS = [
+  {
+    labelKey: 'navSection.overview',
+    items: [{ key: 'nav.dashboard', href: '/dashboard', icon: LayoutDashboard }],
+  },
+  {
+    labelKey: 'navSection.connect',
+    items: [{ key: 'nav.chat', href: '/chat', icon: MessageSquare }],
+  },
+  {
+    labelKey: 'navSection.plan',
+    items: [
+      { key: 'nav.tasks', href: '/tasks', icon: CheckSquare },
+      { key: 'nav.calendar', href: '/calendar', icon: Calendar },
+      { key: 'nav.lists', href: '/lists', icon: ListTodo },
+    ],
+  },
+  {
+    labelKey: 'navSection.household',
+    items: [
+      { key: 'nav.family', href: '/family', icon: Users },
+      { key: 'nav.settings', href: '/settings', icon: Settings },
+    ],
+  },
 ] as const
 
 export function Sidebar() {
   const pathname = usePathname()
-  const router = useRouter()
   const supabase = createClient()
   const { t } = useTranslation()
-  const { currentHousehold, userProfile, setCurrentHousehold, setUserProfile } = useHouseholdStore()
+  const { currentHousehold, userProfile, members, setCurrentHousehold, setUserProfile } = useHouseholdStore()
+  const { onlineCount } = usePresence()
 
   const handleSignOut = async () => {
     try {
@@ -53,79 +70,127 @@ export function Sidebar() {
     }
   }
 
+  const isActive = (href: string) =>
+    pathname === href || (href !== '/dashboard' && pathname.startsWith(href))
+
   return (
-    <aside className="hidden md:flex md:w-[260px] md:flex-col md:fixed md:inset-y-0 z-30 glass-panel border-r border-border/60">
+    <aside className="hidden md:flex md:w-[272px] md:flex-col md:fixed md:inset-y-0 z-30 border-r border-border/50 bg-background/95 backdrop-blur-xl">
       {/* Brand */}
-      <div className="flex items-center gap-3 px-5 h-[4.5rem] border-b border-border/60">
-        <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 shrink-0">
-          <Home className="h-4.5 w-4.5" />
+      <div className="flex items-center gap-3 px-5 h-[4.25rem] border-b border-border/40">
+        <div className="relative h-9 w-9 rounded-[10px] bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+          <Home className="h-4 w-4" strokeWidth={2.25} />
+          <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-background" />
         </div>
-        <div>
-          <span className="font-semibold text-base tracking-tight text-foreground">Homey</span>
-          <p className="text-[10px] text-muted-foreground font-medium tracking-wide uppercase">Family OS</p>
+        <div className="min-w-0">
+          <span className="font-semibold text-[15px] tracking-tight text-foreground leading-none">Homey</span>
+          <p className="text-[11px] text-muted-foreground mt-1">{t('nav.tagline')}</p>
         </div>
       </div>
 
-      {/* Household pill */}
-      <div className="px-4 pt-4">
-        <div className="px-3.5 py-3 rounded-xl bg-secondary/60 border border-border/60">
-          <div className="flex items-center justify-between gap-2">
+      {/* Household card */}
+      <div className="px-4 pt-4 pb-2">
+        <div className="rounded-xl border border-border/50 bg-gradient-to-br from-secondary/80 to-secondary/30 p-3.5 space-y-3">
+          <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="section-label mb-0.5">Household</p>
-              <p className="text-sm font-medium text-foreground truncate">
-                {currentHousehold?.name || 'My Family'}
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/80 mb-1">
+                {t('nav.household')}
+              </p>
+              <p className="text-sm font-semibold text-foreground truncate leading-snug">
+                {currentHousehold?.name || t('nav.defaultHousehold')}
               </p>
             </div>
-            <Badge variant="secondary" className="teal-badge text-[10px] px-2 py-0 shrink-0 capitalize">
+            <Badge variant="outline" className="text-[10px] px-2 py-0 shrink-0 capitalize border-border/60 bg-background/50">
               {getRoleLabelI18n(userProfile?.role, t)}
             </Badge>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex -space-x-2">
+              {members.slice(0, 4).map((m) => (
+                <UserAvatar
+                  key={m.id}
+                  userId={m.user_id}
+                  name={m.full_name}
+                  src={m.avatar_url}
+                  className="h-7 w-7 ring-2 ring-background"
+                  fallbackClassName="bg-indigo-600 text-white text-[9px] font-medium"
+                />
+              ))}
+              {members.length > 4 && (
+                <span className="h-7 w-7 rounded-full bg-muted ring-2 ring-background flex items-center justify-center text-[9px] font-semibold text-muted-foreground">
+                  +{members.length - 4}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="font-medium">{t('nav.membersOnline', { count: onlineCount, total: members.length })}</span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Nav */}
-      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-        {NAV_KEYS.map((item) => {
-          const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
-          return (
-            <Link key={item.key} href={item.href} className="block relative">
-              {isActive && (
-                <motion.div
-                  layoutId="sidebar-active"
-                  className="absolute inset-0 rounded-lg bg-indigo-500/10 border border-indigo-500/20"
-                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                />
-              )}
-              <span
-                className={cn(
-                  'relative flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors',
-                  isActive
-                    ? 'text-indigo-600 dark:text-indigo-400'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
-                )}
-              >
-                <item.icon className={cn('h-4 w-4 shrink-0', isActive && 'text-indigo-500 dark:text-indigo-400')} />
-                {t(item.key)}
-              </span>
-            </Link>
-          )
-        })}
+      {/* Navigation */}
+      <nav className="flex-1 px-3 py-2 overflow-y-auto space-y-5">
+        {NAV_SECTIONS.map((section) => (
+          <div key={section.labelKey}>
+            <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">
+              {t(section.labelKey)}
+            </p>
+            <div className="space-y-0.5">
+              {section.items.map((item) => {
+                const active = isActive(item.href)
+                return (
+                  <Link
+                    key={item.key}
+                    href={item.href}
+                    className={cn(
+                      'group relative flex items-center gap-3 px-3 py-2.5 text-[13px] font-medium rounded-lg transition-all duration-200',
+                      active
+                        ? 'text-foreground bg-indigo-500/10'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60'
+                    )}
+                  >
+                    {active && (
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-indigo-500" />
+                    )}
+                    <span
+                      className={cn(
+                        'flex h-8 w-8 items-center justify-center rounded-lg transition-colors shrink-0',
+                        active
+                          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
+                          : 'bg-secondary/50 text-muted-foreground group-hover:bg-secondary group-hover:text-foreground'
+                      )}
+                    >
+                      <item.icon className="h-4 w-4" strokeWidth={active ? 2.25 : 2} />
+                    </span>
+                    <span className="truncate">{t(item.key)}</span>
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       {/* Profile footer */}
-      <div className="p-3 border-t border-border/60">
-        <div className="flex items-center gap-2 p-2 rounded-xl hover:bg-secondary/50 transition-colors">
+      <div className="p-3 border-t border-border/40">
+        <div className="flex items-center gap-2 p-2 rounded-xl bg-secondary/30 border border-border/40">
           <Link href={`/profile/${userProfile?.user_id}`} className="flex items-center gap-2.5 flex-1 min-w-0">
             <UserAvatar
               userId={userProfile?.user_id}
               name={userProfile?.full_name}
               src={userProfile?.avatar_url}
-              className="h-8 w-8 ring-2 ring-indigo-500/20 shrink-0"
+              className="h-9 w-9 ring-2 ring-indigo-500/20 shrink-0"
               fallbackClassName="bg-indigo-600 text-white text-xs font-medium"
+              showPresence={false}
             />
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground truncate">{userProfile?.full_name || 'Member'}</p>
-              <p className="text-[11px] text-indigo-500 dark:text-indigo-400">{t('nav.viewProfile')}</p>
+              <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <Sparkles className="h-3 w-3 text-indigo-500/70" />
+                {t('nav.viewProfile')}
+              </p>
             </div>
           </Link>
           <Button

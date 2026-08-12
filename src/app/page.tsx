@@ -24,7 +24,7 @@ import {
   Shield,
 } from 'lucide-react'
 import { ScrollReveal, ScrollRevealItem } from '@/components/design/motion'
-import { ParticleBackground } from '@/components/design/ParticleBackground'
+import { AmbientBackground } from '@/components/design/AmbientBackground'
 
 type DemoTab = 'dashboard' | 'chores' | 'lists' | 'calendar' | 'chat'
 
@@ -73,7 +73,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground relative overflow-x-hidden">
-      <ParticleBackground className="fixed inset-0 pointer-events-none z-0 opacity-50" />
+      <AmbientBackground className="opacity-50" />
       <div className="fixed top-20 left-1/4 w-96 h-96 bg-indigo-500/8 rounded-full blur-3xl pointer-events-none" />
       <div className="fixed bottom-20 right-1/4 w-80 h-80 bg-violet-500/8 rounded-full blur-3xl pointer-events-none" />
 
