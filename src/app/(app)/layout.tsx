@@ -52,13 +52,13 @@ function AppShell({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className={cn(
         'flex-1 md:pl-[272px] flex flex-col min-w-0 relative',
-        isChat ? 'h-svh overflow-hidden pb-nav-safe md:pb-0' : 'min-h-screen overflow-x-hidden pb-nav-safe md:pb-0'
+        isChat ? 'h-svh overflow-hidden pb-0' : 'min-h-screen overflow-x-hidden pb-nav-safe md:pb-0'
       )}>
         <Header notifications={notifications} />
         <main className={cn(
           'flex-1 min-w-0 min-h-0',
           isChat
-            ? 'p-2 sm:p-3 md:p-4 max-w-none overflow-hidden flex flex-col'
+            ? 'px-2 pt-2 pb-0 md:p-4 max-w-none overflow-hidden flex flex-col bg-background'
             : 'p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto overflow-x-hidden'
         )}>
           {children}

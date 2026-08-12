@@ -534,25 +534,60 @@ export function TaskKanbanView({
         )}
 
         {members.length > 0 && (
-          <div className="studio-panel p-4 space-y-3">
+          <div className="studio-panel p-4 space-y-3 flex flex-col">
             <p className="section-label flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> {t('tasks.workload')}</p>
-            <div className="space-y-2">
-              {memberWorkload.map(({ member, count }) => (
-                <div key={member.id} className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <UserAvatar
-                      userId={member.user_id}
-                      name={member.full_name}
-                      src={member.avatar_url}
-                      className="h-6 w-6"
-                      fallbackClassName="text-[9px] bg-indigo-600 text-white"
-                    />
-                    <span className="text-xs font-medium truncate">{member.full_name?.split(' ')[0]}</span>
+            <div className="space-y-2.5">
+              {memberWorkload.map(({ member, count }) => {
+                const maxCount = Math.max(...memberWorkload.map((w) => w.count), 1)
+                const pct = maxCount > 0 ? Math.round((count / maxCount) * 100) : 0
+                return (
+                  <div key={member.id} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <UserAvatar
+                          userId={member.user_id}
+                          name={member.full_name}
+                          src={member.avatar_url}
+                          className="h-6 w-6"
+                          fallbackClassName="text-[9px] bg-indigo-600 text-white"
+                        />
+                        <span className="text-xs font-medium truncate">{member.full_name?.split(' ')[0]}</span>
+                      </div>
+                      <span className="text-xs font-mono text-muted-foreground shrink-0">{t('tasks.openCount', { n: count })}</span>
+                    </div>
+                    <div className="h-1 rounded-full bg-secondary/80 overflow-hidden">
+                      <div
+                        className={cn('h-full rounded-full transition-all', count > 0 ? 'bg-indigo-500' : 'bg-transparent')}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </div>
-                  <span className="text-xs font-mono text-muted-foreground shrink-0">{t('tasks.openCount', { n: count })}</span>
-                </div>
-              ))}
+                )
+              })}
             </div>
+            {memberWorkload.length > 0 && (
+              <div className="pt-2 mt-auto border-t border-border/50 space-y-2">
+                <div className="flex items-center justify-between text-[10px]">
+                  <span className="text-muted-foreground">{t('tasks.workloadTotal')}</span>
+                  <span className="font-mono font-semibold">
+                    {memberWorkload.reduce((s, w) => s + w.count, 0)} {t('tasks.workloadOpen')}
+                  </span>
+                </div>
+                {memberWorkload[0]?.count > 0 && (
+                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                    {t('tasks.workloadBusiest', { name: memberWorkload[0].member.full_name?.split(' ')[0] || '' })}
+                  </p>
+                )}
+                <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                  {COLUMNS.slice(0, 2).map((col) => (
+                    <div key={col.id} className="rounded-md bg-secondary/40 px-2 py-1.5 text-center">
+                      <p className="text-sm font-semibold font-mono">{byColumn[col.id].length}</p>
+                      <p className="text-[9px] text-muted-foreground truncate">{col.mobileLabel}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

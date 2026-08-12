@@ -16,11 +16,15 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { presenceDotClass } from '@/components/ui/PresenceIndicator'
 
-const MODES: { id: PresenceMode; icon: typeof Circle; color: string }[] = [
-  { id: 'online', icon: Circle, color: 'text-emerald-500' },
-  { id: 'invisible', icon: EyeOff, color: 'text-muted-foreground' },
-  { id: 'dnd', icon: BellOff, color: 'text-rose-500' },
-  { id: 'sleeping', icon: Moon, color: 'text-indigo-500' },
+const MODES: {
+  id: PresenceMode
+  icon: typeof Circle
+  dotClass: string
+}[] = [
+  { id: 'online', icon: Circle, dotClass: 'bg-emerald-500' },
+  { id: 'invisible', icon: EyeOff, dotClass: 'bg-zinc-400' },
+  { id: 'dnd', icon: BellOff, dotClass: 'bg-red-500' },
+  { id: 'sleeping', icon: Moon, dotClass: 'bg-indigo-500' },
 ]
 
 export function PresenceStatusPicker({ compact }: { compact?: boolean }) {
@@ -29,6 +33,17 @@ export function PresenceStatusPicker({ compact }: { compact?: boolean }) {
   const { t } = useTranslation()
   const activity = userProfile?.user_id ? getActivity(userProfile.user_id) : 'online'
   const dotClass = presenceDotClass(selfMode, activity)
+
+  const triggerLabel =
+    selfMode === 'dnd'
+      ? t('presence.mode.dnd')
+      : selfMode === 'sleeping'
+        ? t('presence.mode.sleeping')
+        : selfMode === 'invisible'
+          ? t('presence.mode.invisible')
+          : activity === 'away'
+            ? t('presence.away')
+            : t('presence.mode.online')
 
   return (
     <DropdownMenu>
@@ -39,23 +54,31 @@ export function PresenceStatusPicker({ compact }: { compact?: boolean }) {
         )}
         title={t('presence.setStatus')}
       >
-        <span className={cn('h-2 w-2 rounded-full shrink-0', dotClass)} />
+        <span className={cn('h-2.5 w-2.5 rounded-full shrink-0 ring-2 ring-background', dotClass)} />
         {!compact && (
-          <span className="hidden lg:inline max-w-[96px] truncate">{t(`presence.mode.${selfMode}`)}</span>
+          <span className="hidden lg:inline max-w-[96px] truncate">{triggerLabel}</span>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
+      <DropdownMenuContent align="end" className="w-60 rounded-xl p-1.5">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1">
             {t('presence.setStatus')}
           </DropdownMenuLabel>
-          {MODES.map(({ id, icon: Icon, color }) => (
+          <div className="flex items-center gap-3 px-2 py-1.5 mb-1 text-[10px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" /> {t('presence.online')}</span>
+            <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-yellow-500" /> {t('presence.away')}</span>
+            <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-red-500" /> {t('presence.dnd')}</span>
+          </div>
+          {MODES.map(({ id, icon: Icon, dotClass: modeDot }) => (
             <DropdownMenuItem
               key={id}
               onClick={() => void setPresenceMode(id)}
               className="gap-2.5 cursor-pointer rounded-lg py-2"
             >
-              <Icon className={cn('h-4 w-4 shrink-0', color)} />
+              <span className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-secondary/60 shrink-0">
+                <span className={cn('absolute bottom-1 right-1 h-2 w-2 rounded-full ring-2 ring-popover', modeDot)} />
+                <Icon className="h-4 w-4 text-muted-foreground" />
+              </span>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium leading-tight">{t(`presence.mode.${id}`)}</p>
                 <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">{t(`presence.modeDesc.${id}`)}</p>

@@ -420,8 +420,8 @@ function ChatPageContent() {
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-hidden">
-        <div className="flex items-center justify-between gap-2 pb-2 shrink-0">
+    <div className="flex flex-col h-full min-h-0 overflow-hidden max-md:pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]">
+        <div className="flex items-center justify-between gap-2 pb-1.5 shrink-0">
           <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-500">{t('chat.badge')}</p>
             <h1 className="text-base font-semibold leading-tight">{t('chat.title')}</h1>

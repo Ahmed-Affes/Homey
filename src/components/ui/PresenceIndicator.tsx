@@ -26,10 +26,16 @@ function modeLabel(mode: PresenceMode, activity: string, t: (k: string) => strin
 
 export function presenceDotClass(mode: PresenceMode, activity: string): string {
   if (mode === 'invisible' || activity === 'offline') return 'bg-zinc-400 dark:bg-zinc-600'
-  if (mode === 'dnd') return 'bg-rose-500'
+  if (mode === 'dnd') return 'bg-red-500 ring-red-500/30'
   if (mode === 'sleeping') return 'bg-indigo-500'
-  if (activity === 'away') return 'bg-amber-500'
-  return 'bg-emerald-500'
+  if (activity === 'away') return 'bg-yellow-500 ring-yellow-500/30'
+  return 'bg-emerald-500 ring-emerald-500/30'
+}
+
+/** Dot + ring for avatar overlays */
+export function presenceDotRingClass(mode: PresenceMode, activity: string): string {
+  const base = presenceDotClass(mode, activity)
+  return cn(base, mode === 'dnd' || activity === 'away' || (mode === 'online' && activity === 'online') ? 'ring-2 ring-background' : 'ring-2 ring-background')
 }
 
 export function PresenceLabel({ userId }: { userId: string }) {
@@ -54,13 +60,13 @@ export function PresenceLabel({ userId }: { userId: string }) {
   const label = modeLabel(mode, activity, t)
   const color =
     mode === 'dnd'
-      ? 'text-rose-600 dark:text-rose-400'
+      ? 'text-red-600 dark:text-red-400'
       : mode === 'sleeping'
         ? 'text-indigo-600 dark:text-indigo-400'
         : mode === 'invisible'
           ? 'text-muted-foreground'
           : activity === 'away'
-            ? 'text-amber-600 dark:text-amber-400'
+            ? 'text-yellow-600 dark:text-yellow-400'
             : 'text-emerald-600 dark:text-emerald-400'
 
   return <span className={cn('text-[10px]', color)}>{label}</span>

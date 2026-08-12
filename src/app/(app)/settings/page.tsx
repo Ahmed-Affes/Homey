@@ -10,7 +10,8 @@ import { Switch } from '@/components/ui/switch'
 import { toast } from 'sonner'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
-import { SettingsShell, Bell, Save, FileText, Download } from '@/components/settings/SettingsShell'
+import { SettingsShell, Bell, Save, FileText, Download, Shield } from '@/components/settings/SettingsShell'
+import { PresenceStatusPicker } from '@/components/layout/PresenceStatusPicker'
 import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm'
 import { useRouter } from 'next/navigation'
 import { LogOut } from 'lucide-react'
@@ -240,7 +241,17 @@ export default function SettingsPage() {
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-border">
+                  <div className="pt-4 border-t border-border/60">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 p-3 rounded-xl bg-secondary/30 border border-border/50">
+                      <div>
+                        <p className="text-sm font-semibold flex items-center gap-2">
+                          <Shield className="h-4 w-4 text-indigo-500" /> {t('presence.setStatus')}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">{t('settings.presenceDesc')}</p>
+                      </div>
+                      <PresenceStatusPicker />
+                    </div>
+
                     <div className="flex items-center justify-between mb-3">
                       <h3 className="text-sm font-semibold flex items-center gap-2">
                         <Bell className="h-4 w-4 text-indigo-500" /> {t('settings.notificationsSection')}
