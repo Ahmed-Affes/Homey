@@ -4,6 +4,7 @@ import { useEffect, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import type { Notification } from '@/types/database'
+import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 import { formatNotificationText } from '@/lib/notifications/types'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { toast } from 'sonner'
@@ -44,7 +45,7 @@ export function useNotificationsInternal() {
           table: 'notifications',
           filter: `user_id=eq.${userProfile.user_id}`,
         },
-        (payload) => {
+        (payload: RealtimePostgresChangesPayload<Notification>) => {
           const n = payload.new as Notification
           setUnreadCount(useHouseholdStore.getState().unreadCount + 1)
 

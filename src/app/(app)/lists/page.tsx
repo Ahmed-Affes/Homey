@@ -14,6 +14,7 @@ import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { ListsShelfView, type ListWithStats } from '@/components/lists/ListsShelfView'
 import { emitNotification } from '@/lib/notifications/client'
+import { List, ListItem } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
 
 export default function ListsPage() {
@@ -53,7 +54,7 @@ export default function ListsPage() {
         .order('created_at', { ascending: false })
 
       if (listsData) {
-        const listIds = listsData.map((l) => l.id)
+        const listIds = listsData.map((l: List) => l.id)
         if (listIds.length > 0) {
           const { data: itemsData } = await supabase
             .from('list_items')
@@ -61,13 +62,13 @@ export default function ListsPage() {
             .in('list_id', listIds)
 
           const statsMap: Record<string, { total: number; completed: number }> = {}
-          itemsData?.forEach((item) => {
+          itemsData?.forEach((item: Pick<ListItem, 'list_id' | 'is_checked'>) => {
             if (!statsMap[item.list_id]) statsMap[item.list_id] = { total: 0, completed: 0 }
             statsMap[item.list_id].total += 1
             if (item.is_checked) statsMap[item.list_id].completed += 1
           })
 
-          setLists(listsData.map((l) => ({
+          setLists(listsData.map((l: List) => ({
             ...l,
             totalItems: statsMap[l.id]?.total || 0,
             completedItems: statsMap[l.id]?.completed || 0,
@@ -147,7 +148,7 @@ export default function ListsPage() {
 
       const { data: items } = await supabase.from('list_items').select('*').eq('list_id', l.id)
       if (items && items.length > 0) {
-        await supabase.from('list_items').insert(items.map((i) => ({
+        await supabase.from('list_items').insert(items.map((i: ListItem) => ({
           list_id: newList.id, title: i.title, quantity: i.quantity, category: i.category, is_checked: false, assigned_to: i.assigned_to,
         })))
       }

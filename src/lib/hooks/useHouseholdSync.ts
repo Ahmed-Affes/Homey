@@ -3,6 +3,8 @@
 import { useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
+import type { Household, Profile } from '@/types/database'
+import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 
 /** Subscribe to realtime profile & membership changes for live household sync */
 export function useHouseholdSync() {
@@ -34,7 +36,7 @@ export function useHouseholdSync() {
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'households', filter: `id=eq.${householdId}` },
-        (payload) => {
+        (payload: RealtimePostgresChangesPayload<Household>) => {
           setCurrentHousehold(payload.new as NonNullable<typeof currentHousehold>)
         }
       )
@@ -55,7 +57,7 @@ export function useHouseholdSync() {
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `user_id=eq.${userId}` },
-        (payload) => {
+        (payload: RealtimePostgresChangesPayload<Profile>) => {
           setUserProfile(payload.new as NonNullable<ReturnType<typeof useHouseholdStore.getState>['userProfile']>)
         }
       )

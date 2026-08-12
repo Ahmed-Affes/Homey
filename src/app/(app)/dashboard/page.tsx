@@ -90,18 +90,18 @@ export default function DashboardPage() {
 
         if (userProfile) {
           const { data: pts } = await supabase.from('points_transactions').select('points').eq('user_id', userProfile.user_id)
-          setUserPoints(pts ? pts.reduce((acc, curr) => acc + curr.points, 0) : 0)
+          setUserPoints(pts ? pts.reduce((acc: number, curr: { points: number }) => acc + curr.points, 0) : 0)
         }
 
         const activities: ActivityItem[] = []
-        taskData?.forEach((task) => activities.push({
+        taskData?.forEach((task: Task) => activities.push({
           id: `t_${task.id}`,
           title: t('dashboard.taskActivity', { title: task.title, status: taskStatusLabel(task.status, t) }),
           time: task.created_at,
           type: 'task',
           actorName: t('common.familyMember'),
         }))
-        eventData?.forEach((e) => activities.push({
+        eventData?.forEach((e: Event) => activities.push({
           id: `e_${e.id}`,
           title: t('dashboard.eventActivity', { title: e.title }),
           time: e.created_at,

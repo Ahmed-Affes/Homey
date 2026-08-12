@@ -41,7 +41,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ userId: 
         try {
           const { data: assigneeRows } = await supabase.from('task_assignees').select('task_id').eq('user_id', targetUserId)
           if (assigneeRows && assigneeRows.length > 0) {
-            const { data: taskData } = await supabase.from('tasks').select('*').in('id', assigneeRows.map((a) => a.task_id))
+            const { data: taskData } = await supabase.from('tasks').select('*').in('id', assigneeRows.map((a: { task_id: string }) => a.task_id))
             if (taskData) setTasks(taskData)
           }
         } catch (taskErr) {
@@ -56,7 +56,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ userId: 
             .order('created_at', { ascending: false })
           if (pts) {
             setTransactions(pts)
-            setTotalPoints(pts.reduce((acc, curr) => acc + curr.points, 0))
+            setTotalPoints(pts.reduce((acc: number, curr: PointsTransaction) => acc + curr.points, 0))
           }
         } catch (ptsErr) {
           console.warn('Error fetching points transactions:', ptsErr)
@@ -66,7 +66,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ userId: 
           const memberUserIds = members.map((m) => m.user_id)
           const { data: allPts } = await supabase.from('points_transactions').select('user_id, points').in('user_id', memberUserIds)
           const pointsMap: Record<string, number> = {}
-          allPts?.forEach((p) => { pointsMap[p.user_id] = (pointsMap[p.user_id] || 0) + p.points })
+          allPts?.forEach((p: { user_id: string; points: number }) => { pointsMap[p.user_id] = (pointsMap[p.user_id] || 0) + p.points })
           const ranked: LeaderboardMember[] = members.map((m) => ({
             profile: m,
             points: pointsMap[m.user_id] || 0,

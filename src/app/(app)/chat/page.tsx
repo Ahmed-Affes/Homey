@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import { Message, Profile } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 
 function ChatLoading() {
   const { t } = useTranslation()
@@ -187,7 +188,7 @@ function ChatPageContent() {
           table: 'messages',
           filter: `conversation_id=eq.${activeConvId}`,
         },
-        (payload) => {
+        (payload: RealtimePostgresChangesPayload<Message>) => {
           const newMsg = payload.new as Message
           setMessages((prev) => {
             if (prev.some((m) => m.id === newMsg.id)) return prev
