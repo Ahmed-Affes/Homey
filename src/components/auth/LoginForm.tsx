@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -17,7 +17,21 @@ export function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const redirectTo = searchParams.get('redirectTo') || '/dashboard'
+  const urlError = searchParams.get('error')
   const supabase = createClient()
+
+  useEffect(() => {
+    if (urlError) {
+      toast.error(decodeURIComponent(urlError))
+    }
+    const hash = window.location.hash.replace(/^#/, '')
+    if (!hash) return
+    const params = new URLSearchParams(hash)
+    const description = params.get('error_description')
+    if (description) {
+      toast.error(decodeURIComponent(description.replace(/\+/g, ' ')))
+    }
+  }, [urlError])
 
   const [mode, setMode] = useState<AuthMode>('password')
   const [email, setEmail] = useState('')

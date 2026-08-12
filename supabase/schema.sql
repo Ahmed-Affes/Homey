@@ -450,24 +450,52 @@ create policy "Authenticated users can insert points transactions"
 
 -- Automatic Profile Creation Trigger on Auth Signup
 create or replace function public.handle_new_user()
-returns trigger as $$
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
 declare
-  signup_role text := new.raw_user_meta_data->>'role';
+  signup_role text := coalesce(new.raw_user_meta_data->>'role', '');
   has_signup_role boolean := signup_role in ('admin', 'member', 'child');
+  display_name text := coalesce(
+    nullif(trim(new.raw_user_meta_data->>'full_name'), ''),
+    nullif(trim(new.raw_user_meta_data->>'name'), ''),
+    nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+    'Member'
+  );
+  avatar text := coalesce(
+    nullif(new.raw_user_meta_data->>'avatar_url', ''),
+    nullif(new.raw_user_meta_data->>'picture', '')
+  );
 begin
   insert into public.profiles (user_id, full_name, avatar_url, role, role_setup_complete)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)),
-    new.raw_user_meta_data->>'avatar_url',
+    display_name,
+    avatar,
     case when has_signup_role then signup_role else 'member' end,
     has_signup_role
-  );
+  )
+  on conflict (user_id) do update set
+    full_name = excluded.full_name,
+    avatar_url = coalesce(excluded.avatar_url, public.profiles.avatar_url);
   return new;
+exception
+  when undefined_column then
+    insert into public.profiles (user_id, full_name, avatar_url, role)
+    values (
+      new.id,
+      display_name,
+      avatar,
+      case when has_signup_role then signup_role else 'member' end
+    )
+    on conflict (user_id) do nothing;
+    return new;
 end;
-$$ language plpgsql security definer;
+$$;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
-  for each row execute procedure public.handle_new_user();
+  for each row execute function public.handle_new_user();

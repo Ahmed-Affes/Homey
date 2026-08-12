@@ -21,7 +21,8 @@ export async function GET(request: Request) {
   const supabase = await createClient()
   const { error } = await supabase.auth.exchangeCodeForSession(code)
   if (error) {
-    return NextResponse.redirect(redirectUrl(origin, '/login?error=Could not authenticate user', forwardedHost))
+    const msg = encodeURIComponent(error.message || 'Could not authenticate user')
+    return NextResponse.redirect(redirectUrl(origin, `/login?error=${msg}`, forwardedHost))
   }
 
   const { data: { user } } = await supabase.auth.getUser()
