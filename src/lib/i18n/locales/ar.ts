@@ -522,6 +522,7 @@ export const ar: MessageTree = {
     needVotesToPlan: 'يجب أن يصوّت نصف العائلة على الأقل قبل التخطيط.',
     voteFirst: 'صوّت أولاً',
     needMoreVotes: 'المزيد من الأصوات',
+    cannotEditOthersMeal: 'فقط من خطّط الوجبة (أو مدير الأسرة) يمكنه التعديل أو الحذف.',
     status: { planned: 'مخطط', cooking: 'يطبخ', done: 'منتهي', skipped: 'تخطي' },
     type: { breakfast: 'فطور', lunch: 'غداء', dinner: 'عشاء', snack: 'وجبة خفيفة' },
     emptySlot: 'لا شيء مخطط — أضف وجبة.',

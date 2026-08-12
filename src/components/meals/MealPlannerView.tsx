@@ -32,12 +32,15 @@ import {
   missingIngredients,
   parseIngredients,
   toDateStr,
+  canManageMealPlan,
+  canUpdateMealProgress,
   type MealIngredient,
   type MealPlanRow,
   type MealType,
   type MealWishRow,
 } from '@/lib/meals/mealHelpers'
 import { toggleMealWishVote } from '@/lib/meals/wishVote'
+import { postMealWish } from '@/lib/meals/postWish'
 import { PlanMealDialog } from '@/components/meals/PlanMealDialog'
 import { MealWishVoteCard } from '@/components/meals/MealWishVoteCard'
 import { leadingWishId, wishVoteStats, canPlanWishFromStats } from '@/lib/meals/wishVoteProgress'
@@ -196,6 +199,10 @@ export function MealPlannerView() {
   }
 
   const openEdit = (plan: MealPlanRow) => {
+    if (!canManageMealPlan(plan, userProfile?.user_id, userProfile?.role)) {
+      toast.error(t('meals.cannotEditOthersMeal'))
+      return
+    }
     setEditing(plan)
     setPlanFromWish(null)
     setCreateDefaults(null)
@@ -216,6 +223,10 @@ export function MealPlannerView() {
     ingredients: MealIngredient[]
   }) => {
     if (!currentHousehold || !userProfile || !dishName.trim()) return
+    if (editing && !canManageMealPlan(editing, userProfile.user_id, userProfile.role)) {
+      toast.error(t('meals.cannotEditOthersMeal'))
+      return
+    }
     setSubmitting(true)
     try {
       const chef = chefId !== 'unassigned' ? chefId : null
@@ -229,7 +240,7 @@ export function MealPlannerView() {
         requested_by: planFromWish?.user_id ?? editing?.requested_by ?? null,
         status: editing?.status ?? 'planned',
         ingredients,
-        created_by: userProfile.user_id,
+        created_by: editing?.created_by ?? userProfile.user_id,
       }
 
       if (editing) {
@@ -274,6 +285,10 @@ export function MealPlannerView() {
   }
 
   const updateStatus = async (plan: MealPlanRow, status: MealPlanRow['status']) => {
+    if (!canUpdateMealProgress(plan, userProfile?.user_id, userProfile?.role)) {
+      toast.error(t('meals.cannotEditOthersMeal'))
+      return
+    }
     const { error } = await supabase.from('meal_plans').update({ status }).eq('id', plan.id)
     if (error) toast.error(error.message)
     else {
@@ -305,6 +320,11 @@ export function MealPlannerView() {
   }
 
   const handleDeleteMeal = async (id: string) => {
+    const plan = plans.find((p) => p.id === id)
+    if (plan && !canManageMealPlan(plan, userProfile?.user_id, userProfile?.role)) {
+      toast.error(t('meals.cannotEditOthersMeal'))
+      return
+    }
     const previous = plans
     setPlans((prev) => prev.filter((p) => p.id !== id))
     const { error } = await supabase.from('meal_plans').delete().eq('id', id)
@@ -317,17 +337,15 @@ export function MealPlannerView() {
   const handleAddWish = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!currentHousehold || !userProfile || !wishText.trim()) return
+    const title = wishText.trim()
     try {
-      const { error } = await supabase.from('meal_wishes').insert({
-        household_id: currentHousehold.id,
-        user_id: userProfile.user_id,
-        wish_date: selectedDate,
-        meal_type: wishMealType,
-        wish_text: wishText.trim(),
-        chef_pitch: wishPitch.trim() || null,
-        offering_to_cook: offeringToCook,
+      await postMealWish({
+        wishText: title,
+        wishPitch: wishPitch.trim(),
+        mealType: wishMealType,
+        wishDate: selectedDate,
+        offeringToCook,
       })
-      if (error) throw error
       setWishText('')
       setWishPitch('')
       setOfferingToCook(true)
@@ -335,11 +353,11 @@ export function MealPlannerView() {
       void emitNotification({
         householdId: currentHousehold.id,
         type: 'meal.wish_added',
-        metadata: { title: wishText.trim(), actor: userProfile.full_name ?? 'Someone' },
+        metadata: { title, actor: userProfile.full_name ?? 'Someone' },
         excludeUserIds: [userProfile.user_id],
         link: '/meals',
       })
-      void fetchData()
+      void fetchData(true)
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('meals.failedWish'))
     }
@@ -489,7 +507,12 @@ export function MealPlannerView() {
               <button
                 key={type}
                 type="button"
-                onClick={() => { setSelectedDate(todayStr); if (plan) openEdit(plan); else openCreate(type) }}
+                onClick={() => {
+                  setSelectedDate(todayStr)
+                  if (plan) {
+                    if (canManageMealPlan(plan, userProfile?.user_id, userProfile?.role)) openEdit(plan)
+                  } else openCreate(type)
+                }}
                 className={cn(
                   'rounded-lg border p-2.5 text-left transition-colors hover:border-indigo-500/30',
                   plan ? 'border-border/60 bg-secondary/30' : 'border-dashed border-border/50 bg-transparent'
@@ -547,6 +570,8 @@ export function MealPlannerView() {
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
               {MEAL_TYPES.map((type) => {
                 const plan = plansForDay.find((p) => p.meal_type === type)
+                const canManage = plan ? canManageMealPlan(plan, userProfile?.user_id, userProfile?.role) : false
+                const canProgress = plan ? canUpdateMealProgress(plan, userProfile?.user_id, userProfile?.role) : false
                 return (
                   <div key={type} className="studio-panel p-3 space-y-2 flex flex-col">
                     <div className="flex items-center justify-between gap-2">
@@ -581,36 +606,48 @@ export function MealPlannerView() {
                               : t('meals.allIngredientsReady')}
                           </p>
                         )}
-                        <div className="flex gap-1 flex-wrap pt-1">
-                          {!plan.chef_id && userProfile && (
-                            <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void volunteerAsChef(plan)}>
-                              <HandMetal className="h-3 w-3" /> {t('meals.illCook')}
-                            </Button>
+                        <div className="space-y-1.5 pt-1 mt-auto">
+                          <div className="flex flex-wrap gap-1">
+                            {!plan.chef_id && userProfile && (
+                              <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void volunteerAsChef(plan)}>
+                                <HandMetal className="h-3 w-3" /> {t('meals.illCook')}
+                              </Button>
+                            )}
+                            {canProgress && plan.status === 'planned' && plan.chef_id === userProfile?.user_id && (
+                              <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'cooking')}>
+                                <Flame className="h-3 w-3" /> {t('meals.startCooking')}
+                              </Button>
+                            )}
+                            {canProgress && plan.status === 'cooking' && plan.chef_id === userProfile?.user_id && (
+                              <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'done')}>
+                                <CheckCircle2 className="h-3 w-3" /> {t('meals.markDone')}
+                              </Button>
+                            )}
+                            {canProgress && plan.status !== 'skipped' && plan.status !== 'done' && (
+                              <Button variant="ghost" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'skipped')}>
+                                <SkipForward className="h-3 w-3" /> {t('meals.skipMeal')}
+                              </Button>
+                            )}
+                          </div>
+                          {(canManage || missingIngredients(plan.ingredients).length > 0) && (
+                            <div className="flex items-center gap-1">
+                              {canManage && (
+                                <Button variant="outline" size="sm" className="h-7 text-[10px] flex-1" onClick={() => openEdit(plan)}>
+                                  {t('common.edit')}
+                                </Button>
+                              )}
+                              {missingIngredients(plan.ingredients).length > 0 && (
+                                <Button variant="outline" size="sm" className="h-7 w-7 p-0 shrink-0" title={t('meals.addToGrocery')} onClick={() => addMissingToGrocery(plan)}>
+                                  <ShoppingCart className="h-3 w-3" />
+                                </Button>
+                              )}
+                              {canManage && (
+                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0 text-destructive hover:text-destructive" title={t('common.delete')} onClick={() => handleDeleteMeal(plan.id)}>
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </div>
                           )}
-                          {plan.status === 'planned' && plan.chef_id === userProfile?.user_id && (
-                            <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'cooking')}>
-                              <Flame className="h-3 w-3" /> {t('meals.startCooking')}
-                            </Button>
-                          )}
-                          {plan.status === 'cooking' && (
-                            <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'done')}>
-                              <CheckCircle2 className="h-3 w-3" /> {t('meals.markDone')}
-                            </Button>
-                          )}
-                          {plan.status !== 'skipped' && plan.status !== 'done' && (
-                            <Button variant="ghost" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'skipped')}>
-                              <SkipForward className="h-3 w-3" /> {t('meals.skipMeal')}
-                            </Button>
-                          )}
-                          <Button variant="outline" size="sm" className="h-7 text-[10px]" onClick={() => openEdit(plan)}>{t('common.edit')}</Button>
-                          {missingIngredients(plan.ingredients).length > 0 && (
-                            <Button variant="outline" size="sm" className="h-7 text-[10px] gap-1" onClick={() => addMissingToGrocery(plan)}>
-                              <ShoppingCart className="h-3 w-3" />
-                            </Button>
-                          )}
-                          <Button variant="ghost" size="sm" className="h-7 text-[10px] text-destructive" onClick={() => handleDeleteMeal(plan.id)}>
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
                         </div>
                       </>
                     ) : (

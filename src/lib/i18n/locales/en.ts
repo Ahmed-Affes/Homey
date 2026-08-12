@@ -520,6 +520,7 @@ export const en = {
     needVotesToPlan: 'At least half the family must vote before you can plan this wish.',
     voteFirst: 'Vote first',
     needMoreVotes: 'Need more votes',
+    cannotEditOthersMeal: 'Only the person who planned this meal (or a household manager) can edit or delete it.',
     status: {
       planned: 'Planned',
       cooking: 'Cooking',

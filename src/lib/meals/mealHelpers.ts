@@ -76,3 +76,23 @@ export function parseIngredients(raw: unknown): MealIngredient[] {
 export function missingIngredients(ingredients: MealIngredient[]) {
   return ingredients.filter((i) => !i.have_it)
 }
+
+export function isHouseholdManager(role?: string | null) {
+  return role === 'owner' || role === 'admin'
+}
+
+/** Edit or delete the meal plan (creator or household manager). */
+export function canManageMealPlan(plan: MealPlanRow, userId?: string, role?: string | null) {
+  if (!userId) return false
+  if (plan.created_by === userId) return true
+  return isHouseholdManager(role)
+}
+
+/** Start cooking, mark done, skip, or volunteer as chef. */
+export function canUpdateMealProgress(plan: MealPlanRow, userId?: string, role?: string | null) {
+  if (!userId) return false
+  if (canManageMealPlan(plan, userId, role)) return true
+  if (plan.chef_id === userId) return true
+  if (!plan.chef_id) return true
+  return false
+}

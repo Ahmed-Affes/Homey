@@ -522,6 +522,7 @@ export const fr: MessageTree = {
     needVotesToPlan: 'Au moins la moitié de la famille doit voter avant de planifier.',
     voteFirst: 'Votez d\'abord',
     needMoreVotes: 'Plus de votes',
+    cannotEditOthersMeal: 'Seul l\'auteur du repas (ou un responsable) peut modifier ou supprimer.',
     status: { planned: 'Planifié', cooking: 'En cuisine', done: 'Fait', skipped: 'Passé' },
     type: { breakfast: 'Petit-déj', lunch: 'Déjeuner', dinner: 'Dîner', snack: 'Collation' },
     emptySlot: 'Rien de prévu — ajoutez un repas.',
