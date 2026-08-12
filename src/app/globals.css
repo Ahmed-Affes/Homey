@@ -326,9 +326,11 @@
 
   /* ── Landing page ── */
   .landing-display {
-    font-size: clamp(2.25rem, 5vw + 1rem, 3.75rem);
-    line-height: 1.06;
+    font-size: clamp(1.75rem, 4.2vw + 0.65rem, 3.75rem);
+    line-height: 1.08;
     letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .landing-grid-fade {

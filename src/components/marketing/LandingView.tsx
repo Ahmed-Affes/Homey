@@ -128,34 +128,34 @@ function PreviewPanel({ tab }: { tab: PreviewTab }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
         transition={{ duration: 0.25 }}
-        className="h-full min-h-[280px] p-4"
+        className="h-full min-h-[240px] sm:min-h-[280px] p-3 sm:p-4 overflow-hidden"
       >
         {tab === 'dashboard' && (
-          <div className="grid grid-cols-2 gap-3 h-full">
-            <div className="rounded-xl bg-secondary/50 border border-border/50 p-3 space-y-2">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 sm:gap-3 h-full">
+            <div className="rounded-xl bg-secondary/50 border border-border/50 p-2.5 sm:p-3 space-y-2 min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Today</p>
               {['Take out trash ✓', 'Vacuum — in progress', 'Homework review'].map((t) => (
-                <div key={t} className="text-xs font-medium flex items-center gap-2">
+                <div key={t} className="text-[11px] sm:text-xs font-medium flex items-center gap-2 min-w-0">
                   <span className="h-1.5 w-1.5 rounded-full bg-indigo-500 shrink-0" />
-                  {t}
+                  <span className="truncate">{t}</span>
                 </div>
               ))}
             </div>
-            <div className="rounded-xl bg-secondary/50 border border-border/50 p-3 space-y-2">
+            <div className="rounded-xl bg-secondary/50 border border-border/50 p-2.5 sm:p-3 space-y-2 min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Leaderboard</p>
               {[['Alex', '142', true], ['Sam', '98', false], ['Jordan', '76', false]].map(([name, pts, lead]) => (
-                <div key={name as string} className="flex justify-between text-xs">
-                  <span className={lead ? 'font-semibold text-amber-500' : ''}>{name as string}</span>
-                  <span className="font-mono text-indigo-500">{pts as string}</span>
+                <div key={name as string} className="flex justify-between gap-2 text-[11px] sm:text-xs min-w-0">
+                  <span className={cn('truncate', lead ? 'font-semibold text-amber-500' : '')}>{name as string}</span>
+                  <span className="font-mono text-indigo-500 shrink-0">{pts as string}</span>
                 </div>
               ))}
             </div>
-            <div className="col-span-2 rounded-xl bg-gradient-to-r from-indigo-500/10 to-violet-500/10 border border-indigo-500/20 p-3 flex items-center justify-between">
-              <div>
+            <div className="min-[360px]:col-span-2 rounded-xl bg-gradient-to-r from-indigo-500/10 to-violet-500/10 border border-indigo-500/20 p-2.5 sm:p-3 flex items-center justify-between gap-2 min-w-0">
+              <div className="min-w-0">
                 <p className="text-[10px] text-indigo-500 font-medium">3 members online</p>
-                <p className="text-sm font-semibold mt-0.5">Good evening, family 👋</p>
+                <p className="text-xs sm:text-sm font-semibold mt-0.5 truncate">Good evening, family 👋</p>
               </div>
-              <div className="flex -space-x-2">
+              <div className="flex -space-x-2 shrink-0">
                 {['A', 'S', 'J'].map((l) => (
                   <span key={l} className="h-8 w-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center ring-2 ring-background">{l}</span>
                 ))}
@@ -287,32 +287,34 @@ export function LandingView() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground relative overflow-x-hidden selection:bg-indigo-500/20">
+    <div className="min-h-screen w-full max-w-[100vw] bg-background text-foreground relative overflow-x-hidden selection:bg-indigo-500/20">
       <AmbientBackground />
       <div className="landing-grid-fade pointer-events-none fixed inset-0 z-0" aria-hidden />
 
       {/* Nav */}
       <header className="sticky top-0 z-50 border-b border-border/40 bg-background/70 backdrop-blur-xl">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
+          <Link href="/" className="flex items-center gap-2 shrink-0 min-w-0">
+            <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 shrink-0">
               <Home className="h-4 w-4" strokeWidth={2.25} />
             </div>
-            <span className="font-semibold text-[15px] tracking-tight">Homey</span>
+            <span className="font-semibold text-[15px] tracking-tight truncate">Homey</span>
           </Link>
           <nav className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
             <a href="#features" className="hover:text-foreground transition-colors">Features</a>
             <a href="#how" className="hover:text-foreground transition-colors">How it works</a>
             <a href="#faq" className="hover:text-foreground transition-colors">FAQ</a>
           </nav>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <ThemeToggle />
             <Link href="/login" className="hidden sm:inline-flex">
               <Button variant="ghost" size="sm" className="text-muted-foreground">Sign in</Button>
             </Link>
             <Link href="/register">
-              <Button size="sm" className="teal-btn-primary rounded-lg gap-1.5 h-9 px-4 shadow-md shadow-indigo-500/20">
-                Get started <ArrowRight className="h-3.5 w-3.5" />
+              <Button size="sm" className="teal-btn-primary rounded-lg gap-1 h-8 sm:h-9 px-2.5 sm:px-4 text-xs sm:text-sm shadow-md shadow-indigo-500/20">
+                <span className="hidden sm:inline">Get started</span>
+                <span className="sm:hidden">Start</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </Button>
             </Link>
           </div>
@@ -320,25 +322,25 @@ export function LandingView() {
       </header>
 
       {/* Hero */}
-      <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-10 lg:pb-14">
-        <div className="grid lg:grid-cols-[1fr_1.05fr] gap-8 lg:gap-12 items-center">
+      <section className="relative z-10 max-w-6xl mx-auto px-3 sm:px-6 pt-5 sm:pt-7 pb-10 lg:pb-14 w-full min-w-0">
+        <div className="grid lg:grid-cols-[1fr_1.05fr] gap-6 sm:gap-8 lg:gap-12 items-center w-full min-w-0">
           <motion.div
             initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-5 text-center lg:text-left"
+            className="space-y-4 sm:space-y-5 text-center lg:text-left min-w-0 w-full"
           >
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-indigo-500/25 bg-indigo-500/8 text-xs font-medium text-indigo-600 dark:text-indigo-400">
-              <Sparkles className="h-3.5 w-3.5" />
-              Free forever · No ads · Built for families
+            <div className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2 px-3 py-1.5 rounded-full border border-indigo-500/25 bg-indigo-500/8 text-xs font-medium text-indigo-600 dark:text-indigo-400 max-w-full">
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span>Free forever · No ads · Built for families</span>
             </div>
 
-            <h1 className="landing-display font-semibold tracking-tight text-foreground max-w-xl mx-auto lg:mx-0">
+            <h1 className="landing-display font-semibold tracking-tight text-foreground w-full max-w-xl mx-auto lg:mx-0">
               The operating system for{' '}
               <span className="text-gradient">modern households.</span>
             </h1>
 
-            <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-lg mx-auto lg:mx-0">
+            <p className="text-base sm:text-lg lg:text-xl text-muted-foreground leading-relaxed w-full max-w-lg mx-auto lg:mx-0">
               Chores, calendars, groceries, meals, and family chat — one beautiful hub where everyone stays aligned.
             </p>
 
@@ -356,7 +358,7 @@ export function LandingView() {
               </Link>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-sm text-muted-foreground pt-2">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 sm:gap-x-6 gap-y-2 text-xs sm:text-sm text-muted-foreground pt-2 w-full">
               {[
                 { icon: Shield, text: 'Private by default' },
                 { icon: Zap, text: 'Live sync' },
@@ -375,32 +377,32 @@ export function LandingView() {
             initial={{ opacity: 0, y: 40, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.75, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-            className="relative"
+            className="relative min-w-0 w-full max-w-full overflow-hidden"
           >
-            <div className="absolute -inset-4 bg-gradient-to-tr from-indigo-500/20 via-violet-500/10 to-transparent rounded-3xl blur-2xl pointer-events-none" />
-            <div className="relative landing-preview-shell rounded-2xl border border-border/60 bg-card/80 backdrop-blur-sm shadow-2xl shadow-black/10 dark:shadow-black/40 overflow-hidden">
-              <div className="flex items-center gap-2 px-4 py-3 border-b border-border/50 bg-secondary/30">
-                <div className="flex gap-1.5">
+            <div className="absolute -inset-2 sm:-inset-4 bg-gradient-to-tr from-indigo-500/20 via-violet-500/10 to-transparent rounded-3xl blur-2xl pointer-events-none" />
+            <div className="relative landing-preview-shell rounded-2xl border border-border/60 bg-card/80 backdrop-blur-sm shadow-2xl shadow-black/10 dark:shadow-black/40 overflow-hidden w-full max-w-full">
+              <div className="flex items-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-border/50 bg-secondary/30 min-w-0">
+                <div className="flex gap-1.5 shrink-0">
                   <span className="h-2.5 w-2.5 rounded-full bg-rose-400/90" />
                   <span className="h-2.5 w-2.5 rounded-full bg-amber-400/90" />
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/90" />
                 </div>
-                <span className="text-[10px] text-muted-foreground font-mono ml-2 flex-1 text-center">homey.app — live preview</span>
+                <span className="text-[9px] sm:text-[10px] text-muted-foreground font-mono flex-1 text-center truncate min-w-0">homey.app — live preview</span>
               </div>
-              <div className="flex gap-1 p-2 border-b border-border/40 overflow-x-auto scrollbar-none">
+              <div className="flex gap-1 p-1.5 sm:p-2 border-b border-border/40 overflow-x-auto scrollbar-none max-w-full">
                 {PREVIEW_TABS.map((t) => (
                   <button
                     key={t.id}
                     type="button"
                     onClick={() => setPreviewTab(t.id)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition-all',
+                      'inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-medium whitespace-nowrap shrink-0 transition-all',
                       previewTab === t.id
                         ? 'bg-indigo-600 text-white shadow-sm'
                         : 'text-muted-foreground hover:text-foreground hover:bg-secondary/80'
                     )}
                   >
-                    <t.icon className="h-3 w-3" />
+                    <t.icon className="h-3 w-3 shrink-0" />
                     {t.label}
                   </button>
                 ))}
