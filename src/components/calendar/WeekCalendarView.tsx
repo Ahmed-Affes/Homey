@@ -17,12 +17,13 @@ import { UserAvatar } from '@/components/ui/UserAvatar'
 import type { Profile } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
 
-const DEFAULT_START = 7
-const DEFAULT_END = 22
-const MIN_START = 6
+const DEFAULT_START = 6
+const DEFAULT_END = 23
+const MIN_START = 0
 const MAX_END = 24
-const HOUR_HEIGHT = 44
-const MAX_GRID_HEIGHT = 520
+const HOUR_HEIGHT = 38
+const MAX_GRID_HEIGHT = 560
+const HIDDEN_OFFLINE_MS = 25_000
 
 function getMonday(d: Date): Date {
   const date = new Date(d)
@@ -75,10 +76,20 @@ function computeHourRange(events: Event[]) {
 
   const now = new Date()
   const nowH = now.getHours()
-  if (nowH >= start && nowH < end) {
-    /* keep range including current hour */
-  } else if (nowH >= end && nowH < MAX_END) {
-    end = Math.min(MAX_END, nowH + 1)
+  if (nowH < start) start = Math.max(MIN_START, nowH)
+  if (nowH >= end && nowH < MAX_END) end = Math.min(MAX_END, nowH + 1)
+
+  // Keep range tight — max ~14 visible hours before scroll
+  if (end - start > 14) {
+    const upcoming = events
+      .map((e) => new Date(e.start_time))
+      .filter((d) => d >= now)
+      .sort((a, b) => a.getTime() - b.getTime())[0]
+    if (upcoming) {
+      const anchor = upcoming.getHours()
+      start = Math.max(MIN_START, anchor - 2)
+      end = Math.min(MAX_END, start + 14)
+    }
   }
 
   return { start, end, hours: Array.from({ length: end - start }, (_, i) => start + i) }
@@ -154,12 +165,23 @@ export function WeekCalendarView({
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return
+
     const now = new Date()
-    const nowMin = now.getHours() * 60 + now.getMinutes()
     const gridStart = startHour * 60
-    const scrollTop = Math.max(0, ((nowMin - gridStart) / 60) * HOUR_HEIGHT - el.clientHeight / 3)
+
+    const nextInWeek = weekEvents
+      .filter((e) => new Date(e.start_time) >= now)
+      .sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())[0]
+
+    let targetMin = now.getHours() * 60 + now.getMinutes()
+    if (nextInWeek) {
+      const s = new Date(nextInWeek.start_time)
+      targetMin = s.getHours() * 60 + s.getMinutes()
+    }
+
+    const scrollTop = Math.max(0, ((targetMin - gridStart) / 60) * HOUR_HEIGHT - el.clientHeight / 4)
     el.scrollTop = scrollTop
-  }, [startHour, weekOffset])
+  }, [startHour, weekOffset, weekEvents])
 
   const weekTotalMs = useMemo(
     () =>
@@ -218,7 +240,39 @@ export function WeekCalendarView({
 
   return (
     <div className="flex flex-col xl:flex-row gap-4">
-      <div className="flex-1 min-w-0 studio-panel overflow-hidden">
+      {/* Today agenda — visible first on mobile so late events don't require grid scroll */}
+      <div className="xl:hidden studio-panel p-4 space-y-3 order-first">
+        <p className="section-label flex items-center gap-1.5">
+          <CalendarDays className="h-3.5 w-3.5" /> {t('common.today')}
+        </p>
+        {todayEvents.length === 0 ? (
+          <p className="text-xs text-muted-foreground py-1">{t('calendar.noEventsToday')}</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {todayEvents.map((evt) => (
+              <button
+                key={evt.id}
+                type="button"
+                onClick={() => onEventClick(evt)}
+                className="text-left p-3 rounded-xl border border-border/60 bg-secondary/20 hover:bg-secondary/40 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: evt.color || '#6366f1' }} />
+                  <p className="text-sm font-semibold truncate">{evt.title}</p>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1 pl-4">
+                  <Clock className="h-3 w-3" />
+                  {new Date(evt.start_time).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })}
+                  {evt.end_time &&
+                    ` – ${new Date(evt.end_time).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })}`}
+                </p>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0 studio-panel overflow-hidden order-2 xl:order-none">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 sm:p-4 border-b border-border/60">
           <div className="flex items-center gap-2 min-w-0">
             <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" onClick={() => onWeekChange(weekOffset - 1)}>

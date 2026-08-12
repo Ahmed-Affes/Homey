@@ -32,6 +32,16 @@ import { canDeleteOthersContent } from '@/lib/roles'
 import { LocationShareDialog } from '@/components/chat/LocationShareDialog'
 import { uploadChatAudio, uploadChatImage } from '@/lib/chat/media'
 import type { ChatLocationPayload } from '@/lib/chat/location'
+import {
+  appendCachedMessage,
+  getCachedDmConv,
+  getCachedMessages,
+  loadMessagesForConv,
+  patchCachedMessage,
+  prefetchDmConv,
+  setCachedDmConv,
+  setCachedMessages,
+} from '@/lib/chat/conversationCache'
 
 function ChatLoading() {
   const { t } = useTranslation()
@@ -149,37 +159,65 @@ function ChatPageContent() {
     )
   }, [groupConvId, userProfile?.user_id, supabase])
 
+  // Prefetch DM conversation ids + warm message cache in background
+  useEffect(() => {
+    if (!userProfile || members.length === 0) return
+
+    members
+      .filter((m) => m.user_id !== userProfile.user_id)
+      .forEach((m) => prefetchDmConv(m.user_id))
+
+    if (groupConvId) {
+      void loadMessagesForConv(groupConvId, async () => {
+        const { data } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('conversation_id', groupConvId)
+          .order('created_at', { ascending: true })
+        return (data ?? []) as Message[]
+      })
+    }
+  }, [groupConvId, members, userProfile, supabase])
+
   // Load messages whenever the active conversation changes
   useEffect(() => {
     if (!activeConvId) return
 
     let cancelled = false
-    setMessagesLoading(true)
-    setMessages([])
-
-    async function loadMessages() {
-      try {
-        const { data, error } = await supabase
-          .from('messages')
-          .select('*')
-          .eq('conversation_id', activeConvId)
-          .order('created_at', { ascending: true })
-
-        if (error) throw error
-        if (cancelled || !data) return
-
-        setMessages(data as Message[])
-        if (shouldAutoScrollRef.current) {
-          requestAnimationFrame(() => scrollToBottom('smooth'))
-        }
-      } catch (err) {
-        console.error('Error fetching messages:', err)
-      } finally {
-        if (!cancelled) setMessagesLoading(false)
+    const cached = getCachedMessages(activeConvId)
+    if (cached) {
+      setMessages(cached)
+      setMessagesLoading(false)
+      if (shouldAutoScrollRef.current) {
+        requestAnimationFrame(() => scrollToBottom('auto'))
       }
+    } else {
+      setMessagesLoading(true)
     }
 
-    loadMessages()
+    void loadMessagesForConv(activeConvId, async () => {
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('conversation_id', activeConvId)
+        .order('created_at', { ascending: true })
+      if (error) throw error
+      return (data ?? []) as Message[]
+    })
+      .then((data) => {
+        if (cancelled) return
+        setMessages(data)
+        if (shouldAutoScrollRef.current) {
+          requestAnimationFrame(() => scrollToBottom(cached ? 'smooth' : 'auto'))
+        }
+      })
+      .catch((err) => {
+        console.error('Error fetching messages:', err)
+      })
+      .finally(() => {
+        if (!cancelled) setMessagesLoading(false)
+      })
+
     return () => {
       cancelled = true
     }
@@ -201,6 +239,7 @@ function ChatPageContent() {
         },
         (payload: RealtimePostgresChangesPayload<Message>) => {
           const newMsg = payload.new as Message
+          appendCachedMessage(activeConvId, newMsg)
           setMessages((prev) => {
             if (prev.some((m) => m.id === newMsg.id)) return prev
             return [...prev, newMsg]
@@ -220,6 +259,7 @@ function ChatPageContent() {
         },
         (payload: RealtimePostgresChangesPayload<Message>) => {
           const updated = payload.new as Message
+          patchCachedMessage(activeConvId, updated)
           setMessages((prev) => prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m)))
         }
       )
@@ -234,7 +274,14 @@ function ChatPageContent() {
     setActiveTab('group')
     setSelectedDmUser(null)
     shouldAutoScrollRef.current = true
-    if (groupConvId) setActiveConvId(groupConvId)
+    if (groupConvId) {
+      const cached = getCachedMessages(groupConvId)
+      if (cached) {
+        setMessages(cached)
+        setMessagesLoading(false)
+      }
+      setActiveConvId(groupConvId)
+    }
     setMobileView('chat')
   }
 
@@ -245,6 +292,17 @@ function ChatPageContent() {
     setSelectedDmUser(targetUser)
     setMobileView('chat')
     shouldAutoScrollRef.current = true
+
+    const cachedConvId = getCachedDmConv(targetUser.user_id)
+    if (cachedConvId) {
+      setActiveConvId(cachedConvId)
+      const cachedMsgs = getCachedMessages(cachedConvId)
+      if (cachedMsgs) {
+        setMessages(cachedMsgs)
+        setMessagesLoading(false)
+        requestAnimationFrame(() => scrollToBottom('auto'))
+      }
+    }
 
     try {
       const res = await fetch('/api/chat/dm', {
@@ -258,12 +316,13 @@ function ChatPageContent() {
         toast.error(json.error || t('chat.failedOpenChat'))
         return
       }
+      setCachedDmConv(targetUser.user_id, json.conversationId)
       setActiveConvId(json.conversationId)
     } catch {
       if (requestSeq !== dmRequestSeqRef.current) return
-      toast.error(t('chat.failedOpenDm'))
+      if (!cachedConvId) toast.error(t('chat.failedOpenDm'))
     }
-  }, [currentHousehold, userProfile, t])
+  }, [currentHousehold, userProfile, t, scrollToBottom])
 
   // Open DM from ?dm=userId query param (e.g. from profile or family page)
   useEffect(() => {
@@ -317,7 +376,9 @@ function ChatPageContent() {
       })
       setMessages((prev) => {
         if (prev.some((m) => m.id === newMsg.id)) return prev
-        return [...prev, newMsg as Message]
+        const next = [...prev, newMsg as Message]
+        if (activeConvId) setCachedMessages(activeConvId, next)
+        return next
       })
     }
 
@@ -426,11 +487,13 @@ function ChatPageContent() {
       if (!res.ok) throw new Error(json.error || t('chat.deleteFailed'))
 
       const deletedAt = new Date().toISOString()
-      setMessages((prev) =>
-        prev.map((m) =>
+      setMessages((prev) => {
+        const next = prev.map((m) =>
           m.id === msg.id ? { ...m, deleted_at: deletedAt, content: null, file_url: null } : m
         )
-      )
+        if (activeConvId) setCachedMessages(activeConvId, next)
+        return next
+      })
     } finally {
       setDeletingId(null)
     }

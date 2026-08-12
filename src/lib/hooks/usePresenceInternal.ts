@@ -18,7 +18,7 @@ type PresencePayload = {
 const ONLINE_GRACE_MS = 90_000
 const RECONNECT_BASE_MS = 2_000
 const RECONNECT_MAX_MS = 30_000
-const AUTO_AWAY_MS = 120_000
+const HIDDEN_OFFLINE_MS = 25_000
 
 function parsePresenceState(state: Record<string, PresencePayload[]>): {
   activity: Record<string, PresenceStatus>
@@ -46,6 +46,16 @@ function inferFromLastSeen(lastSeen: string | null): PresenceStatus {
   return 'offline'
 }
 
+function beaconOffline() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
+      navigator.sendBeacon('/api/profile/presence-offline', '')
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 export function usePresenceInternal() {
   const supabase = createClient()
   const { currentHousehold, userProfile, members, setUserProfile } = useHouseholdStore()
@@ -57,7 +67,6 @@ export function usePresenceInternal() {
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const profileChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const offlineTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const autoAwayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isOfflineRef = useRef(false)
   const manualModeRef = useRef<PresenceMode>(userProfile?.presence_mode ?? 'online')
@@ -112,11 +121,20 @@ export function usePresenceInternal() {
 
   const getActivity = useCallback(
     (userId: string): PresenceStatus => {
-      if (userId === userProfile?.user_id && selfActivity !== 'offline') return selfActivity
-      const rt = activityMap[userId]
-      if (rt === 'online' || rt === 'away') return rt
+      if (userId === userProfile?.user_id) {
+        return selfActivity
+      }
+
       const member = members.find((m) => m.user_id === userId)
-      return inferFromLastSeen(member?.last_seen_at ?? null)
+      const lastSeen = member?.last_seen_at ?? null
+      const rt = activityMap[userId]
+
+      // last_seen_at set means user left — don't trust stale realtime "online"
+      if (lastSeen) {
+        return inferFromLastSeen(lastSeen)
+      }
+      if (rt === 'online' || rt === 'away') return rt
+      return 'offline'
     },
     [activityMap, selfActivity, userProfile?.user_id, members]
   )
@@ -186,10 +204,6 @@ export function usePresenceInternal() {
 
   const setPresenceMode = useCallback(
     async (mode: PresenceMode) => {
-      if (autoAwayTimerRef.current) {
-        clearTimeout(autoAwayTimerRef.current)
-        autoAwayTimerRef.current = null
-      }
       setSelfMode(mode)
       manualModeRef.current = mode
       const userId = userIdRef.current
@@ -222,11 +236,15 @@ export function usePresenceInternal() {
   const trackPresence = useCallback(async () => {
     const ch = channelRef.current
     const userId = userIdRef.current
-    if (!ch || !userId) return
-    const nextActivity: PresenceStatus = document.visibilityState === 'visible' ? 'online' : 'away'
+    if (!ch || !userId || isOfflineRef.current) return
+
+    const visible = typeof document !== 'undefined' && document.visibilityState === 'visible'
+    const nextActivity: PresenceStatus = visible ? 'online' : 'away'
     setSelfActivity(nextActivity)
-    isOfflineRef.current = false
-    if (nextActivity === 'online') await markOnline()
+    if (visible) {
+      isOfflineRef.current = false
+      await markOnline()
+    }
 
     const mode = manualModeRef.current
 
@@ -250,10 +268,17 @@ export function usePresenceInternal() {
     syncPresenceState(ch)
   }, [markLastSeen, syncPresenceState])
 
-  const markAway = useCallback(async () => {
-    setSelfActivity('away')
-    await trackPresence()
-  }, [trackPresence])
+  const scheduleOffline = useCallback(() => {
+    if (offlineTimerRef.current) clearTimeout(offlineTimerRef.current)
+    offlineTimerRef.current = setTimeout(() => void goOffline(), HIDDEN_OFFLINE_MS)
+  }, [goOffline])
+
+  const clearOfflineSchedule = useCallback(() => {
+    if (offlineTimerRef.current) {
+      clearTimeout(offlineTimerRef.current)
+      offlineTimerRef.current = null
+    }
+  }, [])
 
   useEffect(() => {
     mountedRef.current = true
@@ -359,6 +384,7 @@ export function usePresenceInternal() {
     profileChannelRef.current = profileChannel
 
     const presenceHeartbeat = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       if (!isOfflineRef.current) void trackPresence()
     }, 20_000)
 
@@ -385,32 +411,27 @@ export function usePresenceInternal() {
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
         void trackPresence()
-        if (offlineTimerRef.current) clearTimeout(offlineTimerRef.current)
-        offlineTimerRef.current = setTimeout(() => void goOffline(), 60_000)
-
-        if (autoAwayTimerRef.current) clearTimeout(autoAwayTimerRef.current)
-        autoAwayTimerRef.current = setTimeout(() => void markAway(), AUTO_AWAY_MS)
+        scheduleOffline()
       } else {
-        if (offlineTimerRef.current) {
-          clearTimeout(offlineTimerRef.current)
-          offlineTimerRef.current = null
-        }
-        if (autoAwayTimerRef.current) {
-          clearTimeout(autoAwayTimerRef.current)
-          autoAwayTimerRef.current = null
-        }
+        clearOfflineSchedule()
         isOfflineRef.current = false
         void trackPresence()
       }
     }
     document.addEventListener('visibilitychange', onVisibility)
 
-    const onFocus = () => {
-      isOfflineRef.current = false
-      if (autoAwayTimerRef.current) {
-        clearTimeout(autoAwayTimerRef.current)
-        autoAwayTimerRef.current = null
+    const onBlur = () => {
+      if (document.visibilityState === 'visible') {
+        setSelfActivity('away')
+        void trackPresence()
+        scheduleOffline()
       }
+    }
+    window.addEventListener('blur', onBlur)
+
+    const onFocus = () => {
+      clearOfflineSchedule()
+      isOfflineRef.current = false
       void trackPresence()
     }
     window.addEventListener('focus', onFocus)
@@ -423,7 +444,8 @@ export function usePresenceInternal() {
     window.addEventListener('online', onOnline)
 
     const onPageHide = () => {
-      if (offlineTimerRef.current) clearTimeout(offlineTimerRef.current)
+      clearOfflineSchedule()
+      beaconOffline()
       void goOffline()
     }
     window.addEventListener('pagehide', onPageHide)
@@ -431,11 +453,8 @@ export function usePresenceInternal() {
     const onPageShow = () => {
       isOfflineRef.current = false
       reconnectAttemptRef.current = 0
+      clearOfflineSchedule()
       void setupPresenceChannel()
-      if (autoAwayTimerRef.current) {
-        clearTimeout(autoAwayTimerRef.current)
-        autoAwayTimerRef.current = null
-      }
       void trackPresence()
     }
     window.addEventListener('pageshow', onPageShow)
@@ -446,9 +465,9 @@ export function usePresenceInternal() {
       clearInterval(syncInterval)
       clearInterval(dbPollInterval)
       clearReconnectTimer()
-      if (offlineTimerRef.current) clearTimeout(offlineTimerRef.current)
-      if (autoAwayTimerRef.current) clearTimeout(autoAwayTimerRef.current)
+      clearOfflineSchedule()
       document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('blur', onBlur)
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('online', onOnline)
       window.removeEventListener('pagehide', onPageHide)
@@ -468,7 +487,8 @@ export function usePresenceInternal() {
     goOffline,
     markOnline,
     patchLocalProfile,
-    markAway,
+    scheduleOffline,
+    clearOfflineSchedule,
   ])
 
   return {
