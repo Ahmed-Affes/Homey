@@ -241,19 +241,19 @@ export function DashboardBento({
           </Link>
         </motion.div>
 
-        {/* Lists */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="lg:col-span-4 studio-panel p-4">
-          <div className="flex items-center justify-between mb-2.5">
+        {/* Lists + Activity — same row, no dead space */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="lg:col-span-4 studio-panel p-4 flex flex-col min-h-0">
+          <div className="flex items-center justify-between mb-2.5 shrink-0">
             <p className="text-sm font-semibold flex items-center gap-1.5"><ListTodo className="h-4 w-4 text-emerald-500" /> {t('dashboard.lists')}</p>
             <Link href="/lists"><Button variant="ghost" size="sm" className="h-7 text-[10px]">{t('common.all')}</Button></Link>
           </div>
           {lists.length === 0 ? (
             <p className="text-xs text-muted-foreground text-center py-4">{t('dashboard.noListsYet')}</p>
           ) : (
-            <div className="space-y-1">
-              {lists.slice(0, 4).map((l) => (
+            <div className="space-y-1 flex-1">
+              {lists.slice(0, 5).map((l) => (
                 <Link key={l.id} href={`/lists/${l.id}`}>
-                  <div className="interactive-row p-2 text-xs flex justify-between">
+                  <div className="interactive-row p-2 text-xs flex justify-between gap-2">
                     <span className="truncate font-medium">{l.title}</span>
                     <Badge variant="outline" className="text-[9px] capitalize shrink-0">{l.type}</Badge>
                   </div>
@@ -263,13 +263,12 @@ export function DashboardBento({
           )}
         </motion.div>
 
-        {/* Activity */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="lg:col-span-12 studio-panel p-4">
-          <p className="text-sm font-semibold flex items-center gap-1.5 mb-2.5"><Activity className="h-4 w-4 text-indigo-500" /> {t('dashboard.recentActivity')}</p>
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="lg:col-span-8 studio-panel p-4 flex flex-col min-h-0">
+          <p className="text-sm font-semibold flex items-center gap-1.5 mb-2.5 shrink-0"><Activity className="h-4 w-4 text-indigo-500" /> {t('dashboard.recentActivity')}</p>
           {activities.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-3">{t('dashboard.activityHint')}</p>
+            <p className="text-xs text-muted-foreground text-center py-4 flex-1 flex items-center justify-center">{t('dashboard.activityHint')}</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 flex-1 content-start">
               {activities.slice(0, 4).map((a) => (
                 <div key={a.id} className="interactive-row p-2.5 text-[11px]">
                   <p className="font-medium truncate">{a.title}</p>
