@@ -565,101 +565,10 @@ export function MealPlannerView() {
         <div className="studio-panel p-12 text-center text-muted-foreground animate-pulse">{t('common.loading')}</div>
       ) : (
         <div className="space-y-4">
-          <div>
-            <p className="section-label mb-3">{t('meals.planFor', { date: new Date(selectedDate + 'T12:00:00').toLocaleDateString() })}</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-              {MEAL_TYPES.map((type) => {
-                const plan = plansForDay.find((p) => p.meal_type === type)
-                const canManage = plan ? canManageMealPlan(plan, userProfile?.user_id, userProfile?.role) : false
-                const canProgress = plan ? canUpdateMealProgress(plan, userProfile?.user_id, userProfile?.role) : false
-                return (
-                  <div key={type} className="studio-panel p-3 space-y-2 flex flex-col">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold flex items-center gap-1.5">
-                        {MEAL_ICONS[type]} {t(`meals.type.${type}`)}
-                      </span>
-                      {plan ? (
-                        <Badge className={cn('text-[9px] shrink-0', STATUS_STYLE[plan.status])}>{t(`meals.status.${plan.status}`)}</Badge>
-                      ) : (
-                        <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2" onClick={() => openCreate(type)}>
-                          <Plus className="h-3 w-3 mr-0.5" /> {t('common.add')}
-                        </Button>
-                      )}
-                    </div>
-                    {plan ? (
-                      <>
-                        <p className="font-bold text-sm">{plan.dish_name}</p>
-                        <div className="flex items-center gap-2">
-                          {plan.chef_id ? (
-                            <>
-                              <UserAvatar userId={plan.chef_id} name={memberName(plan.chef_id)} className="h-5 w-5" fallbackClassName="text-[7px] bg-indigo-600 text-white" />
-                              <span className="text-[10px] text-muted-foreground">{memberName(plan.chef_id)}</span>
-                            </>
-                          ) : (
-                            <span className="text-[10px] text-amber-600 dark:text-amber-400">{t('meals.needsChef')}</span>
-                          )}
-                        </div>
-                        {plan.ingredients.length > 0 && (
-                          <p className="text-[10px] text-muted-foreground">
-                            {missingIngredients(plan.ingredients).length > 0
-                              ? t('meals.missingCount', { count: missingIngredients(plan.ingredients).length })
-                              : t('meals.allIngredientsReady')}
-                          </p>
-                        )}
-                        <div className="space-y-1.5 pt-1 mt-auto">
-                          <div className="flex flex-wrap gap-1">
-                            {!plan.chef_id && userProfile && (
-                              <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void volunteerAsChef(plan)}>
-                                <HandMetal className="h-3 w-3" /> {t('meals.illCook')}
-                              </Button>
-                            )}
-                            {canProgress && plan.status === 'planned' && plan.chef_id === userProfile?.user_id && (
-                              <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'cooking')}>
-                                <Flame className="h-3 w-3" /> {t('meals.startCooking')}
-                              </Button>
-                            )}
-                            {canProgress && plan.status === 'cooking' && plan.chef_id === userProfile?.user_id && (
-                              <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'done')}>
-                                <CheckCircle2 className="h-3 w-3" /> {t('meals.markDone')}
-                              </Button>
-                            )}
-                            {canProgress && plan.status !== 'skipped' && plan.status !== 'done' && (
-                              <Button variant="ghost" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'skipped')}>
-                                <SkipForward className="h-3 w-3" /> {t('meals.skipMeal')}
-                              </Button>
-                            )}
-                          </div>
-                          {(canManage || missingIngredients(plan.ingredients).length > 0) && (
-                            <div className="flex items-center gap-1">
-                              {canManage && (
-                                <Button variant="outline" size="sm" className="h-7 text-[10px] flex-1" onClick={() => openEdit(plan)}>
-                                  {t('common.edit')}
-                                </Button>
-                              )}
-                              {missingIngredients(plan.ingredients).length > 0 && (
-                                <Button variant="outline" size="sm" className="h-7 w-7 p-0 shrink-0" title={t('meals.addToGrocery')} onClick={() => addMissingToGrocery(plan)}>
-                                  <ShoppingCart className="h-3 w-3" />
-                                </Button>
-                              )}
-                              {canManage && (
-                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0 text-destructive hover:text-destructive" title={t('common.delete')} onClick={() => handleDeleteMeal(plan.id)}>
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </>
-                    ) : (
-                      <p className="text-[11px] text-muted-foreground">{t('meals.emptySlot')}</p>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
+          {/* Step 1: vote on wishes first */}
+          <div className="space-y-3">
+            <p className="section-label">{t('meals.stepVote')}</p>
 
-          <div className="space-y-4">
             {familyPickWish && (
               <div className="studio-panel p-4 border-violet-500/30 bg-gradient-to-r from-violet-500/10 to-indigo-500/5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -753,6 +662,103 @@ export function MealPlannerView() {
                   ))}
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Step 2: schedule after voting */}
+          <div>
+            <p className="section-label mb-3">
+              {t('meals.stepPlan')} · {new Date(selectedDate + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+              {MEAL_TYPES.map((type) => {
+                const plan = plansForDay.find((p) => p.meal_type === type)
+                const canManage = plan ? canManageMealPlan(plan, userProfile?.user_id, userProfile?.role) : false
+                const canProgress = plan ? canUpdateMealProgress(plan, userProfile?.user_id, userProfile?.role) : false
+                return (
+                  <div key={type} className="studio-panel p-3 space-y-2 flex flex-col">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold flex items-center gap-1.5">
+                        {MEAL_ICONS[type]} {t(`meals.type.${type}`)}
+                      </span>
+                      {plan ? (
+                        <Badge className={cn('text-[9px] shrink-0', STATUS_STYLE[plan.status])}>{t(`meals.status.${plan.status}`)}</Badge>
+                      ) : (
+                        <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2" onClick={() => openCreate(type)}>
+                          <Plus className="h-3 w-3 mr-0.5" /> {t('common.add')}
+                        </Button>
+                      )}
+                    </div>
+                    {plan ? (
+                      <>
+                        <p className="font-bold text-sm">{plan.dish_name}</p>
+                        <div className="flex items-center gap-2">
+                          {plan.chef_id ? (
+                            <>
+                              <UserAvatar userId={plan.chef_id} name={memberName(plan.chef_id)} className="h-5 w-5" fallbackClassName="text-[7px] bg-indigo-600 text-white" />
+                              <span className="text-[10px] text-muted-foreground">{memberName(plan.chef_id)}</span>
+                            </>
+                          ) : (
+                            <span className="text-[10px] text-amber-600 dark:text-amber-400">{t('meals.needsChef')}</span>
+                          )}
+                        </div>
+                        {plan.ingredients.length > 0 && (
+                          <p className="text-[10px] text-muted-foreground">
+                            {missingIngredients(plan.ingredients).length > 0
+                              ? t('meals.missingCount', { count: missingIngredients(plan.ingredients).length })
+                              : t('meals.allIngredientsReady')}
+                          </p>
+                        )}
+                        <div className="space-y-1.5 pt-1 mt-auto">
+                          <div className="flex flex-wrap gap-1">
+                            {!plan.chef_id && userProfile && (
+                              <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void volunteerAsChef(plan)}>
+                                <HandMetal className="h-3 w-3" /> {t('meals.illCook')}
+                              </Button>
+                            )}
+                            {canProgress && plan.status === 'planned' && plan.chef_id === userProfile?.user_id && (
+                              <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'cooking')}>
+                                <Flame className="h-3 w-3" /> {t('meals.startCooking')}
+                              </Button>
+                            )}
+                            {canProgress && plan.status === 'cooking' && plan.chef_id === userProfile?.user_id && (
+                              <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'done')}>
+                                <CheckCircle2 className="h-3 w-3" /> {t('meals.markDone')}
+                              </Button>
+                            )}
+                            {canProgress && plan.status !== 'skipped' && plan.status !== 'done' && (
+                              <Button variant="ghost" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'skipped')}>
+                                <SkipForward className="h-3 w-3" /> {t('meals.skipMeal')}
+                              </Button>
+                            )}
+                          </div>
+                          {(canManage || missingIngredients(plan.ingredients).length > 0) && (
+                            <div className="flex items-center gap-1">
+                              {canManage && (
+                                <Button variant="outline" size="sm" className="h-7 text-[10px] flex-1" onClick={() => openEdit(plan)}>
+                                  {t('common.edit')}
+                                </Button>
+                              )}
+                              {missingIngredients(plan.ingredients).length > 0 && (
+                                <Button variant="outline" size="sm" className="h-7 w-7 p-0 shrink-0" title={t('meals.addToGrocery')} onClick={() => addMissingToGrocery(plan)}>
+                                  <ShoppingCart className="h-3 w-3" />
+                                </Button>
+                              )}
+                              {canManage && (
+                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0 text-destructive hover:text-destructive" title={t('common.delete')} onClick={() => handleDeleteMeal(plan.id)}>
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-[11px] text-muted-foreground">{t('meals.emptySlot')}</p>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           </div>
         </div>
