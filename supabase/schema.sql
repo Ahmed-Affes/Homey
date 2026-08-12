@@ -123,6 +123,8 @@ create table if not exists lists (
   title text not null,
   type text default 'custom' check (type in ('shopping','pantry','custom')),
   created_by uuid references auth.users(id) on delete set null,
+  active_shopper_id uuid references auth.users(id) on delete set null,
+  shopping_started_at timestamptz,
   created_at timestamptz default now()
 );
 
@@ -136,6 +138,8 @@ create table if not exists list_items (
   assigned_to uuid references auth.users(id) on delete set null,
   category text,
   priority text default 'medium' check (priority in ('low', 'medium', 'high')),
+  claimed_by uuid references auth.users(id) on delete set null,
+  claimed_at timestamptz,
   created_at timestamptz default now()
 );
 

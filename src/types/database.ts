@@ -131,6 +131,8 @@ export interface List {
   type: ListType
   created_by: string | null
   created_at: string
+  active_shopper_id?: string | null
+  shopping_started_at?: string | null
   items?: ListItem[]
 }
 
@@ -141,6 +143,8 @@ export interface ListItem {
   quantity: string | null
   is_checked: boolean
   assigned_to: string | null
+  claimed_by?: string | null
+  claimed_at?: string | null
   category: string | null
   priority?: TaskPriority | null
   created_at: string

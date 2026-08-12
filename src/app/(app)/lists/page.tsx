@@ -22,7 +22,7 @@ import { canEditContent, canDeleteContent } from '@/lib/contentPermissions'
 export default function ListsPage() {
   const supabase = createClient()
   const { t } = useTranslation()
-  const { currentHousehold, userProfile } = useHouseholdStore()
+  const { currentHousehold, userProfile, members } = useHouseholdStore()
 
   const [lists, setLists] = useState<ListWithStats[]>([])
   const [loading, setLoading] = useState(true)
@@ -255,6 +255,7 @@ export default function ListsPage() {
           onDelete={handleDeleteList}
           canManageList={(l) => canEditContent(l.created_by, userProfile?.user_id, userProfile?.role) || canDeleteContent(l.created_by, userProfile?.user_id, userProfile?.role)}
           loading={loading}
+          memberName={(userId) => members.find((m) => m.user_id === userId)?.full_name?.split(' ')[0]}
         />
 
         <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>

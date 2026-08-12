@@ -20,15 +20,16 @@ import {
   ArrowLeft,
   Plus,
   Trash2,
-  ListTodo,
-  CheckCircle2,
   ShoppingBag,
-  Sparkles,
   Search,
   Edit2,
   LayoutGrid,
   List as ListIcon,
   Store,
+  HandMetal,
+  ShoppingCart,
+  X,
+  AlertTriangle,
 } from 'lucide-react'
 import { List as ListType, ListItem } from '@/types/database'
 import { emitNotification } from '@/lib/notifications/client'
@@ -39,6 +40,9 @@ import {
   listItemProgress,
   memberListProgress,
   canToggleListItem,
+  canClaimListItem,
+  isClaimedByOther,
+  findDuplicateItem,
   groupListItemsByCategory,
   listCategories,
   type ListItemFilter,
@@ -100,6 +104,9 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
       .on('postgres_changes', { event: '*', schema: 'public', table: 'list_items', filter: `list_id=eq.${id}` }, () => {
         void fetchListAndItems()
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lists', filter: `id=eq.${id}` }, () => {
+        void fetchListAndItems()
+      })
       .subscribe()
 
     return () => {
@@ -139,6 +146,18 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
   const handleAddItem = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!itemTitle.trim()) return
+
+    const duplicate = findDuplicateItem(items, itemTitle)
+    if (duplicate) {
+      toast.warning(t('lists.duplicateWarning', { title: duplicate.title }), {
+        action: userProfile ? {
+          label: t('lists.claimInstead'),
+          onClick: () => void handleClaimItem(duplicate.id),
+        } : undefined,
+      })
+      return
+    }
+
     setAdding(true)
 
     try {
@@ -233,7 +252,10 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
 
       const { error } = await supabase
         .from('list_items')
-        .update({ is_checked: !currentChecked })
+        .update({
+          is_checked: !currentChecked,
+          ...( !currentChecked ? { claimed_by: null, claimed_at: null } : {}),
+        })
         .eq('id', itemId)
 
       if (error) {
@@ -289,6 +311,99 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
     }
   }
 
+  const handleStartShopping = async () => {
+    if (!userProfile || !list) return
+    try {
+      const { error } = await supabase
+        .from('lists')
+        .update({ active_shopper_id: userProfile.user_id, shopping_started_at: new Date().toISOString() })
+        .eq('id', id)
+      if (error) throw error
+      setStoreMode(true)
+      toast.success(t('lists.shoppingStarted'))
+      if (currentHousehold) {
+        void emitNotification({
+          householdId: currentHousehold.id,
+          type: 'list.shopping_started',
+          metadata: { title: list.title, actor: userProfile.full_name ?? 'Someone' },
+          excludeUserIds: [userProfile.user_id],
+          link: `/lists/${id}`,
+        })
+      }
+      void fetchListAndItems()
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('lists.failedShopping'))
+    }
+  }
+
+  const handleStopShopping = async () => {
+    if (!userProfile || !list) return
+    try {
+      await supabase
+        .from('list_items')
+        .update({ claimed_by: null, claimed_at: null })
+        .eq('list_id', id)
+        .eq('claimed_by', userProfile.user_id)
+
+      const { error } = await supabase
+        .from('lists')
+        .update({ active_shopper_id: null, shopping_started_at: null })
+        .eq('id', id)
+      if (error) throw error
+      toast.success(t('lists.shoppingStopped'))
+      if (currentHousehold) {
+        void emitNotification({
+          householdId: currentHousehold.id,
+          type: 'list.shopping_stopped',
+          metadata: { title: list.title, actor: userProfile.full_name ?? 'Someone' },
+          excludeUserIds: [userProfile.user_id],
+          link: `/lists/${id}`,
+        })
+      }
+      void fetchListAndItems()
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('lists.failedShopping'))
+    }
+  }
+
+  const handleClaimItem = async (itemId: string) => {
+    if (!userProfile || !list) return
+    const item = items.find((i) => i.id === itemId)
+    if (!item || !canClaimListItem(item, userProfile.user_id)) {
+      if (item?.claimed_by) {
+        const claimer = members.find((m) => m.user_id === item.claimed_by)
+        toast.error(t('lists.alreadyClaimed', { name: claimer?.full_name?.split(' ')[0] ?? 'Someone' }))
+      }
+      return
+    }
+    try {
+      const isRelease = item.claimed_by === userProfile.user_id
+      const { error } = await supabase
+        .from('list_items')
+        .update(
+          isRelease
+            ? { claimed_by: null, claimed_at: null }
+            : { claimed_by: userProfile.user_id, claimed_at: new Date().toISOString() }
+        )
+        .eq('id', itemId)
+      if (error) throw error
+
+      if (currentHousehold && !isRelease) {
+        void emitNotification({
+          householdId: currentHousehold.id,
+          type: 'list.item_claimed',
+          metadata: { item: item.title, list: list.title, actor: userProfile.full_name ?? 'Someone' },
+          excludeUserIds: [userProfile.user_id],
+          link: `/lists/${id}`,
+        })
+      }
+
+      void fetchListAndItems()
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('lists.failedClaim'))
+    }
+  }
+
   const handleClearCompleted = async () => {
     try {
       const completedIds = items.filter((i) => i.is_checked).map((i) => i.id)
@@ -323,8 +438,15 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
   const completedCount = overall.done
   const progressPercent = overall.total > 0 ? Math.round((completedCount / overall.total) * 100) : 0
 
+  const activeShopper = list?.active_shopper_id ? members.find((m) => m.user_id === list.active_shopper_id) : null
+  const isActiveShopper = userProfile?.user_id === list?.active_shopper_id
+
   const renderItem = (item: ListItem) => {
     const assignee = members.find((m) => m.user_id === item.assigned_to)
+    const claimer = item.claimed_by ? members.find((m) => m.user_id === item.claimed_by) : null
+    const claimedByMe = item.claimed_by === userProfile?.user_id
+    const claimedByOther = isClaimedByOther(item, userProfile?.user_id)
+    const canClaim = canClaimListItem(item, userProfile?.user_id)
 
     return (
       <div
@@ -334,83 +456,96 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         } ${
           item.is_checked
             ? 'bg-slate-100/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 opacity-60'
-            : 'studio-panel border-slate-200/80 dark:border-slate-800/80 hover:border-teal-500/40'
+            : claimedByOther
+              ? 'studio-panel border-amber-500/35 bg-amber-500/[0.04]'
+              : claimedByMe
+                ? 'studio-panel border-teal-500/40 bg-teal-500/[0.06]'
+                : 'studio-panel border-slate-200/80 dark:border-slate-800/80 hover:border-teal-500/40'
         }`}
       >
         <div className="flex items-center gap-3.5 flex-1 min-w-0">
           <Checkbox
             checked={item.is_checked}
             onCheckedChange={() => handleToggleItem(item.id, item.is_checked)}
+            disabled={claimedByOther && !canToggleListItem(item, userProfile?.user_id, list?.created_by, userProfile?.role)}
             className={`rounded-md border-teal-500 data-[state=checked]:bg-teal-600 data-[state=checked]:text-white shrink-0 ${
               storeMode ? 'h-6 w-6' : 'h-5 w-5'
             }`}
           />
 
-          <div className="flex items-center gap-2 flex-1 min-w-0 truncate flex-wrap">
-            <span
-              className={`font-bold truncate ${storeMode ? 'text-base' : 'text-sm'} ${
-                item.is_checked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
-              }`}
-            >
-              {item.title}
-            </span>
+          <div className="flex flex-col gap-1 flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-1 min-w-0 truncate flex-wrap">
+              <span
+                className={`font-bold truncate ${storeMode ? 'text-base' : 'text-sm'} ${
+                  item.is_checked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
+                }`}
+              >
+                {item.title}
+              </span>
 
-            {item.quantity && (
-              <Badge variant="outline" className="text-[10px] font-mono border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
-                {item.quantity}
-              </Badge>
-            )}
+              {item.quantity && (
+                <Badge variant="outline" className="text-[10px] font-mono border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
+                  {item.quantity}
+                </Badge>
+              )}
 
-            {viewMode === 'list' && item.category && (
-              <Badge className="teal-badge text-[9px] uppercase px-2 py-0.5 font-extrabold shrink-0">
-                {categoryLabel(item.category, t)}
-              </Badge>
-            )}
+              {viewMode === 'list' && item.category && (
+                <Badge className="teal-badge text-[9px] uppercase px-2 py-0.5 font-extrabold shrink-0">
+                  {categoryLabel(item.category, t)}
+                </Badge>
+              )}
 
-            {item.priority === 'high' && (
-              <Badge className="bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 border border-rose-300 dark:border-rose-800 text-[9px] uppercase px-2 py-0.5 font-extrabold shrink-0">
-                {t('lists.needMustHave')}
-              </Badge>
-            )}
+              {item.priority === 'high' && (
+                <Badge className="bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 border border-rose-300 dark:border-rose-800 text-[9px] uppercase px-2 py-0.5 font-extrabold shrink-0">
+                  {t('lists.needMustHave')}
+                </Badge>
+              )}
 
-            {assignee && (
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full text-[10px] font-bold text-slate-700 dark:text-slate-300 shrink-0">
-                <UserAvatar
-                  userId={assignee.user_id}
-                  name={assignee.full_name}
-                  src={assignee.avatar_url}
-                  className="h-3.5 w-3.5"
-                  fallbackClassName="text-[8px] bg-teal-600 text-white"
-                />
-                <span>{assignee.full_name?.split(' ')[0]}</span>
+              {assignee && (
+                <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full text-[10px] font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                  <UserAvatar userId={assignee.user_id} name={assignee.full_name} src={assignee.avatar_url} className="h-3.5 w-3.5" fallbackClassName="text-[8px] bg-teal-600 text-white" />
+                  <span>{assignee.full_name?.split(' ')[0]}</span>
+                </div>
+              )}
+            </div>
+
+            {claimer && !item.is_checked && (
+              <div className={`inline-flex items-center gap-1.5 text-[10px] font-semibold w-fit px-2 py-0.5 rounded-full ${
+                claimedByMe ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+              }`}>
+                <ShoppingCart className="h-3 w-3 shrink-0" />
+                {claimedByMe ? t('lists.youAreBuying') : t('lists.beingBoughtBy', { name: claimer.full_name?.split(' ')[0] ?? 'Someone' })}
               </div>
             )}
           </div>
         </div>
 
-        {!storeMode && (
-          <div className="flex items-center gap-1 shrink-0 ml-2">
+        <div className="flex items-center gap-1 shrink-0 ml-2">
+          {!item.is_checked && canClaim && (
             <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => handleOpenEditItem(item)}
-              className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-              title={t('common.edit')}
+              variant={claimedByMe ? 'default' : 'outline'}
+              size={storeMode ? 'default' : 'sm'}
+              onClick={() => void handleClaimItem(item.id)}
+              className={`rounded-xl gap-1 shrink-0 ${
+                storeMode ? 'h-10 px-3 text-xs font-bold' : 'h-8 text-[10px] px-2'
+              } ${claimedByMe ? 'bg-teal-600 hover:bg-teal-700 text-white' : ''}`}
             >
-              <Edit2 className="h-4 w-4" />
+              <HandMetal className="h-3.5 w-3.5" />
+              {claimedByMe ? (storeMode ? t('lists.releaseItem') : t('lists.releaseShort')) : (storeMode ? t('lists.illGrabThis') : t('lists.grabShort'))}
             </Button>
+          )}
 
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => handleDeleteItem(item.id)}
-              className="h-8 w-8 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg"
-              title={t('common.delete')}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
+          {!storeMode && (
+            <>
+              <Button variant="ghost" size="icon" onClick={() => handleOpenEditItem(item)} className="h-8 w-8 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg" title={t('common.edit')}>
+                <Edit2 className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="icon" onClick={() => handleDeleteItem(item.id)} className="h-8 w-8 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg" title={t('common.delete')}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </>
+          )}
+        </div>
       </div>
     )
   }
@@ -495,6 +630,48 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
           </div>
         </div>
       </div>
+
+      {/* Active shopper banner */}
+      {(activeShopper || isActiveShopper) && (
+        <div className={`rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 ${
+          isActiveShopper ? 'border-teal-500/30 bg-teal-500/10' : 'border-amber-500/30 bg-amber-500/10'
+        }`}>
+          <div className="flex items-center gap-3 min-w-0">
+            {activeShopper && (
+              <UserAvatar userId={activeShopper.user_id} name={activeShopper.full_name} src={activeShopper.avatar_url} className="h-10 w-10 shrink-0" fallbackClassName="bg-teal-600 text-white" />
+            )}
+            <div className="min-w-0">
+              <p className="text-sm font-bold truncate">
+                {isActiveShopper ? t('lists.youAreShopping') : t('lists.someoneShopping', { name: activeShopper?.full_name?.split(' ')[0] ?? 'Someone' })}
+              </p>
+              <p className="text-[11px] text-muted-foreground">{t('lists.shoppingHint')}</p>
+            </div>
+          </div>
+          <div className="flex gap-2 shrink-0">
+            {isActiveShopper ? (
+              <Button variant="outline" size="sm" className="h-9 rounded-xl gap-1.5 text-xs" onClick={() => void handleStopShopping()}>
+                <X className="h-3.5 w-3.5" /> {t('lists.doneShopping')}
+              </Button>
+            ) : (
+              <Button size="sm" className="h-9 teal-btn-primary rounded-xl gap-1.5 text-xs" onClick={() => void handleStartShopping()}>
+                <Store className="h-3.5 w-3.5" /> {t('lists.imShoppingToo')}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!list?.active_shopper_id && list?.type === 'shopping' && (
+        <div className="rounded-2xl border border-dashed border-border/80 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+            <span>{t('lists.noOneShopping')}</span>
+          </div>
+          <Button size="sm" className="teal-btn-primary h-9 rounded-xl gap-1.5 text-xs" onClick={() => void handleStartShopping()}>
+            <Store className="h-3.5 w-3.5" /> {t('lists.startShopping')}
+          </Button>
+        </div>
+      )}
 
       {/* Add New Item Form */}
       <Card className="studio-panel p-4 sm:p-5 border-slate-200/80 dark:border-slate-800/80">
@@ -587,7 +764,17 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
               type="button"
               variant={storeMode ? 'default' : 'outline'}
               size="sm"
-              onClick={() => setStoreMode(!storeMode)}
+              onClick={() => {
+                if (!storeMode) {
+                  if (!list?.active_shopper_id && userProfile) {
+                    void handleStartShopping()
+                  } else {
+                    setStoreMode(true)
+                  }
+                } else {
+                  setStoreMode(false)
+                }
+              }}
               className="rounded-xl h-9 gap-1.5 text-xs font-semibold shrink-0"
               title={t('lists.storeModeHint')}
             >
@@ -600,8 +787,9 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         <Tabs value={filterStatus} onValueChange={(v) => setFilterStatus(v as ListItemFilter)} className="w-full">
           <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5 w-full text-xs font-bold h-auto shadow-sm flex-wrap">
             <TabsTrigger value="all" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.allItems')} ({counts.all})</TabsTrigger>
-            <TabsTrigger value="mine" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.myItems')} ({counts.mine})</TabsTrigger>
-            <TabsTrigger value="open" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.stillNeeded')} ({counts.open})</TabsTrigger>
+            <TabsTrigger value="available" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.upForGrabs')} ({counts.available})</TabsTrigger>
+            <TabsTrigger value="my_cart" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.myCart')} ({counts.my_cart})</TabsTrigger>
+            <TabsTrigger value="being_bought" className="rounded-xl px-3 py-2 data-[state=active]:bg-amber-600 data-[state=active]:text-white">{t('lists.beingBought')} ({counts.being_bought})</TabsTrigger>
             <TabsTrigger value="done" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.inCart')} ({counts.done})</TabsTrigger>
           </TabsList>
         </Tabs>

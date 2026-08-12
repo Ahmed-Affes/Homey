@@ -309,3 +309,4 @@ alter table list_items
 
 -- Meal planning + pantry list type (run 20260812250000_meal_plans.sql for full migration)
 -- Wish votes (run 20260812260000_meal_wish_votes.sql)
+-- List shopping claims (run 20260812270000_list_shopping_claims.sql)

@@ -14,6 +14,7 @@ export interface ListWithStats {
   type: string
   created_at: string
   created_by?: string | null
+  active_shopper_id?: string | null
   totalItems?: number
   completedItems?: number
 }
@@ -50,6 +51,7 @@ interface ListsShelfViewProps {
   onDelete: (id: string) => void
   canManageList?: (list: ListWithStats) => boolean
   loading?: boolean
+  memberName?: (userId: string) => string | undefined
 }
 
 export function ListsShelfView({
@@ -63,6 +65,7 @@ export function ListsShelfView({
   onDelete,
   canManageList,
   loading,
+  memberName,
 }: ListsShelfViewProps) {
   const { t } = useTranslation()
 
@@ -155,6 +158,11 @@ export function ListsShelfView({
                               </div>
                             )}
                           </div>
+                          {l.active_shopper_id && memberName && (
+                            <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 truncate">
+                              🛒 {t('lists.shoppingNow', { name: memberName(l.active_shopper_id) ?? 'Someone' })}
+                            </p>
+                          )}
                           <p className="text-[10px] text-muted-foreground">{done}/{total} · {new Date(l.created_at).toLocaleDateString()}</p>
                           <Link href={`/lists/${l.id}`}>
                             <Button size="sm" className="w-full h-7 text-[10px] teal-btn-primary rounded-md gap-1">

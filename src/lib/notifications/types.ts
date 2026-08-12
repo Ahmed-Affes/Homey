@@ -23,6 +23,10 @@ export type NotificationType =
   | 'meal.planned'
   | 'meal.chef_assigned'
   | 'meal.wish_added'
+  | 'list.shopping_started'
+  | 'list.shopping_stopped'
+  | 'list.item_claimed'
+  | 'list.item_unclaimed'
 
 export interface NotificationMetadata {
   actor?: string
@@ -76,4 +80,8 @@ export const NOTIFICATION_LINKS: Partial<Record<NotificationType, string>> = {
   'meal.planned': '/meals',
   'meal.chef_assigned': '/meals',
   'meal.wish_added': '/meals',
+  'list.shopping_started': '/lists',
+  'list.shopping_stopped': '/lists',
+  'list.item_claimed': '/lists',
+  'list.item_unclaimed': '/lists',
 }
