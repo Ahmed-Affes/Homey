@@ -48,9 +48,17 @@ export function TaskCompleteDialog({
     }
   }, [photos])
 
-  if (!task) return null
+  const proofType = task?.proof_type ?? 'photo'
 
-  const proofType = task.proof_type ?? 'photo'
+  const canSubmit = useMemo(() => {
+    if (!task) return false
+    if (proofType === 'none') return true
+    if (proofType === 'photo') return photos.length > 0
+    if (proofType === 'text') return textProof.trim().length > 0
+    return false
+  }, [task, proofType, photos.length, textProof])
+
+  if (!task) return null
 
   const reset = () => {
     photos.forEach((p) => URL.revokeObjectURL(p.preview))
@@ -86,13 +94,6 @@ export function TaskCompleteDialog({
       return prev.filter((p) => p.id !== id)
     })
   }
-
-  const canSubmit = useMemo(() => {
-    if (proofType === 'none') return true
-    if (proofType === 'photo') return photos.length > 0
-    if (proofType === 'text') return textProof.trim().length > 0
-    return false
-  }, [proofType, photos.length, textProof])
 
   const handleSubmit = () => {
     if (!canSubmit) return

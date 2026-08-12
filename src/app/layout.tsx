@@ -21,6 +21,11 @@ export const metadata: Metadata = {
   title: 'Homey - Family Operating System',
   description: 'Real-time family management platform for tasks, calendar, shopping lists, and chat.',
   manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Homey',
+  },
 }
 
 export const viewport: Viewport = {

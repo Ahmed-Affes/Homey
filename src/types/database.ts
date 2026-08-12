@@ -2,7 +2,7 @@ export type UserRole = 'owner' | 'admin' | 'member' | 'child' | 'guest'
 export type TaskPriority = 'low' | 'medium' | 'high'
 export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'approved'
 export type ListType = 'shopping' | 'custom'
-export type MessageType = 'text' | 'image' | 'file' | 'audio'
+export type MessageType = 'text' | 'image' | 'file' | 'audio' | 'location'
 export type ConversationType = 'group' | 'private'
 
 export interface Profile {

@@ -21,10 +21,17 @@ import {
   Search,
   ArrowLeft,
   CheckCheck,
+  ImagePlus,
+  MapPin,
+  Loader2,
 } from 'lucide-react'
-import { Message, Profile } from '@/types/database'
+import { Message, Profile, MessageType } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
+import { ChatMessageContent } from '@/components/chat/ChatMessageContent'
+import { LocationShareDialog } from '@/components/chat/LocationShareDialog'
+import { uploadChatAudio, uploadChatImage } from '@/lib/chat/media'
+import type { ChatLocationPayload } from '@/lib/chat/location'
 
 function ChatLoading() {
   const { t } = useTranslation()
@@ -57,7 +64,9 @@ function ChatPageContent() {
   const [loading, setLoading] = useState(true)
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [sending, setSending] = useState(false)
+  const [uploadingMedia, setUploadingMedia] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [locationOpen, setLocationOpen] = useState(false)
 
   // Mobile View Toggle ('sidebar' | 'chat')
   const [mobileView, setMobileView] = useState<'sidebar' | 'chat'>('sidebar')
@@ -66,6 +75,7 @@ function ChatPageContent() {
   const [recording, setRecording] = useState(false)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
+  const imageInputRef = useRef<HTMLInputElement>(null)
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const messagesScrollRef = useRef<HTMLDivElement>(null)
@@ -254,59 +264,97 @@ function ChatPageContent() {
     }
   }, [dmUserId, loading, userProfile, members, selectDmUser])
 
-  const handleSendMessage = async (e?: React.FormEvent, type: 'text' | 'image' | 'audio' = 'text', mediaUrl?: string) => {
+  const insertAndNotify = async (payload: {
+    type: MessageType
+    content: string | null
+    file_url?: string | null
+  }) => {
+    if (!activeConvId || !userProfile) return null
+
+    const { data: newMsg, error } = await supabase
+      .from('messages')
+      .insert({
+        conversation_id: activeConvId,
+        sender_id: userProfile.user_id,
+        content: payload.content,
+        type: payload.type,
+        file_url: payload.file_url ?? null,
+      })
+      .select()
+      .single()
+
+    if (error) throw error
+
+    if (newMsg && currentHousehold) {
+      const otherMembers = members.filter((m) => m.user_id !== userProfile.user_id)
+      void emitNotification({
+        householdId: currentHousehold.id,
+        type: 'message.new',
+        metadata: { actor: userProfile.full_name?.split(' ')[0] || t('common.someone') },
+        targetUserIds:
+          activeTab === 'group'
+            ? otherMembers.map((m) => m.user_id)
+            : selectedDmUser
+              ? [selectedDmUser.user_id]
+              : dmUserId
+                ? [dmUserId]
+                : [],
+        link: '/chat',
+      })
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === newMsg.id)) return prev
+        return [...prev, newMsg as Message]
+      })
+    }
+
+    shouldAutoScrollRef.current = true
+    requestAnimationFrame(() => scrollToBottom('smooth'))
+    return newMsg
+  }
+
+  const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
-    if (!content.trim() && type === 'text' && !mediaUrl) return
-    if (!activeConvId || !userProfile) return
+    if (!content.trim() || !activeConvId || !userProfile || sending || uploadingMedia) return
     setSending(true)
-
-    const textToSend = type === 'text' ? content.trim() : mediaUrl || ''
-
     try {
-      const { data: newMsg, error } = await supabase
-        .from('messages')
-        .insert({
-          conversation_id: activeConvId,
-          sender_id: userProfile.user_id,
-          content: textToSend,
-          type: type,
-        })
-        .select()
-        .single()
-
-      if (error) throw error
-
-      if (newMsg) {
-        if (currentHousehold) {
-          const otherMembers = members.filter((m) => m.user_id !== userProfile.user_id)
-          void emitNotification({
-            householdId: currentHousehold.id,
-            type: 'message.new',
-            metadata: { actor: userProfile.full_name?.split(' ')[0] || t('common.someone') },
-            targetUserIds:
-              activeTab === 'group'
-                ? otherMembers.map((m) => m.user_id)
-                : selectedDmUser
-                  ? [selectedDmUser.user_id]
-                  : dmUserId
-                    ? [dmUserId]
-                    : [],
-            link: '/chat',
-          })
-        }
-        setMessages((prev) => {
-          if (prev.some((m) => m.id === newMsg.id)) return prev
-          return [...prev, newMsg as Message]
-        })
-      }
-
+      await insertAndNotify({ type: 'text', content: content.trim() })
       setContent('')
-      shouldAutoScrollRef.current = true
-      requestAnimationFrame(() => scrollToBottom('smooth'))
-    } catch (err: any) {
-      toast.error(err.message || t('chat.failedSend'))
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('chat.failedSend'))
     } finally {
       setSending(false)
+    }
+  }
+
+  const handleSendLocation = async (location: ChatLocationPayload) => {
+    if (!activeConvId || !userProfile || sending || uploadingMedia) return
+    setSending(true)
+    try {
+      await insertAndNotify({
+        type: 'location',
+        content: JSON.stringify(location),
+      })
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('chat.failedSend'))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const handleImageSelect = async (fileList: FileList | null) => {
+    if (!fileList?.length || !currentHousehold || !activeConvId || uploadingMedia) return
+    setUploadingMedia(true)
+    try {
+      for (const file of Array.from(fileList).slice(0, 4)) {
+        const url = await uploadChatImage(supabase, currentHousehold.id, activeConvId, file)
+        await insertAndNotify({ type: 'image', content: null, file_url: url })
+      }
+      toast.success(t('chat.imageSent'))
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('chat.failedSend'))
+    } finally {
+      setUploadingMedia(false)
+      if (imageInputRef.current) imageInputRef.current.value = ''
     }
   }
 
@@ -325,17 +373,26 @@ function ChatPageContent() {
         if (event.data.size > 0) audioChunksRef.current.push(event.data)
       }
 
-      mediaRecorder.onstop = () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' })
-        const dummyAudioUrl = URL.createObjectURL(audioBlob)
-        handleSendMessage(undefined, 'audio', dummyAudioUrl)
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: mediaRecorder.mimeType || 'audio/webm' })
         stream.getTracks().forEach((track) => track.stop())
+        if (!currentHousehold || !activeConvId || audioBlob.size === 0) return
+        setUploadingMedia(true)
+        try {
+          const url = await uploadChatAudio(supabase, currentHousehold.id, activeConvId, audioBlob)
+          await insertAndNotify({ type: 'audio', content: null, file_url: url })
+          toast.success(t('chat.voiceSent'))
+        } catch (err: unknown) {
+          toast.error(err instanceof Error ? err.message : t('chat.failedSend'))
+        } finally {
+          setUploadingMedia(false)
+        }
       }
 
       mediaRecorder.start()
       setRecording(true)
       toast.info(t('chat.recording'))
-    } catch (err) {
+    } catch {
       toast.error(t('chat.micDenied'))
     }
   }
@@ -344,7 +401,6 @@ function ChatPageContent() {
     if (mediaRecorderRef.current && recording) {
       mediaRecorderRef.current.stop()
       setRecording(false)
-      toast.success(t('chat.voiceSent'))
     }
   }
 
@@ -525,14 +581,7 @@ function ChatPageContent() {
                             : 'bg-background border border-border rounded-bl-sm'
                         }`}
                       >
-                        {msg.type === 'audio' || msg.message_type === 'audio' ? (
-                          <div className="flex items-center gap-2">
-                            <Mic className="h-4 w-4 text-amber-300 animate-pulse" />
-                            <audio controls src={msg.content || undefined} className="h-7 w-48 max-w-full" />
-                          </div>
-                        ) : (
-                          msg.content
-                        )}
+                        <ChatMessageContent msg={msg} isMe={isMe} />
                       </div>
 
                       <div className="flex items-center justify-end gap-1 pr-1">
@@ -557,28 +606,65 @@ function ChatPageContent() {
             ))}
           </div>
 
-          <form onSubmit={(e) => handleSendMessage(e, 'text')} className="p-2 sm:p-3 border-t border-border/60 flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
+          <form onSubmit={(e) => handleSendMessage(e)} className="p-2 sm:p-3 border-t border-border/60 flex items-center gap-1 sm:gap-1.5 shrink-0 min-w-0">
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => void handleImageSelect(e.target.files)}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={uploadingMedia || recording}
+              onClick={() => imageInputRef.current?.click()}
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-lg shrink-0"
+              title={t('chat.attachImage')}
+            >
+              {uploadingMedia ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={uploadingMedia || recording}
+              onClick={() => setLocationOpen(true)}
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-lg shrink-0"
+              title={t('chat.shareLocation')}
+            >
+              <MapPin className="h-4 w-4" />
+            </Button>
             <Button
               type="button"
               variant="ghost"
               size="icon"
               onClick={recording ? stopVoiceRecording : startVoiceRecording}
+              disabled={uploadingMedia}
               className={`h-9 w-9 sm:h-10 sm:w-10 rounded-lg shrink-0 ${recording ? 'text-rose-500 animate-pulse' : ''}`}
+              title={t('chat.voiceNote')}
             >
               {recording ? <StopCircle className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
             </Button>
             <Input
               placeholder={recording ? t('chat.recordingPlaceholder') : activeTab === 'group' ? t('chat.messageFamily') : t('chat.messageUser', { name: selectedDmUser?.full_name?.split(' ')[0] || '' })}
               value={content}
-              disabled={recording}
+              disabled={recording || uploadingMedia}
               onChange={(e) => setContent(e.target.value)}
               className="flex-1 min-w-0 h-9 sm:h-10 rounded-lg text-sm"
             />
-            <Button type="submit" disabled={sending || (!content.trim() && !recording)} className="h-9 w-9 sm:h-10 sm:w-auto sm:px-4 teal-btn-primary rounded-lg gap-1.5 shrink-0 p-0 sm:p-2">
+            <Button type="submit" disabled={sending || uploadingMedia || recording || !content.trim()} className="h-9 w-9 sm:h-10 sm:w-auto sm:px-4 teal-btn-primary rounded-lg gap-1.5 shrink-0 p-0 sm:p-2">
               <Send className="h-4 w-4" />
               <span className="hidden sm:inline">{t('chat.send')}</span>
             </Button>
           </form>
+          <LocationShareDialog
+            open={locationOpen}
+            onOpenChange={setLocationOpen}
+            onShare={(loc) => void handleSendLocation(loc)}
+          />
         </div>
       </div>
     </div>
