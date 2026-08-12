@@ -18,8 +18,7 @@ function formatLastSeen(iso: string, locale: string): string {
 function modeLabel(mode: PresenceMode, activity: string, t: (k: string) => string): string {
   if (mode === 'invisible') return t('presence.invisible')
   if (mode === 'dnd') return t('presence.dnd')
-  if (mode === 'sleeping') return t('presence.sleeping')
-  if (activity === 'away') return t('presence.away')
+  if (mode === 'sleeping' || activity === 'away') return t('presence.away')
   if (activity === 'offline') return t('presence.offline')
   return t('presence.online')
 }
@@ -27,8 +26,7 @@ function modeLabel(mode: PresenceMode, activity: string, t: (k: string) => strin
 export function presenceDotClass(mode: PresenceMode, activity: string): string {
   if (mode === 'invisible' || activity === 'offline') return 'bg-zinc-400 dark:bg-zinc-600'
   if (mode === 'dnd') return 'bg-red-500 ring-red-500/30'
-  if (mode === 'sleeping') return 'bg-indigo-500'
-  if (activity === 'away') return 'bg-yellow-500 ring-yellow-500/30'
+  if (mode === 'sleeping' || activity === 'away') return 'bg-yellow-500 ring-yellow-500/30'
   return 'bg-emerald-500 ring-emerald-500/30'
 }
 
@@ -61,12 +59,12 @@ export function PresenceLabel({ userId }: { userId: string }) {
   const color =
     mode === 'dnd'
       ? 'text-red-600 dark:text-red-400'
-      : mode === 'sleeping'
-        ? 'text-indigo-600 dark:text-indigo-400'
-        : mode === 'invisible'
-          ? 'text-muted-foreground'
-          : activity === 'away'
-            ? 'text-yellow-600 dark:text-yellow-400'
+      : mode === 'invisible'
+        ? 'text-muted-foreground'
+        : mode === 'sleeping' || activity === 'away'
+          ? 'text-yellow-600 dark:text-yellow-400'
+          : activity === 'offline'
+            ? 'text-muted-foreground'
             : 'text-emerald-600 dark:text-emerald-400'
 
   return <span className={cn('text-[10px]', color)}>{label}</span>

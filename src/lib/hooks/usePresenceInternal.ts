@@ -18,7 +18,7 @@ type PresencePayload = {
 const ONLINE_GRACE_MS = 90_000
 const RECONNECT_BASE_MS = 2_000
 const RECONNECT_MAX_MS = 30_000
-const AUTO_SLEEP_MS = 120_000
+const AUTO_AWAY_MS = 120_000
 
 function parsePresenceState(state: Record<string, PresencePayload[]>): {
   activity: Record<string, PresenceStatus>
@@ -57,10 +57,9 @@ export function usePresenceInternal() {
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const profileChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const offlineTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const autoSleepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const autoAwayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isOfflineRef = useRef(false)
-  const autoSleepingRef = useRef(false)
   const manualModeRef = useRef<PresenceMode>(userProfile?.presence_mode ?? 'online')
   const reconnectAttemptRef = useRef(0)
   const mountedRef = useRef(true)
@@ -71,18 +70,27 @@ export function usePresenceInternal() {
   householdIdRef.current = currentHousehold?.id
   manualModeRef.current = selfMode
 
-  useEffect(() => {
-    if (userProfile?.presence_mode) {
-      setSelfMode(userProfile.presence_mode)
-      manualModeRef.current = userProfile.presence_mode
-    }
-  }, [userProfile?.presence_mode])
-
   const patchLocalProfile = useCallback((userId: string, patch: Partial<Profile>) => {
     const { members: currentMembers, setMembers, userProfile: me, setUserProfile: setMe } = useHouseholdStore.getState()
     setMembers(currentMembers.map((m) => (m.user_id === userId ? { ...m, ...patch } : m)))
     if (me?.user_id === userId) setMe(me ? { ...me, ...patch } : me)
   }, [])
+
+  useEffect(() => {
+    if (userProfile?.presence_mode) {
+      const mode = userProfile.presence_mode === 'sleeping' ? 'online' : userProfile.presence_mode
+      setSelfMode(mode)
+      manualModeRef.current = mode
+      if (userProfile.presence_mode === 'sleeping' && userProfile.user_id) {
+        void fetch('/api/profile/presence-mode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'online' }),
+        }).catch(() => {})
+        patchLocalProfile(userProfile.user_id, { presence_mode: 'online' })
+      }
+    }
+  }, [userProfile?.presence_mode, userProfile?.user_id, patchLocalProfile])
 
   const syncPresenceState = useCallback((channel: ReturnType<typeof supabase.channel>) => {
     const state = channel.presenceState() as Record<string, PresencePayload[]>
@@ -120,11 +128,18 @@ export function usePresenceInternal() {
     (userId: string): { activity: PresenceStatus; mode: PresenceMode } => {
       const mode = getMode(userId)
       const activity = getActivity(userId)
-      if (mode === 'invisible' && userId !== userProfile?.user_id) {
-        return { activity: 'offline', mode: 'invisible' }
+
+      if (mode === 'invisible') {
+        if (userId !== userProfile?.user_id) {
+          return { activity: 'offline', mode: 'invisible' }
+        }
+        return { activity, mode: 'invisible' }
       }
-      if (mode === 'sleeping') return { activity, mode: 'sleeping' }
       if (mode === 'dnd') return { activity, mode: 'dnd' }
+      // Legacy DB value + tab-hidden away both show as away (yellow)
+      if (mode === 'sleeping' || activity === 'away') {
+        return { activity: 'away', mode: 'online' }
+      }
       return { activity, mode: 'online' }
     },
     [getMode, getActivity, userProfile?.user_id]
@@ -143,7 +158,7 @@ export function usePresenceInternal() {
       const id = userId ?? userProfile?.user_id
       if (!id) return true
       const mode = getMode(id)
-      return mode !== 'dnd' && mode !== 'sleeping'
+      return mode !== 'dnd'
     },
     [getMode, userProfile?.user_id]
   )
@@ -151,7 +166,7 @@ export function usePresenceInternal() {
   const onlineCount = members.filter((m) => {
     const { activity, mode } = getDisplayStatus(m.user_id)
     if (mode === 'invisible') return false
-    return activity === 'online' || activity === 'away' || mode === 'sleeping' || mode === 'dnd'
+    return activity === 'online' || activity === 'away' || mode === 'dnd'
   }).length
 
   const markLastSeen = useCallback(async () => {
@@ -171,10 +186,9 @@ export function usePresenceInternal() {
 
   const setPresenceMode = useCallback(
     async (mode: PresenceMode) => {
-      autoSleepingRef.current = false
-      if (autoSleepTimerRef.current) {
-        clearTimeout(autoSleepTimerRef.current)
-        autoSleepTimerRef.current = null
+      if (autoAwayTimerRef.current) {
+        clearTimeout(autoAwayTimerRef.current)
+        autoAwayTimerRef.current = null
       }
       setSelfMode(mode)
       manualModeRef.current = mode
@@ -214,7 +228,7 @@ export function usePresenceInternal() {
     isOfflineRef.current = false
     if (nextActivity === 'online') await markOnline()
 
-    const mode = autoSleepingRef.current ? 'sleeping' : manualModeRef.current
+    const mode = manualModeRef.current
 
     await ch.track({
       user_id: userId,
@@ -236,38 +250,10 @@ export function usePresenceInternal() {
     syncPresenceState(ch)
   }, [markLastSeen, syncPresenceState])
 
-  const enterAutoSleep = useCallback(async () => {
-    if (manualModeRef.current !== 'online' || autoSleepingRef.current) return
-    autoSleepingRef.current = true
-    setSelfMode('sleeping')
-    const userId = userIdRef.current
-    if (userId) patchLocalProfile(userId, { presence_mode: 'sleeping' })
+  const markAway = useCallback(async () => {
+    setSelfActivity('away')
     await trackPresence()
-  }, [patchLocalProfile, trackPresence])
-
-  const exitAutoSleep = useCallback(async () => {
-    if (!autoSleepingRef.current) return
-    autoSleepingRef.current = false
-    if (autoSleepTimerRef.current) {
-      clearTimeout(autoSleepTimerRef.current)
-      autoSleepTimerRef.current = null
-    }
-    setSelfMode('online')
-    const userId = userIdRef.current
-    if (userId) {
-      patchLocalProfile(userId, { presence_mode: 'online' })
-      try {
-        await fetch('/api/profile/presence-mode', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: 'online' }),
-        })
-      } catch {
-        /* best effort */
-      }
-    }
-    await trackPresence()
-  }, [patchLocalProfile, trackPresence])
+  }, [trackPresence])
 
   useEffect(() => {
     mountedRef.current = true
@@ -402,19 +388,18 @@ export function usePresenceInternal() {
         if (offlineTimerRef.current) clearTimeout(offlineTimerRef.current)
         offlineTimerRef.current = setTimeout(() => void goOffline(), 60_000)
 
-        if (autoSleepTimerRef.current) clearTimeout(autoSleepTimerRef.current)
-        autoSleepTimerRef.current = setTimeout(() => void enterAutoSleep(), AUTO_SLEEP_MS)
+        if (autoAwayTimerRef.current) clearTimeout(autoAwayTimerRef.current)
+        autoAwayTimerRef.current = setTimeout(() => void markAway(), AUTO_AWAY_MS)
       } else {
         if (offlineTimerRef.current) {
           clearTimeout(offlineTimerRef.current)
           offlineTimerRef.current = null
         }
-        if (autoSleepTimerRef.current) {
-          clearTimeout(autoSleepTimerRef.current)
-          autoSleepTimerRef.current = null
+        if (autoAwayTimerRef.current) {
+          clearTimeout(autoAwayTimerRef.current)
+          autoAwayTimerRef.current = null
         }
         isOfflineRef.current = false
-        void exitAutoSleep()
         void trackPresence()
       }
     }
@@ -422,7 +407,10 @@ export function usePresenceInternal() {
 
     const onFocus = () => {
       isOfflineRef.current = false
-      void exitAutoSleep()
+      if (autoAwayTimerRef.current) {
+        clearTimeout(autoAwayTimerRef.current)
+        autoAwayTimerRef.current = null
+      }
       void trackPresence()
     }
     window.addEventListener('focus', onFocus)
@@ -444,7 +432,10 @@ export function usePresenceInternal() {
       isOfflineRef.current = false
       reconnectAttemptRef.current = 0
       void setupPresenceChannel()
-      void exitAutoSleep()
+      if (autoAwayTimerRef.current) {
+        clearTimeout(autoAwayTimerRef.current)
+        autoAwayTimerRef.current = null
+      }
       void trackPresence()
     }
     window.addEventListener('pageshow', onPageShow)
@@ -456,7 +447,7 @@ export function usePresenceInternal() {
       clearInterval(dbPollInterval)
       clearReconnectTimer()
       if (offlineTimerRef.current) clearTimeout(offlineTimerRef.current)
-      if (autoSleepTimerRef.current) clearTimeout(autoSleepTimerRef.current)
+      if (autoAwayTimerRef.current) clearTimeout(autoAwayTimerRef.current)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('online', onOnline)
@@ -477,8 +468,7 @@ export function usePresenceInternal() {
     goOffline,
     markOnline,
     patchLocalProfile,
-    enterAutoSleep,
-    exitAutoSleep,
+    markAway,
   ])
 
   return {

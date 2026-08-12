@@ -289,7 +289,7 @@ export const en = {
       sleeping: 'Sleeping',
     },
     modeDesc: {
-      online: 'Available — family can see you\'re active',
+      online: 'Available — family can see you\'re active (yellow = away when tab is hidden)',
       invisible: 'Appear offline to everyone',
       dnd: 'Silence push & toast notifications',
       sleeping: 'Auto-enabled when you\'re away',

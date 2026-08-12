@@ -38,7 +38,7 @@ async function sendPushToUser(userId: string, title: string, body: string, link?
     .maybeSingle()
 
   if (profile?.push_enabled === false) return
-  if (profile?.presence_mode === 'dnd' || profile?.presence_mode === 'sleeping') return
+  if (profile?.presence_mode === 'dnd') return
 
   const { data: subs } = await admin
     .from('push_subscriptions')

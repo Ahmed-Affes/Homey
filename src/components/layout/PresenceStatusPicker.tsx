@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Circle, EyeOff, Moon, BellOff } from 'lucide-react'
+import { Check, Circle, EyeOff, BellOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { usePresence } from '@/components/providers/PresenceProvider'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -24,26 +24,25 @@ const MODES: {
   { id: 'online', icon: Circle, dotClass: 'bg-emerald-500' },
   { id: 'invisible', icon: EyeOff, dotClass: 'bg-zinc-400' },
   { id: 'dnd', icon: BellOff, dotClass: 'bg-red-500' },
-  { id: 'sleeping', icon: Moon, dotClass: 'bg-indigo-500' },
 ]
 
 export function PresenceStatusPicker({ compact }: { compact?: boolean }) {
-  const { selfMode, setPresenceMode, getActivity } = usePresence()
+  const { selfMode, setPresenceMode, getDisplayStatus } = usePresence()
   const { userProfile } = useHouseholdStore()
   const { t } = useTranslation()
-  const activity = userProfile?.user_id ? getActivity(userProfile.user_id) : 'online'
-  const dotClass = presenceDotClass(selfMode, activity)
+  const display = userProfile?.user_id
+    ? getDisplayStatus(userProfile.user_id)
+    : { activity: 'online' as const, mode: 'online' as const }
+  const dotClass = presenceDotClass(display.mode, display.activity)
 
   const triggerLabel =
     selfMode === 'dnd'
       ? t('presence.mode.dnd')
-      : selfMode === 'sleeping'
-        ? t('presence.mode.sleeping')
-        : selfMode === 'invisible'
-          ? t('presence.mode.invisible')
-          : activity === 'away'
-            ? t('presence.away')
-            : t('presence.mode.online')
+      : selfMode === 'invisible'
+        ? t('presence.mode.invisible')
+        : display.activity === 'away'
+          ? t('presence.away')
+          : t('presence.mode.online')
 
   return (
     <DropdownMenu>
