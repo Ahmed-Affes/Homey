@@ -93,12 +93,33 @@ function ChatPageContent() {
   const shouldAutoScrollRef = useRef(false)
   const openedDmRef = useRef<string | null>(null)
   const dmRequestSeqRef = useRef(0)
+  const activeConvIdRef = useRef<string | null>(null)
+  const switchSeqRef = useRef(0)
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
     const el = messagesScrollRef.current
     if (!el) return
     el.scrollTo({ top: el.scrollHeight, behavior })
   }, [])
+
+  const applyConversation = useCallback(
+    (convId: string, tab: 'group' | 'dm', dmUser: Profile | null = null) => {
+      ++switchSeqRef.current
+      activeConvIdRef.current = convId
+      setActiveTab(tab)
+      setSelectedDmUser(dmUser)
+      setActiveConvId(convId)
+
+      const cached = getCachedMessages(convId)
+      setMessages(cached ?? [])
+      setMessagesLoading(!cached)
+
+      if (shouldAutoScrollRef.current) {
+        requestAnimationFrame(() => scrollToBottom('auto'))
+      }
+    },
+    [scrollToBottom]
+  )
 
   // Resolve group conversation once per household — never reset an open DM
   useEffect(() => {
@@ -136,7 +157,10 @@ function ChatPageContent() {
         if (cancelled || !cId) return
 
         setGroupConvId(cId)
-        setActiveConvId((prev) => prev ?? cId)
+        setActiveConvId((prev) => {
+          if (!prev) activeConvIdRef.current = cId
+          return prev ?? cId
+        })
       } catch (err) {
         console.error('Error setting up group chat:', err)
       } finally {
@@ -183,39 +207,32 @@ function ChatPageContent() {
   useEffect(() => {
     if (!activeConvId) return
 
+    const convId = activeConvId
     let cancelled = false
-    const cached = getCachedMessages(activeConvId)
-    if (cached) {
-      setMessages(cached)
-      setMessagesLoading(false)
-      if (shouldAutoScrollRef.current) {
-        requestAnimationFrame(() => scrollToBottom('auto'))
-      }
-    } else {
-      setMessagesLoading(true)
-    }
 
-    void loadMessagesForConv(activeConvId, async () => {
+    void loadMessagesForConv(convId, async () => {
       const { data, error } = await supabase
         .from('messages')
         .select('*')
-        .eq('conversation_id', activeConvId)
+        .eq('conversation_id', convId)
         .order('created_at', { ascending: true })
       if (error) throw error
       return (data ?? []) as Message[]
     })
       .then((data) => {
-        if (cancelled) return
+        if (cancelled || activeConvIdRef.current !== convId) return
         setMessages(data)
         if (shouldAutoScrollRef.current) {
-          requestAnimationFrame(() => scrollToBottom(cached ? 'smooth' : 'auto'))
+          requestAnimationFrame(() => scrollToBottom('auto'))
         }
       })
       .catch((err) => {
         console.error('Error fetching messages:', err)
       })
       .finally(() => {
-        if (!cancelled) setMessagesLoading(false)
+        if (!cancelled && activeConvIdRef.current === convId) {
+          setMessagesLoading(false)
+        }
       })
 
     return () => {
@@ -227,19 +244,22 @@ function ChatPageContent() {
   useEffect(() => {
     if (!activeConvId) return
 
+    const convId = activeConvId
+
     const channel = supabase
-      .channel(`chat_${activeConvId}`)
+      .channel(`chat_${convId}`)
       .on(
         'postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
           table: 'messages',
-          filter: `conversation_id=eq.${activeConvId}`,
+          filter: `conversation_id=eq.${convId}`,
         },
         (payload: RealtimePostgresChangesPayload<Message>) => {
+          if (activeConvIdRef.current !== convId) return
           const newMsg = payload.new as Message
-          appendCachedMessage(activeConvId, newMsg)
+          appendCachedMessage(convId, newMsg)
           setMessages((prev) => {
             if (prev.some((m) => m.id === newMsg.id)) return prev
             return [...prev, newMsg]
@@ -255,11 +275,12 @@ function ChatPageContent() {
           event: 'UPDATE',
           schema: 'public',
           table: 'messages',
-          filter: `conversation_id=eq.${activeConvId}`,
+          filter: `conversation_id=eq.${convId}`,
         },
         (payload: RealtimePostgresChangesPayload<Message>) => {
+          if (activeConvIdRef.current !== convId) return
           const updated = payload.new as Message
-          patchCachedMessage(activeConvId, updated)
+          patchCachedMessage(convId, updated)
           setMessages((prev) => prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m)))
         }
       )
@@ -268,40 +289,32 @@ function ChatPageContent() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [activeConvId, scrollToBottom])
+  }, [activeConvId, scrollToBottom, supabase])
 
-  const selectGroupChat = () => {
-    setActiveTab('group')
-    setSelectedDmUser(null)
+  const selectGroupChat = useCallback(() => {
+    if (!groupConvId) return
     shouldAutoScrollRef.current = true
-    if (groupConvId) {
-      const cached = getCachedMessages(groupConvId)
-      if (cached) {
-        setMessages(cached)
-        setMessagesLoading(false)
-      }
-      setActiveConvId(groupConvId)
-    }
+    applyConversation(groupConvId, 'group', null)
     setMobileView('chat')
-  }
+  }, [groupConvId, applyConversation])
 
   const selectDmUser = useCallback(async (targetUser: Profile) => {
     if (!currentHousehold || !userProfile) return
     const requestSeq = ++dmRequestSeqRef.current
-    setActiveTab('dm')
-    setSelectedDmUser(targetUser)
-    setMobileView('chat')
     shouldAutoScrollRef.current = true
+    setMobileView('chat')
 
     const cachedConvId = getCachedDmConv(targetUser.user_id)
     if (cachedConvId) {
-      setActiveConvId(cachedConvId)
-      const cachedMsgs = getCachedMessages(cachedConvId)
-      if (cachedMsgs) {
-        setMessages(cachedMsgs)
-        setMessagesLoading(false)
-        requestAnimationFrame(() => scrollToBottom('auto'))
-      }
+      applyConversation(cachedConvId, 'dm', targetUser)
+    } else {
+      ++switchSeqRef.current
+      activeConvIdRef.current = null
+      setActiveTab('dm')
+      setSelectedDmUser(targetUser)
+      setActiveConvId(null)
+      setMessages([])
+      setMessagesLoading(true)
     }
 
     try {
@@ -317,12 +330,12 @@ function ChatPageContent() {
         return
       }
       setCachedDmConv(targetUser.user_id, json.conversationId)
-      setActiveConvId(json.conversationId)
+      applyConversation(json.conversationId, 'dm', targetUser)
     } catch {
       if (requestSeq !== dmRequestSeqRef.current) return
       if (!cachedConvId) toast.error(t('chat.failedOpenDm'))
     }
-  }, [currentHousehold, userProfile, t, scrollToBottom])
+  }, [currentHousehold, userProfile, t, applyConversation])
 
   // Open DM from ?dm=userId query param (e.g. from profile or family page)
   useEffect(() => {
@@ -516,6 +529,11 @@ function ChatPageContent() {
     m.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
+  // Safety net — never render messages from a different conversation
+  const visibleMessages = activeConvId
+    ? messages.filter((m) => m.conversation_id === activeConvId)
+    : []
+
   if (loading) {
     return <ChatLoading />
   }
@@ -645,14 +663,14 @@ function ChatPageContent() {
                 </>
               )}
             </div>
-            <Badge variant="secondary" className="text-[10px] shrink-0">{t('chat.msgsCount', { n: messages.length })}</Badge>
+            <Badge variant="secondary" className="text-[10px] shrink-0">{t('chat.msgsCount', { n: visibleMessages.length })}</Badge>
           </div>
 
 
           <div ref={messagesScrollRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-3 bg-gradient-to-b from-secondary/15 to-transparent min-h-0">
             {messagesLoading ? (
               <div className="text-center py-16 text-muted-foreground text-sm">{t('chat.loading')}</div>
-            ) : messages.length === 0 ? (
+            ) : visibleMessages.length === 0 ? (
               <div className="text-center py-16 text-muted-foreground space-y-2">
                 <MessageSquare className="h-8 w-8 mx-auto opacity-40" />
                 <p className="text-sm">
@@ -660,7 +678,7 @@ function ChatPageContent() {
                 </p>
               </div>
             ) : (
-              messages.map((msg) => (
+              visibleMessages.map((msg) => (
                 <ChatMessageItem
                   key={msg.id}
                   msg={msg}
