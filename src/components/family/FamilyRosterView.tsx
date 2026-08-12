@@ -78,10 +78,6 @@ function LeadRow({
           : 'border-border/60 bg-secondary/25'
       )}
     >
-      {isOwner && (
-        <Crown className="absolute top-3 right-3 h-4 w-4 text-amber-500 sm:top-4 sm:right-4" />
-      )}
-
       <div className="flex items-center gap-4 flex-1 min-w-0">
         <UserAvatar
           userId={member.user_id}
@@ -91,7 +87,10 @@ function LeadRow({
           fallbackClassName="bg-indigo-600 text-white text-lg"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-base sm:text-lg font-semibold truncate pr-6">{member.full_name}</p>
+          <p className="text-base sm:text-lg font-semibold truncate flex items-center gap-1.5">
+            {member.full_name}
+            {isOwner && <Crown className="h-4 w-4 text-amber-500 shrink-0" />}
+          </p>
           <div className="flex flex-wrap items-center gap-2 mt-1">
             <Badge className={cn('text-[10px] border capitalize', ROLE_COLORS[member.role] || ROLE_COLORS.member)}>
               {getRoleLabel(member.role)}
