@@ -460,6 +460,8 @@ export const ar: MessageTree = {
     pushTestHint: 'أرسل إشعارًا تجريبيًا للتأكد من عمل التنبيهات في الخلفية.',
     pushTestButton: 'إرسال إشعار تجريبي',
     pushTestSent: 'تم إرسال الإشعار التجريبي',
+    pushChecking: 'جاري التحقق من الجهاز…',
+    pushActiveOnDevice: 'مفعّل على هذا الجهاز',
     notificationsSection: 'الإشعارات',
   },
   notifications: {

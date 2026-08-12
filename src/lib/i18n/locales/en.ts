@@ -458,6 +458,8 @@ export const en = {
     pushTestHint: 'Send a test notification to confirm background alerts work on this device.',
     pushTestButton: 'Send test notification',
     pushTestSent: 'Test notification sent',
+    pushChecking: 'Checking this device…',
+    pushActiveOnDevice: 'Enabled on this device',
     notificationsSection: 'Notifications',
   },
   notifications: {

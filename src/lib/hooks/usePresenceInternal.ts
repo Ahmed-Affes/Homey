@@ -17,8 +17,10 @@ function parsePresenceState(state: Record<string, PresencePayload[]>): Record<st
   for (const key of Object.keys(state)) {
     const entries = state[key]
     const latest = entries?.[entries.length - 1]
-    if (latest?.user_id) {
-      map[latest.user_id] = latest.status === 'away' ? 'away' : 'online'
+    const userId = latest?.user_id || key
+    if (userId) {
+      const status = latest?.status
+      map[userId] = status === 'away' ? 'away' : status === 'offline' ? 'offline' : 'online'
     }
   }
   return map
@@ -79,7 +81,8 @@ export function usePresenceInternal() {
       status: next,
       online_at: new Date().toISOString(),
     })
-  }, [userProfile?.user_id])
+    syncPresenceState(ch)
+  }, [userProfile?.user_id, syncPresenceState])
 
   useEffect(() => {
     if (!currentHousehold?.id || !userProfile?.user_id) return
@@ -96,10 +99,10 @@ export function usePresenceInternal() {
       .on('presence', { event: 'leave' }, onPresenceChange)
       .subscribe(async (status: string) => {
         if (status === 'SUBSCRIBED') {
-          setSelfStatus('online')
+          setSelfStatus(document.visibilityState === 'visible' ? 'online' : 'away')
           await channel.track({
             user_id: userProfile.user_id,
-            status: 'online',
+            status: document.visibilityState === 'visible' ? 'online' : 'away',
             online_at: new Date().toISOString(),
           })
           syncPresenceState(channel)
@@ -110,30 +113,38 @@ export function usePresenceInternal() {
 
     const presenceHeartbeat = setInterval(() => {
       void trackPresence()
-    }, 25_000)
+    }, 20_000)
+
+    const syncInterval = setInterval(() => {
+      syncPresenceState(channel)
+    }, 10_000)
 
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') {
-        setSelfStatus('offline')
-        void channel.untrack()
-        void markLastSeen()
-      } else {
-        void trackPresence()
-      }
+      void trackPresence()
     }
     document.addEventListener('visibilitychange', onVisibility)
 
     const onPageHide = () => {
-      setSelfStatus('offline')
-      void channel.untrack()
-      void markLastSeen()
+      setSelfStatus('away')
+      void channel.track({
+        user_id: userProfile.user_id,
+        status: 'away',
+        online_at: new Date().toISOString(),
+      })
     }
     window.addEventListener('pagehide', onPageHide)
 
+    const onPageShow = () => {
+      void trackPresence()
+    }
+    window.addEventListener('pageshow', onPageShow)
+
     return () => {
       clearInterval(presenceHeartbeat)
+      clearInterval(syncInterval)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pagehide', onPageHide)
+      window.removeEventListener('pageshow', onPageShow)
       void channel.untrack()
       void markLastSeen()
       supabase.removeChannel(channel)

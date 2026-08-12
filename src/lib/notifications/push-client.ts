@@ -51,7 +51,29 @@ export async function registerServiceWorker() {
 
 export type PushSubscribeResult =
   | { ok: true }
-  | { ok: false; reason: PushSupportReason | 'denied' | 'failed' }
+  | { ok: false; reason: PushSupportReason | 'denied' | 'failed'; message?: string }
+
+async function createPushSubscription(): Promise<PushSubscription | null> {
+  const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+  if (!vapidKey) return null
+
+  const reg = await registerServiceWorker()
+  if (!reg) return null
+
+  const ready = await navigator.serviceWorker.ready
+  const key = urlBase64ToUint8Array(vapidKey)
+
+  let sub = await ready.pushManager.getSubscription()
+  if (sub) return sub
+
+  try {
+    return await ready.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+  } catch {
+    const stale = await ready.pushManager.getSubscription()
+    if (stale) await stale.unsubscribe()
+    return await ready.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+  }
+}
 
 export async function subscribeToPush(): Promise<PushSubscribeResult> {
   const support = getPushSupport()
@@ -59,30 +81,30 @@ export async function subscribeToPush(): Promise<PushSubscribeResult> {
     return { ok: false, reason: support.reason || 'no-push' }
   }
 
-  const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') {
     return { ok: false, reason: 'denied' }
   }
 
-  const reg = await registerServiceWorker()
-  if (!reg) return { ok: false, reason: 'no-sw' }
-
-  const ready = await navigator.serviceWorker.ready
-  let sub = await ready.pushManager.getSubscription()
-  if (!sub) {
-    sub = await ready.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(vapidKey),
-    })
-  }
+  const sub = await createPushSubscription()
+  if (!sub) return { ok: false, reason: 'failed', message: 'Could not create push subscription' }
 
   const res = await fetch('/api/notifications/push/subscribe', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ subscription: sub.toJSON(), userAgent: navigator.userAgent }),
   })
-  return res.ok ? { ok: true } : { ok: false, reason: 'failed' }
+
+  if (res.ok) return { ok: true }
+
+  let message = 'Server rejected subscription'
+  try {
+    const json = (await res.json()) as { error?: string }
+    if (json.error) message = json.error
+  } catch {
+    /* ignore */
+  }
+  return { ok: false, reason: 'failed', message }
 }
 
 export async function unsubscribeFromPush(): Promise<boolean> {
@@ -100,6 +122,7 @@ export async function unsubscribeFromPush(): Promise<boolean> {
 
 export async function isPushSubscribed(): Promise<boolean> {
   if (!('serviceWorker' in navigator)) return false
+  if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') return false
   try {
     const reg = await navigator.serviceWorker.ready
     const sub = await reg.pushManager.getSubscription()
@@ -109,7 +132,21 @@ export async function isPushSubscribed(): Promise<boolean> {
   }
 }
 
+/** Sync browser subscription with server (fixes allowed-but-off state). */
+export async function syncPushRegistration(): Promise<boolean> {
+  if (Notification.permission !== 'granted') return false
+  const subscribed = await isPushSubscribed()
+  if (!subscribed) return false
+  const result = await subscribeToPush()
+  return result.ok
+}
+
 export async function sendTestPush(): Promise<boolean> {
   const res = await fetch('/api/notifications/push/test', { method: 'POST' })
   return res.ok
+}
+
+export function getNotificationPermission(): NotificationPermission {
+  if (typeof Notification === 'undefined') return 'denied'
+  return Notification.permission
 }

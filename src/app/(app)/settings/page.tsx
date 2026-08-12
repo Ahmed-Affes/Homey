@@ -17,7 +17,15 @@ import { LogOut } from 'lucide-react'
 import { canManageHousehold, canSelfUpgradeToAdult } from '@/lib/roles'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
-import { subscribeToPush, unsubscribeFromPush, isPushSubscribed, getPushSupport, sendTestPush } from '@/lib/notifications/push-client'
+import {
+  subscribeToPush,
+  unsubscribeFromPush,
+  isPushSubscribed,
+  getPushSupport,
+  sendTestPush,
+  syncPushRegistration,
+  getNotificationPermission,
+} from '@/lib/notifications/push-client'
 
 export default function SettingsPage() {
   const router = useRouter()
@@ -33,12 +41,29 @@ export default function SettingsPage() {
   const [updatingHousehold, setUpdatingHousehold] = useState(false)
 
   const [emailNotifs, setEmailNotifs] = useState(true)
-  const [pushNotifs, setPushNotifs] = useState(userProfile?.push_enabled ?? false)
+  const [pushNotifs, setPushNotifs] = useState(false)
   const [pushLoading, setPushLoading] = useState(false)
-  const pushSupport = getPushSupport()
+  const [pushSyncing, setPushSyncing] = useState(true)
+  const [pushSupport, setPushSupport] = useState(() => getPushSupport())
+  const [pushPermission, setPushPermission] = useState<NotificationPermission>('default')
 
   useEffect(() => {
-    isPushSubscribed().then(setPushNotifs)
+    setPushSupport(getPushSupport())
+    setPushPermission(getNotificationPermission())
+
+    async function loadPushState() {
+      setPushSyncing(true)
+      try {
+        const subscribed = await isPushSubscribed()
+        setPushNotifs(subscribed)
+        if (subscribed && getNotificationPermission() === 'granted') {
+          await syncPushRegistration()
+        }
+      } finally {
+        setPushSyncing(false)
+      }
+    }
+    void loadPushState()
   }, [userProfile?.user_id])
   const [leavingHousehold, setLeavingHousehold] = useState(false)
   const [upgradingRole, setUpgradingRole] = useState(false)
@@ -230,15 +255,24 @@ export default function SettingsPage() {
                           {!pushSupport.supported && pushSupport.reason === 'no-vapid' ? (
                             <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1">{t('settings.pushVapidMissing')}</p>
                           ) : null}
+                          {pushPermission === 'denied' ? (
+                            <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1">{t('settings.pushDenied')}</p>
+                          ) : null}
+                          {pushSyncing ? (
+                            <p className="text-[10px] text-muted-foreground mt-1">{t('settings.pushChecking')}</p>
+                          ) : pushNotifs ? (
+                            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1">{t('settings.pushActiveOnDevice')}</p>
+                          ) : null}
                         </div>
                         <Switch
                           checked={pushNotifs}
-                          disabled={pushLoading || (!pushSupport.supported && !pushNotifs)}
+                          disabled={pushLoading || pushSyncing}
                           onCheckedChange={async (checked) => {
                             setPushLoading(true)
                             try {
                               if (checked) {
                                 const result = await subscribeToPush()
+                                setPushPermission(getNotificationPermission())
                                 if (result.ok) {
                                   setPushNotifs(true)
                                   toast.success(t('settings.pushEnabled'))
@@ -250,7 +284,7 @@ export default function SettingsPage() {
                                 } else if (result.reason === 'no-vapid') {
                                   toast.error(t('settings.pushVapidMissing'))
                                 } else {
-                                  toast.error(t('settings.pushFailed'))
+                                  toast.error(result.message || t('settings.pushFailed'))
                                 }
                               } else {
                                 const ok = await unsubscribeFromPush()
@@ -258,6 +292,8 @@ export default function SettingsPage() {
                                   setPushNotifs(false)
                                   toast.success(t('settings.pushDisabled'))
                                   if (userProfile) setUserProfile({ ...userProfile, push_enabled: false })
+                                } else {
+                                  toast.error(t('settings.pushFailed'))
                                 }
                               }
                             } finally {
@@ -266,7 +302,7 @@ export default function SettingsPage() {
                           }}
                         />
                       </div>
-                      {pushNotifs && pushSupport.supported ? (
+                      {pushNotifs ? (
                         <div className="sm:col-span-2 p-3 rounded-lg bg-secondary/30 border border-border/60">
                           <p className="text-[10px] text-muted-foreground mb-2">{t('settings.pushTestHint')}</p>
                           <Button

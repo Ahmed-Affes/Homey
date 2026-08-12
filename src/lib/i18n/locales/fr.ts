@@ -460,6 +460,8 @@ export const fr: MessageTree = {
     pushTestHint: 'Envoyez une notification test pour vérifier les alertes en arrière-plan.',
     pushTestButton: 'Envoyer une notification test',
     pushTestSent: 'Notification test envoyée',
+    pushChecking: 'Vérification de l\'appareil…',
+    pushActiveOnDevice: 'Activé sur cet appareil',
     notificationsSection: 'Notifications',
   },
   notifications: {
