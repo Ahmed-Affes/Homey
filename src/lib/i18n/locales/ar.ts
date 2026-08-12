@@ -286,12 +286,15 @@ export const ar: MessageTree = {
     setStatus: 'تعيين حالتك',
     mode: {
       online: 'متصل',
-      invisible: 'مخفي',
+      away: 'بعيد',
+      appearOffline: 'الظهور غير متصل',
+      invisible: 'الظهور غير متصل',
       dnd: 'عدم الإزعاج',
       sleeping: 'نائم',
     },
     modeDesc: {
       online: 'متاح — العائلة تراك نشطاً',
+      away: 'الظهور بعيداً وأنت ما زلت في التطبيق',
       invisible: 'الظهور غير متصل للجميع',
       dnd: 'إيقاف الإشعارات والتنبيهات',
       sleeping: 'يُفعّل تلقائياً عند الغياب',

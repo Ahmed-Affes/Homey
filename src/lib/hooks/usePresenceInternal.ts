@@ -46,6 +46,12 @@ function inferFromLastSeen(lastSeen: string | null): PresenceStatus {
   return 'offline'
 }
 
+function resolveSelfActivity(mode: PresenceMode, visible: boolean): PresenceStatus {
+  if (mode === 'invisible') return 'offline'
+  if (mode === 'away') return 'away'
+  return visible ? 'online' : 'away'
+}
+
 function beaconOffline() {
   try {
     if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
@@ -148,13 +154,10 @@ export function usePresenceInternal() {
       const activity = getActivity(userId)
 
       if (mode === 'invisible') {
-        if (userId !== userProfile?.user_id) {
-          return { activity: 'offline', mode: 'invisible' }
-        }
-        return { activity, mode: 'invisible' }
+        return { activity: 'offline', mode: 'invisible' }
       }
       if (mode === 'dnd') return { activity, mode: 'dnd' }
-      // Legacy DB value + tab-hidden away both show as away (yellow)
+      if (mode === 'away') return { activity: 'away', mode: 'away' }
       if (mode === 'sleeping' || activity === 'away') {
         return { activity: 'away', mode: 'online' }
       }
@@ -204,6 +207,10 @@ export function usePresenceInternal() {
 
   const setPresenceMode = useCallback(
     async (mode: PresenceMode) => {
+      if (offlineTimerRef.current) {
+        clearTimeout(offlineTimerRef.current)
+        offlineTimerRef.current = null
+      }
       setSelfMode(mode)
       manualModeRef.current = mode
       const userId = userIdRef.current
@@ -220,17 +227,33 @@ export function usePresenceInternal() {
       }
 
       const ch = channelRef.current
-      if (ch && userId) {
-        await ch.track({
-          user_id: userId,
-          status: selfActivity,
-          mode,
-          online_at: new Date().toISOString(),
-        })
+      if (!ch || !userId) return
+
+      const visible = typeof document !== 'undefined' && document.visibilityState === 'visible'
+
+      if (mode === 'invisible') {
+        isOfflineRef.current = true
+        setSelfActivity('offline')
+        await ch.untrack()
+        await markLastSeen()
         syncPresenceState(ch)
+        return
       }
+
+      isOfflineRef.current = false
+      const status = resolveSelfActivity(mode, visible)
+      setSelfActivity(status)
+      await markOnline()
+
+      await ch.track({
+        user_id: userId,
+        status,
+        mode,
+        online_at: new Date().toISOString(),
+      })
+      syncPresenceState(ch)
     },
-    [patchLocalProfile, selfActivity, syncPresenceState]
+    [patchLocalProfile, syncPresenceState, markLastSeen, markOnline]
   )
 
   const trackPresence = useCallback(async () => {
@@ -238,15 +261,16 @@ export function usePresenceInternal() {
     const userId = userIdRef.current
     if (!ch || !userId || isOfflineRef.current) return
 
+    const mode = manualModeRef.current
+    if (mode === 'invisible') return
+
     const visible = typeof document !== 'undefined' && document.visibilityState === 'visible'
-    const nextActivity: PresenceStatus = visible ? 'online' : 'away'
+    const nextActivity = resolveSelfActivity(mode, visible)
     setSelfActivity(nextActivity)
-    if (visible) {
+    if (nextActivity === 'online') {
       isOfflineRef.current = false
       await markOnline()
     }
-
-    const mode = manualModeRef.current
 
     await ch.track({
       user_id: userId,
@@ -342,15 +366,23 @@ export function usePresenceInternal() {
           if (disposed) return
           if (status === 'SUBSCRIBED') {
             reconnectAttemptRef.current = 0
-            isOfflineRef.current = false
-            setSelfActivity(document.visibilityState === 'visible' ? 'online' : 'away')
-            if (document.visibilityState === 'visible') await markOnline()
-            await channel.track({
-              user_id: userId,
-              status: document.visibilityState === 'visible' ? 'online' : 'away',
-              mode: manualModeRef.current,
-              online_at: new Date().toISOString(),
-            })
+            const visible = document.visibilityState === 'visible'
+            const mode = manualModeRef.current
+            if (mode === 'invisible') {
+              isOfflineRef.current = true
+              setSelfActivity('offline')
+            } else {
+              isOfflineRef.current = false
+              const status = resolveSelfActivity(mode, visible)
+              setSelfActivity(status)
+              if (status === 'online') await markOnline()
+              await channel.track({
+                user_id: userId,
+                status,
+                mode,
+                online_at: new Date().toISOString(),
+              })
+            }
             syncPresenceState(channel)
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             scheduleReconnect()

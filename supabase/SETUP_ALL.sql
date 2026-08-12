@@ -337,7 +337,7 @@ create index if not exists tasks_archived_idx on tasks (household_id, archived_a
 -- Presence modes (20260812290000)
 alter table profiles
   add column if not exists presence_mode text not null default 'online'
-  check (presence_mode in ('online', 'invisible', 'dnd', 'sleeping'));
+  check (presence_mode in ('online', 'away', 'invisible', 'dnd', 'sleeping'));
 
 create index if not exists profiles_presence_mode_idx on profiles (household_id, presence_mode);
 

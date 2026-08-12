@@ -5,7 +5,7 @@ export type ListType = 'shopping' | 'pantry' | 'custom'
 export type MessageType = 'text' | 'image' | 'file' | 'audio' | 'location'
 export type ConversationType = 'group' | 'private'
 
-export type PresenceMode = 'online' | 'invisible' | 'dnd' | 'sleeping'
+export type PresenceMode = 'online' | 'away' | 'invisible' | 'dnd' | 'sleeping'
 
 export interface Profile {
   id: string

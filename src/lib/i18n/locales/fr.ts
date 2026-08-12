@@ -286,12 +286,15 @@ export const fr: MessageTree = {
     setStatus: 'Définir votre statut',
     mode: {
       online: 'En ligne',
-      invisible: 'Invisible',
+      away: 'Absent',
+      appearOffline: 'Apparaître hors ligne',
+      invisible: 'Apparaître hors ligne',
       dnd: 'Ne pas déranger',
       sleeping: 'Endormi',
     },
     modeDesc: {
       online: 'Disponible — la famille vous voit actif',
+      away: 'Apparaître absent tout en restant dans l\'app',
       invisible: 'Apparaître hors ligne pour tous',
       dnd: 'Couper les notifications push et toasts',
       sleeping: 'Activé auto quand vous êtes absent',

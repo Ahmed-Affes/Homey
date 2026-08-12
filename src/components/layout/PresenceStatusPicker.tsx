@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Circle, EyeOff, BellOff } from 'lucide-react'
+import { Check, Circle, EyeOff, BellOff, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { usePresence } from '@/components/providers/PresenceProvider'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -20,10 +20,12 @@ const MODES: {
   id: PresenceMode
   icon: typeof Circle
   dotClass: string
+  labelKey: string
 }[] = [
-  { id: 'online', icon: Circle, dotClass: 'bg-emerald-500' },
-  { id: 'invisible', icon: EyeOff, dotClass: 'bg-zinc-400' },
-  { id: 'dnd', icon: BellOff, dotClass: 'bg-red-500' },
+  { id: 'online', icon: Circle, dotClass: 'bg-emerald-500', labelKey: 'presence.mode.online' },
+  { id: 'away', icon: Clock, dotClass: 'bg-yellow-500', labelKey: 'presence.mode.away' },
+  { id: 'invisible', icon: EyeOff, dotClass: 'bg-zinc-400', labelKey: 'presence.mode.appearOffline' },
+  { id: 'dnd', icon: BellOff, dotClass: 'bg-red-500', labelKey: 'presence.mode.dnd' },
 ]
 
 export function PresenceStatusPicker({ compact }: { compact?: boolean }) {
@@ -39,8 +41,8 @@ export function PresenceStatusPicker({ compact }: { compact?: boolean }) {
     selfMode === 'dnd'
       ? t('presence.mode.dnd')
       : selfMode === 'invisible'
-        ? t('presence.mode.invisible')
-        : display.activity === 'away'
+        ? t('presence.offline')
+        : selfMode === 'away' || display.activity === 'away'
           ? t('presence.away')
           : t('presence.mode.online')
 
@@ -63,12 +65,13 @@ export function PresenceStatusPicker({ compact }: { compact?: boolean }) {
           <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1">
             {t('presence.setStatus')}
           </DropdownMenuLabel>
-          <div className="flex items-center gap-3 px-2 py-1.5 mb-1 text-[10px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1.5 mb-1 text-[10px] text-muted-foreground">
             <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" /> {t('presence.online')}</span>
             <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-yellow-500" /> {t('presence.away')}</span>
+            <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-zinc-400" /> {t('presence.offline')}</span>
             <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-red-500" /> {t('presence.dnd')}</span>
           </div>
-          {MODES.map(({ id, icon: Icon, dotClass: modeDot }) => (
+          {MODES.map(({ id, icon: Icon, dotClass: modeDot, labelKey }) => (
             <DropdownMenuItem
               key={id}
               onClick={() => void setPresenceMode(id)}
@@ -79,7 +82,7 @@ export function PresenceStatusPicker({ compact }: { compact?: boolean }) {
                 <Icon className="h-4 w-4 text-muted-foreground" />
               </span>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium leading-tight">{t(`presence.mode.${id}`)}</p>
+                <p className="text-sm font-medium leading-tight">{t(labelKey)}</p>
                 <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">{t(`presence.modeDesc.${id}`)}</p>
               </div>
               {selfMode === id && <Check className="h-4 w-4 text-indigo-500 shrink-0" />}

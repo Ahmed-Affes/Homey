@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import type { PresenceMode } from '@/types/database'
 
-const VALID: PresenceMode[] = ['online', 'invisible', 'dnd', 'sleeping']
+const VALID: PresenceMode[] = ['online', 'away', 'invisible', 'dnd', 'sleeping']
 
 export async function POST(request: Request) {
   try {
