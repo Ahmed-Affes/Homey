@@ -282,7 +282,7 @@ export function TaskKanbanView({
   const byColumn = useMemo(() => {
     const map: Record<ColumnId, Task[]> = { pending: [], in_progress: [], completed: [], approved: [] }
     filtered.forEach((task) => {
-      const status = deriveTaskStatus(task.assignees) || task.status
+      const status = deriveTaskStatus(task.assignees, task.completion_mode ?? 'all')
       const col = (status === 'completed' ? 'completed' : status) as ColumnId
       if (map[col]) map[col].push(task)
     })
@@ -290,7 +290,10 @@ export function TaskKanbanView({
   }, [filtered])
 
   const totalPoints = useMemo(
-    () => filtered.filter((t) => t.status !== 'approved').reduce((s, t) => s + t.points, 0),
+    () =>
+      filtered
+        .filter((t) => deriveTaskStatus(t.assignees, t.completion_mode ?? 'all') !== 'approved')
+        .reduce((s, t) => s + t.points, 0),
     [filtered]
   )
 
@@ -298,7 +301,11 @@ export function TaskKanbanView({
     const now = new Date()
     now.setHours(0, 0, 0, 0)
     return filtered.filter(
-      (t) => t.due_date && new Date(t.due_date) < now && t.status !== 'approved' && t.status !== 'completed'
+      (t) =>
+        t.due_date &&
+        new Date(t.due_date) < now &&
+        deriveTaskStatus(t.assignees, t.completion_mode ?? 'all') !== 'approved' &&
+        deriveTaskStatus(t.assignees, t.completion_mode ?? 'all') !== 'completed'
     ).length
   }, [filtered])
 
@@ -306,7 +313,11 @@ export function TaskKanbanView({
     return members
       .map((m) => ({
         member: m,
-        count: filtered.filter((t) => t.assignees?.some((a) => a.user_id === m.user_id) && t.status !== 'approved').length,
+        count: filtered.filter(
+          (t) =>
+            t.assignees?.some((a) => a.user_id === m.user_id) &&
+            deriveTaskStatus(t.assignees, t.completion_mode ?? 'all') !== 'approved'
+        ).length,
       }))
       .sort((a, b) => b.count - a.count)
   }, [members, filtered])

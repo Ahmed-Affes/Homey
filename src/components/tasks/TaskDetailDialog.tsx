@@ -11,6 +11,7 @@ import {
   Users,
   Circle,
   UserPen,
+  Paperclip,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getRoleLabelI18n } from '@/lib/roles'
@@ -25,6 +26,7 @@ import {
   getAssigneeRecord,
   isTaskCreator,
   creatorName,
+  deriveTaskStatus,
 } from '@/lib/tasks/taskHelpers'
 
 type ColumnId = 'pending' | 'in_progress' | 'completed' | 'approved'
@@ -53,6 +55,7 @@ const ASSIGNEE_STATUS_LABEL: Record<string, string> = {
   in_progress: 'tasks.assigneeActive',
   completed: 'tasks.assigneeReview',
   approved: 'tasks.assigneeDone',
+  skipped: 'tasks.assigneeSkipped',
 }
 
 interface TaskDetailDialogProps {
@@ -91,13 +94,14 @@ export function TaskDetailDialog({
 
   if (!task) return null
 
-  const currentStep = getStepIndex(task.status)
+  const derivedStatus = deriveTaskStatus(task.assignees, task.completion_mode ?? 'all')
+  const currentStep = getStepIndex(derivedStatus)
   const priority = PRIORITY_CONFIG[task.priority] || PRIORITY_CONFIG.medium
   const isOverdue =
     task.due_date &&
     new Date(task.due_date) < new Date() &&
-    task.status !== 'approved' &&
-    task.status !== 'completed'
+    derivedStatus !== 'approved' &&
+    derivedStatus !== 'completed'
 
   const myAssignee = getAssigneeRecord(task, currentUserId)
   const isCreator = isTaskCreator(task, currentUserId)
@@ -238,6 +242,11 @@ export function TaskDetailDialog({
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={proof.content} alt="" className="rounded-md max-h-36 w-full object-cover" />
                             </a>
+                          ) : proof.kind === 'file' ? (
+                            <a href={proof.content} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-500 hover:underline flex items-center gap-1.5">
+                              <Paperclip className="h-3.5 w-3.5" />
+                              {'file_name' in proof && proof.file_name ? proof.file_name : t('tasks.proofFileLink')}
+                            </a>
                           ) : (
                             <p className="text-xs text-muted-foreground whitespace-pre-wrap">{proof.content}</p>
                           )}
@@ -274,7 +283,12 @@ export function TaskDetailDialog({
               <span className="text-sm font-medium">{t('tasks.completedAwarded')}</span>
             </div>
           )}
-          {!myAssignee && isCreator && task.status === 'completed' && (
+          {myAssignee?.status === 'skipped' && (
+            <div className="flex items-center justify-center gap-2 py-3 rounded-lg bg-secondary/50 border border-border/60 text-muted-foreground">
+              <span className="text-sm font-medium">{t('tasks.assigneeSkipped')}</span>
+            </div>
+          )}
+          {!myAssignee && isCreator && derivedStatus === 'completed' && (
             <p className="text-xs text-center text-muted-foreground py-2">{t('tasks.reviewAssigneeProof')}</p>
           )}
         </div>

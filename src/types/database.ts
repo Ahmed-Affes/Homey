@@ -64,8 +64,9 @@ export interface Message {
   sender?: Profile
 }
 
-export type TaskProofType = 'photo' | 'text' | 'none'
-export type AssigneeStatus = 'pending' | 'in_progress' | 'completed' | 'approved'
+export type TaskProofType = 'photo' | 'text' | 'none' | 'file' | 'media'
+export type TaskCompletionMode = 'any' | 'all'
+export type AssigneeStatus = 'pending' | 'in_progress' | 'completed' | 'approved' | 'skipped'
 
 export interface Task {
   id: string
@@ -79,6 +80,7 @@ export interface Task {
   status: TaskStatus
   points: number
   proof_type?: TaskProofType | null
+  completion_mode?: TaskCompletionMode | null
   created_at: string
   assignees?: TaskAssignee[]
 }
@@ -95,9 +97,10 @@ export interface TaskAssignee {
 }
 
 export type ProofItem = {
-  kind: 'photo' | 'text' | 'note'
+  kind: 'photo' | 'text' | 'note' | 'file'
   content: string
   created_at: string
+  file_name?: string
 }
 
 export interface Event {

@@ -32,6 +32,8 @@ export function usePresenceInternal() {
   const [presenceMap, setPresenceMap] = useState<Record<string, PresenceStatus>>({})
   const [selfStatus, setSelfStatus] = useState<PresenceStatus>('online')
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
+  const offlineTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const isOfflineRef = useRef(false)
 
   const syncPresenceState = useCallback((channel: ReturnType<typeof supabase.channel>) => {
     const state = channel.presenceState() as Record<string, PresencePayload[]>
@@ -61,28 +63,52 @@ export function usePresenceInternal() {
     return s === 'online' || s === 'away'
   }).length
 
+  const patchLocalLastSeen = useCallback((userId: string, lastSeen: string | null) => {
+    const { members: currentMembers, setMembers } = useHouseholdStore.getState()
+    setMembers(
+      currentMembers.map((m) => (m.user_id === userId ? { ...m, last_seen_at: lastSeen } : m))
+    )
+  }, [])
+
   const markLastSeen = useCallback(async () => {
     if (!userProfile?.user_id) return
     const now = new Date().toISOString()
     await supabase.from('profiles').update({ last_seen_at: now }).eq('user_id', userProfile.user_id)
-    const { members: currentMembers, setMembers } = useHouseholdStore.getState()
-    setMembers(
-      currentMembers.map((m) => (m.user_id === userProfile.user_id ? { ...m, last_seen_at: now } : m))
-    )
-  }, [supabase, userProfile?.user_id])
+    patchLocalLastSeen(userProfile.user_id, now)
+  }, [supabase, userProfile?.user_id, patchLocalLastSeen])
+
+  const markOnline = useCallback(async () => {
+    if (!userProfile?.user_id) return
+    await supabase.from('profiles').update({ last_seen_at: null }).eq('user_id', userProfile.user_id)
+    patchLocalLastSeen(userProfile.user_id, null)
+  }, [supabase, userProfile?.user_id, patchLocalLastSeen])
 
   const trackPresence = useCallback(async () => {
     const ch = channelRef.current
     if (!ch || !userProfile?.user_id) return
     const next: PresenceStatus = document.visibilityState === 'visible' ? 'online' : 'away'
     setSelfStatus(next)
+    isOfflineRef.current = false
+    if (next === 'online') {
+      await markOnline()
+    }
     await ch.track({
       user_id: userProfile.user_id,
       status: next,
       online_at: new Date().toISOString(),
     })
     syncPresenceState(ch)
-  }, [userProfile?.user_id, syncPresenceState])
+  }, [userProfile?.user_id, syncPresenceState, markOnline])
+
+  const goOffline = useCallback(async () => {
+    const ch = channelRef.current
+    if (!ch || !userProfile?.user_id || isOfflineRef.current) return
+    isOfflineRef.current = true
+    setSelfStatus('offline')
+    await ch.untrack()
+    await markLastSeen()
+    syncPresenceState(ch)
+  }, [userProfile?.user_id, markLastSeen, syncPresenceState])
 
   useEffect(() => {
     if (!currentHousehold?.id || !userProfile?.user_id) return
@@ -99,7 +125,11 @@ export function usePresenceInternal() {
       .on('presence', { event: 'leave' }, onPresenceChange)
       .subscribe(async (status: string) => {
         if (status === 'SUBSCRIBED') {
+          isOfflineRef.current = false
           setSelfStatus(document.visibilityState === 'visible' ? 'online' : 'away')
+          if (document.visibilityState === 'visible') {
+            await markOnline()
+          }
           await channel.track({
             user_id: userProfile.user_id,
             status: document.visibilityState === 'visible' ? 'online' : 'away',
@@ -112,7 +142,7 @@ export function usePresenceInternal() {
     channelRef.current = channel
 
     const presenceHeartbeat = setInterval(() => {
-      void trackPresence()
+      if (!isOfflineRef.current) void trackPresence()
     }, 20_000)
 
     const syncInterval = setInterval(() => {
@@ -120,21 +150,30 @@ export function usePresenceInternal() {
     }, 10_000)
 
     const onVisibility = () => {
-      void trackPresence()
+      if (document.visibilityState === 'hidden') {
+        void trackPresence()
+        if (offlineTimerRef.current) clearTimeout(offlineTimerRef.current)
+        offlineTimerRef.current = setTimeout(() => {
+          void goOffline()
+        }, 60_000)
+      } else {
+        if (offlineTimerRef.current) {
+          clearTimeout(offlineTimerRef.current)
+          offlineTimerRef.current = null
+        }
+        void trackPresence()
+      }
     }
     document.addEventListener('visibilitychange', onVisibility)
 
     const onPageHide = () => {
-      setSelfStatus('away')
-      void channel.track({
-        user_id: userProfile.user_id,
-        status: 'away',
-        online_at: new Date().toISOString(),
-      })
+      if (offlineTimerRef.current) clearTimeout(offlineTimerRef.current)
+      void goOffline()
     }
     window.addEventListener('pagehide', onPageHide)
 
     const onPageShow = () => {
+      isOfflineRef.current = false
       void trackPresence()
     }
     window.addEventListener('pageshow', onPageShow)
@@ -142,15 +181,15 @@ export function usePresenceInternal() {
     return () => {
       clearInterval(presenceHeartbeat)
       clearInterval(syncInterval)
+      if (offlineTimerRef.current) clearTimeout(offlineTimerRef.current)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pagehide', onPageHide)
       window.removeEventListener('pageshow', onPageShow)
-      void channel.untrack()
-      void markLastSeen()
+      void goOffline()
       supabase.removeChannel(channel)
       channelRef.current = null
     }
-  }, [currentHousehold?.id, userProfile?.user_id, supabase, syncPresenceState, trackPresence, markLastSeen])
+  }, [currentHousehold?.id, userProfile?.user_id, supabase, syncPresenceState, trackPresence, goOffline, markOnline])
 
   return { getStatus, getLastSeen, onlineCount, presenceMap }
 }

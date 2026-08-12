@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
@@ -18,7 +18,7 @@ import { EmptyState } from '@/components/design/EmptyState'
 import { TaskKanbanView } from '@/components/tasks/TaskKanbanView'
 import { TaskDetailDialog } from '@/components/tasks/TaskDetailDialog'
 import { TaskCompleteDialog, type TaskCompletionPayload } from '@/components/tasks/TaskCompleteDialog'
-import { Task, TaskProofType } from '@/types/database'
+import { Task, TaskProofType, TaskCompletionMode } from '@/types/database'
 import { emitNotification } from '@/lib/notifications/client'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import {
@@ -50,32 +50,58 @@ export default function TasksPage() {
   const [points, setPoints] = useState(10)
   const [dueDate, setDueDate] = useState('')
   const [proofType, setProofType] = useState<TaskProofType>('photo')
+  const [completionMode, setCompletionMode] = useState<TaskCompletionMode>('all')
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([])
 
   const userId = userProfile?.user_id
 
-  useEffect(() => {
-    if (!currentHousehold) {
-      setLoading(false)
-      return
-    }
-    fetchTasks()
-  }, [currentHousehold])
-
-  async function fetchTasks() {
+  const fetchTasks = useCallback(async () => {
+    if (!currentHousehold?.id) return
     try {
       const { data } = await supabase
         .from('tasks')
         .select('*, assignees:task_assignees(*)')
-        .eq('household_id', currentHousehold!.id)
+        .eq('household_id', currentHousehold.id)
         .order('created_at', { ascending: false })
-      if (data) setTasks(data)
+      if (data) {
+        const rows = data as Task[]
+        setTasks(rows)
+        setSelectedTask((prev) => (prev ? rows.find((task) => task.id === prev.id) ?? prev : null))
+        setCompleteTask((prev) => (prev ? rows.find((task) => task.id === prev.id) ?? prev : null))
+      }
     } catch (err) {
       console.error(err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [currentHousehold?.id, supabase])
+
+  useEffect(() => {
+    if (!currentHousehold?.id) {
+      setLoading(false)
+      return
+    }
+
+    void fetchTasks()
+
+    const channel = supabase
+      .channel(`tasks_sync_${currentHousehold.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'tasks', filter: `household_id=eq.${currentHousehold.id}` },
+        () => { void fetchTasks() }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'task_assignees' },
+        () => { void fetchTasks() }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [currentHousehold?.id, supabase, fetchTasks])
 
   async function taskAction(body: Record<string, unknown>) {
     const res = await fetch('/api/tasks/action', {
@@ -100,6 +126,7 @@ export default function TasksPage() {
     setPoints(10)
     setDueDate('')
     setProofType('photo')
+    setCompletionMode('all')
     setSelectedAssignees([])
   }
 
@@ -123,6 +150,7 @@ export default function TasksPage() {
           due_date: dueDate ? new Date(dueDate).toISOString() : null,
           created_by: userProfile.user_id,
           proof_type: proofType,
+          completion_mode: completionMode,
           status: 'pending',
         })
         .select()
@@ -181,6 +209,7 @@ export default function TasksPage() {
       form.append('note', payload.note)
       form.append('textProof', payload.textProof)
       payload.photos.forEach((file) => form.append('photos', file))
+      payload.files.forEach((file) => form.append('files', file))
 
       setUploadProgress(40)
       const res = await fetch('/api/tasks/action', { method: 'POST', body: form })
@@ -304,10 +333,23 @@ export default function TasksPage() {
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="photo">{t('tasks.proofTypePhoto')}</SelectItem>
+                      <SelectItem value="file">{t('tasks.proofTypeFile')}</SelectItem>
+                      <SelectItem value="media">{t('tasks.proofTypeMedia')}</SelectItem>
                       <SelectItem value="text">{t('tasks.proofTypeText')}</SelectItem>
                       <SelectItem value="none">{t('tasks.proofTypeNone')}</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">{t('tasks.completionMode')}</Label>
+                  <Select value={completionMode} onValueChange={(v) => setCompletionMode(v as TaskCompletionMode)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t('tasks.completionModeAll')}</SelectItem>
+                      <SelectItem value="any">{t('tasks.completionModeAny')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[10px] text-muted-foreground">{completionMode === 'any' ? t('tasks.completionModeAnyHint') : t('tasks.completionModeAllHint')}</p>
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium">{t('tasks.dueDate')}</Label>

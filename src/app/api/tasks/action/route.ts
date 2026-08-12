@@ -3,11 +3,13 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { deriveTaskStatus } from '@/lib/tasks/taskHelpers'
 import { emitHouseholdNotification } from '@/lib/notifications/server'
+import type { TaskCompletionMode, TaskProofType } from '@/types/database'
 
-export type ProofItem = {
-  kind: 'photo' | 'text' | 'note'
+type ProofItem = {
+  kind: 'photo' | 'text' | 'note' | 'file'
   content: string
   created_at: string
+  file_name?: string
 }
 
 async function getAuthContext() {
@@ -30,41 +32,57 @@ async function uploadProofFiles(
   admin: ReturnType<typeof createAdminClient>,
   taskId: string,
   userId: string,
-  files: File[]
+  files: File[],
+  kind: 'photo' | 'file'
 ) {
-  const urls: string[] = []
+  const uploaded: Array<{ url: string; fileName: string; kind: 'photo' | 'file' }> = []
   for (const file of files) {
     if (!file.size) continue
-    const ext = file.name.split('.').pop() || 'jpg'
+    const ext = file.name.split('.').pop() || (kind === 'photo' ? 'jpg' : 'bin')
     const path = `${taskId}/${userId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
     const buffer = Buffer.from(await file.arrayBuffer())
+    const contentType = file.type || (kind === 'photo' ? 'image/jpeg' : 'application/octet-stream')
 
     let { error } = await supabase.storage.from('task-proofs').upload(path, buffer, {
-      contentType: file.type || 'image/jpeg',
+      contentType,
       upsert: false,
     })
 
     if (error) {
-      const retry = await admin.storage.from('task-proofs').upload(path, buffer, {
-        contentType: file.type || 'image/jpeg',
-        upsert: false,
-      })
+      const retry = await admin.storage.from('task-proofs').upload(path, buffer, { contentType, upsert: false })
       if (retry.error) throw retry.error
     }
 
     const { data } = supabase.storage.from('task-proofs').getPublicUrl(path)
-    urls.push(data.publicUrl)
+    uploaded.push({ url: data.publicUrl, fileName: file.name, kind })
   }
-  return urls
+  return uploaded
 }
 
 async function syncTaskStatus(
   admin: ReturnType<typeof createAdminClient>,
-  taskId: string
+  taskId: string,
+  mode: TaskCompletionMode = 'all'
 ) {
   const { data: assignees } = await admin.from('task_assignees').select('*').eq('task_id', taskId)
-  const status = deriveTaskStatus(assignees ?? [])
+  const status = deriveTaskStatus(assignees ?? [], mode)
   await admin.from('tasks').update({ status }).eq('id', taskId)
+}
+
+function validateProof(
+  proofType: TaskProofType,
+  photos: File[],
+  files: File[],
+  textProof: string
+) {
+  if (proofType === 'none') return null
+  if (proofType === 'photo' && photos.length === 0) return 'Add at least one photo as proof'
+  if (proofType === 'file' && files.length === 0) return 'Attach at least one file as proof'
+  if (proofType === 'media' && photos.length === 0 && files.length === 0) {
+    return 'Add a photo or file as proof'
+  }
+  if (proofType === 'text' && !textProof) return 'Written proof is required'
+  return null
 }
 
 export async function POST(request: Request) {
@@ -87,7 +105,8 @@ export async function POST(request: Request) {
 
       const note = String(form.get('note') || '').trim()
       const textProof = String(form.get('textProof') || '').trim()
-      const files = form.getAll('photos').filter((f): f is File => f instanceof File && f.size > 0)
+      const photos = form.getAll('photos').filter((f): f is File => f instanceof File && f.size > 0)
+      const files = form.getAll('files').filter((f): f is File => f instanceof File && f.size > 0)
 
       const { data: task } = await supabase
         .from('tasks')
@@ -104,30 +123,31 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'You cannot complete this chore right now' }, { status: 403 })
       }
 
-      const proofType = task.proof_type ?? 'photo'
-      if (proofType === 'photo' && files.length === 0) {
-        return NextResponse.json({ error: 'Add at least one photo as proof' }, { status: 400 })
-      }
-      if (proofType === 'text' && !textProof) {
-        return NextResponse.json({ error: 'Written proof is required' }, { status: 400 })
-      }
+      const proofType = (task.proof_type ?? 'photo') as TaskProofType
+      const proofError = validateProof(proofType, photos, files, textProof)
+      if (proofError) return NextResponse.json({ error: proofError }, { status: 400 })
 
       const now = new Date().toISOString()
       const proofItems: ProofItem[] = []
 
-      if (textProof) {
-        proofItems.push({ kind: 'text', content: textProof, created_at: now })
+      if (textProof) proofItems.push({ kind: 'text', content: textProof, created_at: now })
+      if (note) proofItems.push({ kind: 'note', content: note, created_at: now })
+
+      const photoUploads = photos.length
+        ? await uploadProofFiles(supabase, admin, taskId, user.id, photos, 'photo')
+        : []
+      const fileUploads = files.length
+        ? await uploadProofFiles(supabase, admin, taskId, user.id, files, 'file')
+        : []
+
+      for (const item of photoUploads) {
+        proofItems.push({ kind: 'photo', content: item.url, created_at: now, file_name: item.fileName })
       }
-      if (note) {
-        proofItems.push({ kind: 'note', content: note, created_at: now })
+      for (const item of fileUploads) {
+        proofItems.push({ kind: 'file', content: item.url, created_at: now, file_name: item.fileName })
       }
 
-      const photoUrls = files.length ? await uploadProofFiles(supabase, admin, taskId, user.id, files) : []
-      for (const url of photoUrls) {
-        proofItems.push({ kind: 'photo', content: url, created_at: now })
-      }
-
-      const primaryPhoto = photoUrls[0] ?? mine.photo_proof_url ?? null
+      const primaryPhoto = photoUploads[0]?.url ?? mine.photo_proof_url ?? null
 
       const { error: updateErr } = await admin
         .from('task_assignees')
@@ -143,7 +163,8 @@ export async function POST(request: Request) {
 
       if (updateErr) throw updateErr
 
-      await syncTaskStatus(admin, taskId)
+      const mode = (task.completion_mode ?? 'all') as TaskCompletionMode
+      await syncTaskStatus(admin, taskId, mode)
 
       if (task.created_by) {
         await emitHouseholdNotification({
@@ -180,6 +201,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 })
     }
 
+    const mode = (task.completion_mode ?? 'all') as TaskCompletionMode
+
     if (action === 'start') {
       const mine = task.assignees?.find((a: { user_id: string }) => a.user_id === user.id)
       if (!mine || mine.status !== 'pending') {
@@ -193,7 +216,7 @@ export async function POST(request: Request) {
         .eq('user_id', user.id)
       if (error) throw error
 
-      await syncTaskStatus(admin, taskId)
+      await syncTaskStatus(admin, taskId, mode)
 
       if (task.created_by) {
         await emitHouseholdNotification({
@@ -222,14 +245,23 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'No completion to approve' }, { status: 400 })
       }
 
-      const { error } = await admin
+      const { error: approveErr } = await admin
         .from('task_assignees')
         .update({ status: 'approved' })
         .eq('task_id', taskId)
         .eq('user_id', assigneeUserId)
-      if (error) throw error
+      if (approveErr) throw approveErr
 
-      await syncTaskStatus(admin, taskId)
+      if (mode === 'any') {
+        await admin
+          .from('task_assignees')
+          .update({ status: 'skipped' })
+          .eq('task_id', taskId)
+          .neq('user_id', assigneeUserId)
+          .in('status', ['pending', 'in_progress'])
+      }
+
+      await syncTaskStatus(admin, taskId, mode)
 
       if (task.points > 0) {
         await admin.from('points_transactions').insert({

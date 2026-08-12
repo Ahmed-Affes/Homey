@@ -1,12 +1,28 @@
-import type { Task, TaskAssignee, TaskStatus } from '@/types/database'
+import type { Task, TaskAssignee, TaskCompletionMode, TaskStatus } from '@/types/database'
 
-export type AssigneeStatus = 'pending' | 'in_progress' | 'completed' | 'approved'
+export type AssigneeStatus = 'pending' | 'in_progress' | 'completed' | 'approved' | 'skipped'
 
-export function deriveTaskStatus(assignees: TaskAssignee[] | undefined): TaskStatus {
+/** Derive kanban column from per-assignee statuses and completion mode. */
+export function deriveTaskStatus(
+  assignees: TaskAssignee[] | undefined,
+  mode: TaskCompletionMode = 'all'
+): TaskStatus {
   if (!assignees?.length) return 'pending'
-  if (assignees.every((a) => a.status === 'approved')) return 'approved'
-  if (assignees.some((a) => a.status === 'completed')) return 'completed'
-  if (assignees.some((a) => a.status === 'in_progress')) return 'in_progress'
+
+  const statuses = assignees.map((a) => a.status)
+
+  if (mode === 'any') {
+    if (statuses.some((s) => s === 'approved')) return 'approved'
+    if (statuses.some((s) => s === 'completed')) return 'completed'
+    if (statuses.some((s) => s === 'in_progress')) return 'in_progress'
+    return 'pending'
+  }
+
+  // Everyone must complete their own assignment
+  if (statuses.every((s) => s === 'approved' || s === 'skipped')) return 'approved'
+  if (statuses.some((s) => s === 'completed')) return 'completed'
+  if (statuses.some((s) => s === 'in_progress')) return 'in_progress'
+  if (statuses.some((s) => s === 'approved')) return 'in_progress'
   return 'pending'
 }
 
@@ -25,6 +41,14 @@ export function isTaskAssignee(task: Task, userId: string | undefined) {
 
 export function assigneesAwaitingApproval(task: Task) {
   return (task.assignees ?? []).filter((a) => a.status === 'completed')
+}
+
+export function assigneesStillWorking(task: Task) {
+  return (task.assignees ?? []).filter((a) => a.status === 'pending' || a.status === 'in_progress')
+}
+
+export function isTaskFullyClosed(task: Task) {
+  return deriveTaskStatus(task.assignees, task.completion_mode ?? 'all') === 'approved'
 }
 
 export function creatorName(task: Task, members: { user_id: string; full_name: string | null }[]) {
