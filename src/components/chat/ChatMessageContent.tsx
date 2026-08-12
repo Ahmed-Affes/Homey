@@ -7,6 +7,11 @@ import { useTranslation } from '@/components/providers/I18nProvider'
 
 export function ChatMessageContent({ msg, isMe }: { msg: Message; isMe: boolean }) {
   const { t } = useTranslation()
+
+  if (msg.deleted_at) {
+    return <span className="text-xs italic opacity-80">{t('chat.messageDeleted')}</span>
+  }
+
   const type = msg.type || msg.message_type || 'text'
   const mediaUrl = msg.file_url || (type !== 'text' && type !== 'location' ? msg.content : null)
 

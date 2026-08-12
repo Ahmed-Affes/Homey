@@ -62,6 +62,7 @@ export interface Message {
   message_type?: MessageType
   file_url: string | null
   reply_to: string | null
+  deleted_at?: string | null
   created_at: string
   sender_profile?: Profile
   sender?: Profile

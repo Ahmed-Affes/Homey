@@ -20,7 +20,6 @@ import {
   Hash,
   Search,
   ArrowLeft,
-  CheckCheck,
   ImagePlus,
   MapPin,
   Loader2,
@@ -28,7 +27,8 @@ import {
 import { Message, Profile, MessageType } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
-import { ChatMessageContent } from '@/components/chat/ChatMessageContent'
+import { ChatMessageItem } from '@/components/chat/ChatMessageItem'
+import { canDeleteOthersContent } from '@/lib/roles'
 import { LocationShareDialog } from '@/components/chat/LocationShareDialog'
 import { uploadChatAudio, uploadChatImage } from '@/lib/chat/media'
 import type { ChatLocationPayload } from '@/lib/chat/location'
@@ -67,6 +67,7 @@ function ChatPageContent() {
   const [uploadingMedia, setUploadingMedia] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [locationOpen, setLocationOpen] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   // Mobile View Toggle ('sidebar' | 'chat')
   const [mobileView, setMobileView] = useState<'sidebar' | 'chat'>('sidebar')
@@ -207,6 +208,19 @@ function ChatPageContent() {
           if (shouldAutoScrollRef.current) {
             requestAnimationFrame(() => scrollToBottom('smooth'))
           }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'messages',
+          filter: `conversation_id=eq.${activeConvId}`,
+        },
+        (payload: RealtimePostgresChangesPayload<Message>) => {
+          const updated = payload.new as Message
+          setMessages((prev) => prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m)))
         }
       )
       .subscribe()
@@ -404,6 +418,30 @@ function ChatPageContent() {
     }
   }
 
+  const handleDeleteMessage = async (msg: Message) => {
+    setDeletingId(msg.id)
+    try {
+      const res = await fetch(`/api/chat/messages?id=${encodeURIComponent(msg.id)}`, { method: 'DELETE' })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || t('chat.deleteFailed'))
+
+      const deletedAt = new Date().toISOString()
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === msg.id ? { ...m, deleted_at: deletedAt, content: null, file_url: null } : m
+        )
+      )
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  const canDeleteMessage = (msg: Message) => {
+    if (msg.deleted_at || msg.sender_id === null) return false
+    if (msg.sender_id === userProfile?.user_id) return true
+    return activeTab === 'group' && canDeleteOthersContent(userProfile?.role)
+  }
+
   const getSenderProfile = (senderId: string | null) => {
     if (!senderId) return null
     if (senderId === userProfile?.user_id) return userProfile
@@ -559,49 +597,16 @@ function ChatPageContent() {
                 </p>
               </div>
             ) : (
-              messages.map((msg) => {
-                const isMe = msg.sender_id === userProfile?.user_id
-                const sender = getSenderProfile(msg.sender_id)
-
-                return (
-                  <div key={msg.id} className={`flex items-end gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}`}>
-                    {!isMe && (
-                      <UserAvatar
-                        userId={msg.sender_id}
-                        name={sender?.full_name}
-                        src={sender?.avatar_url}
-                        className="h-8 w-8 shrink-0 ring-2 ring-indigo-500/20"
-                        fallbackClassName="bg-indigo-600 text-white text-[10px] font-bold"
-                      />
-                    )}
-
-                    <div className="space-y-1 max-w-[80%] sm:max-w-[70%]">
-                      {!isMe && (
-                        <span className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 pl-1 block">
-                          {sender?.full_name || t('common.familyMember')}
-                        </span>
-                      )}
-
-                      <div
-                        className={`p-3 rounded-2xl text-[13px] leading-relaxed shadow-sm ${
-                          isMe
-                            ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-br-md'
-                            : 'bg-card border border-border/70 rounded-bl-md'
-                        }`}
-                      >
-                        <ChatMessageContent msg={msg} isMe={isMe} />
-                      </div>
-
-                      <div className="flex items-center justify-end gap-1 pr-1">
-                        <span className="text-[9px] text-slate-400 font-mono">
-                          {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                        {isMe && <CheckCheck className="h-3 w-3 text-indigo-500" />}
-                      </div>
-                    </div>
-                  </div>
-                )
-              })
+              messages.map((msg) => (
+                <ChatMessageItem
+                  key={msg.id}
+                  msg={msg}
+                  isMe={msg.sender_id === userProfile?.user_id}
+                  sender={getSenderProfile(msg.sender_id)}
+                  canDelete={canDeleteMessage(msg) && deletingId !== msg.id}
+                  onDelete={handleDeleteMessage}
+                />
+              ))
             )}
             <div ref={messagesEndRef} />
           </div>
