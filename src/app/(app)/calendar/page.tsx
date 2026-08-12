@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,12 @@ import { EmptyState } from '@/components/design/EmptyState'
 import { emitNotification } from '@/lib/notifications/client'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { canEditContent, canDeleteContent } from '@/lib/contentPermissions'
+import {
+  filterEventsForUser,
+  eventFilterCounts,
+  type EventFilter,
+} from '@/lib/calendar/calendarHelpers'
+import { cn } from '@/lib/utils'
 
 function toLocalDatetimeString(date: Date) {
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -49,26 +55,72 @@ export default function CalendarPage() {
   const [selectedParticipants, setSelectedParticipants] = useState<string[]>([])
   const [deleteTarget, setDeleteTarget] = useState<Event | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [eventFilter, setEventFilter] = useState<EventFilter>('upcoming')
+  const [rsvpLoading, setRsvpLoading] = useState(false)
 
   useEffect(() => {
     if (!currentHousehold) { setLoading(false); return }
-    fetchEvents()
+    void fetchEvents()
   }, [currentHousehold])
+
+  useEffect(() => {
+    if (!currentHousehold?.id) return
+    const channel = supabase
+      .channel(`events_${currentHousehold.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'events', filter: `household_id=eq.${currentHousehold.id}` }, () => {
+        void fetchEvents()
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_participants' }, () => {
+        void fetchEvents()
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [currentHousehold?.id, supabase])
 
   async function fetchEvents() {
     try {
       const { data } = await supabase
         .from('events')
-        .select('*')
+        .select('*, participants:event_participants(*)')
         .eq('household_id', currentHousehold!.id)
         .order('start_time', { ascending: true })
-      if (data) setEvents(data)
+      if (data) {
+        setEvents(data as Event[])
+        setSelectedEvent((prev) => (prev ? (data as Event[]).find((e) => e.id === prev.id) ?? prev : null))
+      }
     } catch (err) {
       console.error(err)
     } finally {
       setLoading(false)
     }
   }
+
+  const filteredEvents = useMemo(
+    () => filterEventsForUser(events, userProfile?.user_id, eventFilter),
+    [events, userProfile?.user_id, eventFilter]
+  )
+
+  const eventCounts = useMemo(
+    () => eventFilterCounts(events, userProfile?.user_id),
+    [events, userProfile?.user_id]
+  )
+
+  const handleRsvp = useCallback(async (eventId: string, status: 'accepted' | 'declined') => {
+    if (!userProfile) return
+    setRsvpLoading(true)
+    try {
+      const { error } = await supabase
+        .from('event_participants')
+        .upsert({ event_id: eventId, user_id: userProfile.user_id, status })
+      if (error) throw error
+      toast.success(status === 'accepted' ? t('calendar.rsvpAcceptedToast') : t('calendar.rsvpDeclinedToast'))
+      await fetchEvents()
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('calendar.failedUpdate'))
+    } finally {
+      setRsvpLoading(false)
+    }
+  }, [supabase, userProfile, t])
 
   const toggleParticipant = (userId: string) => {
     setSelectedParticipants((prev) =>
@@ -281,17 +333,41 @@ export default function CalendarPage() {
       {loading ? (
         <div className="studio-panel p-16 text-center text-muted-foreground text-sm animate-pulse">{t('calendar.loading')}</div>
       ) : (
-        <WeekCalendarView
-          events={events}
-          members={members}
-          weekOffset={weekOffset}
-          onWeekChange={setWeekOffset}
-          dayCount={dayCount}
-          onDayCountChange={setDayCount}
-          onEventClick={(evt) => { setSelectedEvent(evt); setIsDetailOpen(true) }}
-          onSlotClick={openCreateAtSlot}
-          onAddEvent={() => setIsCreateOpen(true)}
-        />
+        <>
+          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {([
+              ['upcoming', t('calendar.filterUpcoming'), eventCounts.upcoming],
+              ['mine', t('calendar.filterMine'), eventCounts.mine],
+              ['all', t('calendar.filterAll'), eventCounts.all],
+            ] as const).map(([id, label, count]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setEventFilter(id)}
+                className={cn(
+                  'flex items-center gap-2 shrink-0 px-4 py-2.5 rounded-full border text-sm font-semibold transition-all min-h-[44px]',
+                  eventFilter === id
+                    ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg shadow-indigo-500/20'
+                    : 'bg-card text-foreground border-border/70'
+                )}
+              >
+                {label}
+                <span className={cn('text-xs font-bold px-2 py-0.5 rounded-full', eventFilter === id ? 'bg-white/20' : 'bg-secondary')}>{count}</span>
+              </button>
+            ))}
+          </div>
+          <WeekCalendarView
+            events={filteredEvents}
+            members={members}
+            weekOffset={weekOffset}
+            onWeekChange={setWeekOffset}
+            dayCount={dayCount}
+            onDayCountChange={setDayCount}
+            onEventClick={(evt) => { setSelectedEvent(evt); setIsDetailOpen(true) }}
+            onSlotClick={openCreateAtSlot}
+            onAddEvent={() => setIsCreateOpen(true)}
+          />
+        </>
       )}
 
       <Dialog open={isEditOpen} onOpenChange={(open) => { setIsEditOpen(open); if (!open) resetForm() }}>
@@ -306,10 +382,13 @@ export default function CalendarPage() {
         open={isDetailOpen}
         onOpenChange={setIsDetailOpen}
         members={members}
+        currentUserId={userProfile?.user_id}
         canEdit={selectedEvent ? canEditContent(selectedEvent.created_by, userProfile?.user_id, userProfile?.role) : false}
         canDelete={selectedEvent ? canDeleteContent(selectedEvent.created_by, userProfile?.user_id, userProfile?.role) : false}
         onEdit={handleOpenEdit}
         onDelete={handleDeleteEvent}
+        onRsvp={handleRsvp}
+        rsvpLoading={rsvpLoading}
       />
 
       <ConfirmDialog

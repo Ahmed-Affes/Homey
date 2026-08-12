@@ -28,6 +28,8 @@ import {
   getAssigneeRecord,
   isTaskCreator,
   assigneesAwaitingApproval,
+  assigneeProgress,
+  publisherSummary,
 } from '@/lib/tasks/taskHelpers'
 
 export default function TasksPage() {
@@ -256,8 +258,18 @@ export default function TasksPage() {
     setApproving(true)
     try {
       await taskAction({ action: 'approve', taskId: taskObj.id, assigneeUserId })
-      toast.success(taskObj.points > 0 ? t('tasks.approvedPts', { pts: taskObj.points }) : t('tasks.approved'))
-      setIsDetailOpen(false)
+      const remaining = (taskObj.assignees ?? []).filter(
+        (a) => a.user_id !== assigneeUserId && a.status !== 'approved' && a.status !== 'skipped'
+      ).length
+      if (taskObj.points > 0) {
+        toast.success(
+          remaining > 0
+            ? t('tasks.approvedPtsRemaining', { pts: taskObj.points, n: remaining })
+            : t('tasks.approvedPts', { pts: taskObj.points })
+        )
+      } else {
+        toast.success(remaining > 0 ? t('tasks.approvedRemaining', { n: remaining }) : t('tasks.approved'))
+      }
       fetchTasks()
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('tasks.failedUpdate'))

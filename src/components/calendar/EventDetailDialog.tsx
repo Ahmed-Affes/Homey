@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import {
   CalendarDays,
   Clock,
@@ -18,16 +17,24 @@ import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import type { Event, Profile } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import {
+  eventParticipantProgress,
+  getEventParticipantRecord,
+  isEventCreator,
+} from '@/lib/calendar/calendarHelpers'
 
 interface EventDetailDialogProps {
   event: Event | null
   open: boolean
   onOpenChange: (open: boolean) => void
   members: Profile[]
+  currentUserId?: string
   canEdit?: boolean
   canDelete?: boolean
   onEdit: (event: Event) => void
   onDelete: (eventId: string) => void
+  onRsvp?: (eventId: string, status: 'accepted' | 'declined') => void
+  rsvpLoading?: boolean
 }
 
 function formatDuration(start: string, end: string | null) {
@@ -45,13 +52,26 @@ export function EventDetailDialog({
   open,
   onOpenChange,
   members,
+  currentUserId,
   canEdit,
   canDelete,
   onEdit,
   onDelete,
+  onRsvp,
+  rsvpLoading,
 }: EventDetailDialogProps) {
   const { t } = useTranslation()
   if (!event) return null
+
+  const participants = event.participants ?? []
+  const progress = eventParticipantProgress(participants)
+  const myRsvp = getEventParticipantRecord(event, currentUserId)
+  const isOrganizer = isEventCreator(event, currentUserId)
+  const participantStatus = (status?: string | null) => {
+    if (status === 'accepted') return t('calendar.rsvpAccepted')
+    if (status === 'declined') return t('calendar.rsvpDeclined')
+    return t('calendar.rsvpInvited')
+  }
 
   const color = event.color || '#6366f1'
   const start = new Date(event.start_time)
@@ -147,27 +167,67 @@ export function EventDetailDialog({
                 </div>
               )}
 
-              {members.length > 0 && (
+              {(participants.length > 0 || isOrganizer) && (
+                <div className="rounded-xl border border-border/60 bg-secondary/30 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                      <Users className="h-3 w-3" /> {t('calendar.participants')}
+                    </p>
+                    {progress.total > 0 && (
+                      <Badge variant="secondary" className="text-[9px]">
+                        {t('calendar.rsvpProgress', { accepted: progress.accepted, total: progress.total })}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    {participants.map((p) => {
+                      const m = members.find((mem) => mem.user_id === p.user_id) ?? p.profile
+                      if (!m) return null
+                      const status = p.status ?? 'invited'
+                      return (
+                        <div key={p.user_id} className="flex items-center gap-3 rounded-lg border border-border/50 bg-background/40 p-2.5">
+                          <UserAvatar userId={p.user_id} name={m.full_name} src={m.avatar_url} className="h-8 w-8" fallbackClassName="bg-indigo-600 text-white text-[10px]" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium truncate">{m.full_name}</p>
+                            <p className="text-[10px] text-muted-foreground">{participantStatus(status)}</p>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  {myRsvp && !isOrganizer && onRsvp && (
+                    <div className="flex gap-2 pt-1">
+                      <Button
+                        size="sm"
+                        className="flex-1 h-9 text-xs bg-emerald-600 hover:bg-emerald-500 text-white"
+                        disabled={rsvpLoading || myRsvp.status === 'accepted'}
+                        onClick={() => onRsvp(event.id, 'accepted')}
+                      >
+                        {t('calendar.acceptInvite')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1 h-9 text-xs"
+                        disabled={rsvpLoading || myRsvp.status === 'declined'}
+                        onClick={() => onRsvp(event.id, 'declined')}
+                      >
+                        {t('calendar.declineInvite')}
+                      </Button>
+                    </div>
+                  )}
+                  {isOrganizer && progress.invited > 0 && (
+                    <p className="text-[10px] text-muted-foreground">{t('calendar.organizerWaitingRsvp', { n: progress.invited })}</p>
+                  )}
+                </div>
+              )}
+
+              {participants.length === 0 && members.length > 0 && (
                 <div className="rounded-xl border border-border/60 bg-secondary/30 p-4 space-y-3">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                     <Users className="h-3 w-3" /> {t('calendar.household')}
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    {members.slice(0, 6).map((m) => (
-                      <Link key={m.id} href={`/profile/${m.user_id}`}>
-                        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-background/60 border border-border/60 hover:border-indigo-500/30 transition-colors">
-                          <UserAvatar
-                            userId={m.user_id}
-                            name={m.full_name}
-                            src={m.avatar_url}
-                            className="h-5 w-5"
-                            fallbackClassName="bg-indigo-600 text-white text-[8px]"
-                          />
-                          <span className="text-[11px] font-medium">{m.full_name?.split(' ')[0]}</span>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
+                  <p className="text-xs text-muted-foreground">{t('calendar.openToHousehold')}</p>
                 </div>
               )}
             </div>

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { useTheme } from 'next-themes'
 
-type Particle = {
+type Node = {
   x: number
   y: number
   vx: number
@@ -11,9 +11,9 @@ type Particle = {
   r: number
 }
 
-const COUNT = 56
-const LINK_DIST = 120
-const MOUSE_RADIUS = 140
+const COUNT = 42
+const LINK_DIST = 150
+const MOUSE_RADIUS = 160
 
 export function ParticleBackground({ className }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -27,8 +27,22 @@ export function ParticleBackground({ className }: { className?: string }) {
     if (!ctx) return
 
     let raf = 0
-    let particles: Particle[] = []
+    let nodes: Node[] = []
     const isDark = resolvedTheme === 'dark'
+
+    const palette = isDark
+      ? {
+          node: 'rgba(199, 210, 254, 0.95)',
+          nodeGlow: 'rgba(129, 140, 248, 0.35)',
+          line: 'rgba(165, 180, 252, 0.35)',
+          lineFade: 'rgba(99, 102, 241, 0.08)',
+        }
+      : {
+          node: 'rgba(79, 70, 229, 0.85)',
+          nodeGlow: 'rgba(99, 102, 241, 0.25)',
+          line: 'rgba(99, 102, 241, 0.28)',
+          lineFade: 'rgba(99, 102, 241, 0.06)',
+        }
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -38,15 +52,28 @@ export function ParticleBackground({ className }: { className?: string }) {
       canvas.style.height = `${window.innerHeight}px`
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-      if (particles.length === 0) {
-        particles = Array.from({ length: COUNT }, () => ({
+      if (nodes.length === 0) {
+        nodes = Array.from({ length: COUNT }, () => ({
           x: Math.random() * window.innerWidth,
           y: Math.random() * window.innerHeight,
-          vx: (Math.random() - 0.5) * 0.35,
-          vy: (Math.random() - 0.5) * 0.35,
-          r: Math.random() * 1.6 + 0.8,
+          vx: (Math.random() - 0.5) * 0.28,
+          vy: (Math.random() - 0.5) * 0.28,
+          r: Math.random() * 1.2 + 2.2,
         }))
       }
+    }
+
+    const drawNode = (x: number, y: number, r: number, alpha = 1) => {
+      ctx.globalAlpha = alpha
+      ctx.fillStyle = palette.nodeGlow
+      ctx.beginPath()
+      ctx.arc(x, y, r * 2.8, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = palette.node
+      ctx.beginPath()
+      ctx.arc(x, y, r, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = 1
     }
 
     const onMove = (e: MouseEvent) => {
@@ -61,52 +88,55 @@ export function ParticleBackground({ className }: { className?: string }) {
       const h = window.innerHeight
       ctx.clearRect(0, 0, w, h)
 
-      const dot = isDark ? 'rgba(165, 180, 252, 0.55)' : 'rgba(99, 102, 241, 0.45)'
-      const line = isDark ? 'rgba(129, 140, 248, 0.14)' : 'rgba(99, 102, 241, 0.1)'
-
-      for (const p of particles) {
-        p.x += p.vx
-        p.y += p.vy
-        if (p.x < 0 || p.x > w) p.vx *= -1
-        if (p.y < 0 || p.y > h) p.vy *= -1
+      for (const n of nodes) {
+        n.x += n.vx
+        n.y += n.vy
+        if (n.x < 0 || n.x > w) n.vx *= -1
+        if (n.y < 0 || n.y > h) n.vy *= -1
 
         if (mouse.current.active) {
-          const dx = p.x - mouse.current.x
-          const dy = p.y - mouse.current.y
+          const dx = n.x - mouse.current.x
+          const dy = n.y - mouse.current.y
           const dist = Math.hypot(dx, dy)
           if (dist < MOUSE_RADIUS && dist > 0) {
             const force = (MOUSE_RADIUS - dist) / MOUSE_RADIUS
-            p.x += (dx / dist) * force * 1.2
-            p.y += (dy / dist) * force * 1.2
+            n.x += (dx / dist) * force * 1.4
+            n.y += (dy / dist) * force * 1.4
           }
         }
       }
 
-      for (let i = 0; i < particles.length; i++) {
-        for (let j = i + 1; j < particles.length; j++) {
-          const a = particles[i]
-          const b = particles[j]
-          const dx = a.x - b.x
-          const dy = a.y - b.y
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i]
+          const b = nodes[j]
+          const dx = b.x - a.x
+          const dy = b.y - a.y
           const dist = Math.hypot(dx, dy)
-          if (dist < LINK_DIST) {
-            ctx.strokeStyle = line
-            ctx.globalAlpha = 1 - dist / LINK_DIST
-            ctx.lineWidth = 1
-            ctx.beginPath()
-            ctx.moveTo(a.x, a.y)
-            ctx.lineTo(b.x, b.y)
-            ctx.stroke()
-          }
+          if (dist >= LINK_DIST) continue
+
+          const t = 1 - dist / LINK_DIST
+          const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y)
+          grad.addColorStop(0, palette.line)
+          grad.addColorStop(0.5, palette.lineFade)
+          grad.addColorStop(1, palette.line)
+
+          ctx.strokeStyle = grad
+          ctx.globalAlpha = t * 0.9
+          ctx.lineWidth = 1 + t * 0.8
+          ctx.beginPath()
+          ctx.moveTo(a.x, a.y)
+          ctx.lineTo(b.x, b.y)
+          ctx.stroke()
+
+          drawNode(a.x, a.y, a.r * (0.85 + t * 0.35), t)
+          drawNode(b.x, b.y, b.r * (0.85 + t * 0.35), t)
         }
       }
 
       ctx.globalAlpha = 1
-      for (const p of particles) {
-        ctx.fillStyle = dot
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-        ctx.fill()
+      for (const n of nodes) {
+        drawNode(n.x, n.y, n.r, 0.55)
       }
 
       raf = requestAnimationFrame(draw)
@@ -130,7 +160,7 @@ export function ParticleBackground({ className }: { className?: string }) {
     <canvas
       ref={canvasRef}
       aria-hidden
-      className={className ?? 'fixed inset-0 pointer-events-none z-0 opacity-70 dark:opacity-80'}
+      className={className ?? 'fixed inset-0 pointer-events-none z-0 opacity-90 dark:opacity-100'}
     />
   )
 }

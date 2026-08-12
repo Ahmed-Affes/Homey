@@ -32,6 +32,14 @@ import {
 import { List, ListItem } from '@/types/database'
 import { emitNotification } from '@/lib/notifications/client'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import {
+  filterListItems,
+  listFilterCounts,
+  listItemProgress,
+  memberListProgress,
+  canToggleListItem,
+  type ListItemFilter,
+} from '@/lib/lists/listHelpers'
 
 export default function ListDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
@@ -44,7 +52,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
   const [items, setItems] = useState<ListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
-  const [filterStatus, setFilterStatus] = useState<string>('all')
+  const [filterStatus, setFilterStatus] = useState<ListItemFilter>('all')
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
 
   // New Item Form State
@@ -66,7 +74,18 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
   const [updating, setUpdating] = useState(false)
 
   useEffect(() => {
-    fetchListAndItems()
+    void fetchListAndItems()
+
+    const channel = supabase
+      .channel(`list_items_${id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'list_items', filter: `list_id=eq.${id}` }, () => {
+        void fetchListAndItems()
+      })
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
   }, [id])
 
   async function fetchListAndItems() {
@@ -183,6 +202,11 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
   }
 
   const handleToggleItem = async (itemId: string, currentChecked: boolean) => {
+    const item = items.find((i) => i.id === itemId)
+    if (!item || !canToggleListItem(item, userProfile?.user_id, list?.created_by, userProfile?.role)) {
+      toast.error(t('lists.cannotToggleItem'))
+      return
+    }
     try {
       setItems((prev) =>
         prev.map((i) => (i.id === itemId ? { ...i, is_checked: !currentChecked } : i))
@@ -265,21 +289,17 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
     }
   }
 
-  const completedCount = items.filter((i) => i.is_checked).length
-  const progressPercent = items.length > 0 ? Math.round((completedCount / items.length) * 100) : 0
+  const counts = listFilterCounts(items, userProfile?.user_id)
+  const myProgress = userProfile ? memberListProgress(items, userProfile.user_id) : { total: 0, done: 0, open: 0 }
+  const overall = listItemProgress(items)
 
-  const filteredItems = items.filter((item) => {
-    const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.category && item.category.toLowerCase().includes(searchQuery.toLowerCase()))
-
-    if (!matchesSearch) return false
-
+  const filteredItems = filterListItems(items, userProfile?.user_id, filterStatus, searchQuery).filter((item) => {
     if (selectedCategory !== 'all' && item.category !== selectedCategory) return false
-
-    if (filterStatus === 'unchecked') return !item.is_checked
-    if (filterStatus === 'done') return item.is_checked
     return true
   })
+
+  const completedCount = overall.done
+  const progressPercent = overall.total > 0 ? Math.round((completedCount / overall.total) * 100) : 0
 
   if (loading) {
     return <div className="text-center py-16 text-slate-500 font-medium">{t('lists.loadingItems')}</div>
@@ -330,6 +350,20 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
             >
               <Trash2 className="h-4 w-4" /> {t('lists.clearDone', { count: completedCount })}
             </Button>
+          )}
+        </div>
+
+        {/* Member + household progress */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 relative z-10">
+          <div className="rounded-xl border border-border/60 bg-background/40 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">{t('lists.householdProgress')}</p>
+            <p className="text-sm font-semibold">{overall.done}/{overall.total} {t('lists.completed').toLowerCase()}</p>
+          </div>
+          {userProfile && myProgress.total > 0 && (
+            <div className="rounded-xl border border-teal-500/25 bg-teal-500/5 p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400 mb-1">{t('lists.myItems')}</p>
+              <p className="text-sm font-semibold">{myProgress.done}/{myProgress.total} {t('lists.completed').toLowerCase()}</p>
+            </div>
           )}
         </div>
 
@@ -423,11 +457,12 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
           />
         </div>
 
-        <Tabs value={filterStatus} onValueChange={setFilterStatus} className="w-full sm:w-auto">
-          <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5 w-full sm:w-auto text-xs font-bold h-auto shadow-sm">
-            <TabsTrigger value="all" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.allItems')}</TabsTrigger>
-            <TabsTrigger value="unchecked" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.toBuy')}</TabsTrigger>
-            <TabsTrigger value="done" className="rounded-xl px-4 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.completed')}</TabsTrigger>
+        <Tabs value={filterStatus} onValueChange={(v) => setFilterStatus(v as ListItemFilter)} className="w-full sm:w-auto">
+          <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5 w-full sm:w-auto text-xs font-bold h-auto shadow-sm flex-wrap">
+            <TabsTrigger value="all" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.allItems')} ({counts.all})</TabsTrigger>
+            <TabsTrigger value="mine" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.myItems')} ({counts.mine})</TabsTrigger>
+            <TabsTrigger value="open" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.toBuy')} ({counts.open})</TabsTrigger>
+            <TabsTrigger value="done" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.completed')} ({counts.done})</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>

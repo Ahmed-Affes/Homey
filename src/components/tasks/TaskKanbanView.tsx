@@ -30,6 +30,9 @@ import {
   assigneeProgress,
   getTaskColumnForUser,
   isTaskOpenForAssignee,
+  isPublisherPartialComplete,
+  isPublisherFullyRewarded,
+  publisherSummary,
 } from '@/lib/tasks/taskHelpers'
 import { useTranslation } from '@/components/providers/I18nProvider'
 
@@ -99,6 +102,9 @@ function TaskCard({
   const isCreator = isTaskCreator(task, currentUserId)
   const awaitingCount = assigneesAwaitingApproval(task).length
   const progress = assigneeProgress(task.assignees)
+  const publisherPartial = isPublisherPartialComplete(task, currentUserId)
+  const publisherDone = isPublisherFullyRewarded(task, currentUserId)
+  const pubSummary = publisherSummary(task)
   const publisher = creatorName(task, members)
   const isOverdue =
     task.due_date &&
@@ -203,10 +209,30 @@ function TaskCard({
         {col.id === 'completed' && !myAssignee && !isCreator && (
           <p className="text-[10px] text-center text-muted-foreground py-1">{t('tasks.waitingPublisher')}</p>
         )}
-        {col.id === 'approved' && myAssignee?.status === 'approved' && (
+        {col.id === 'approved' && publisherPartial && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium py-1">
+              <CheckCircle2 className="h-3.5 w-3.5" /> {t('tasks.publisherRewarded', { done: pubSummary.approved, total: pubSummary.total })}
+            </div>
+            {pubSummary.stillWorking > 0 && (
+              <p className="text-[10px] text-center text-muted-foreground px-1">
+                {t('tasks.publisherStillWorking', { n: pubSummary.stillWorking })}
+              </p>
+            )}
+          </div>
+        )}
+        {col.id === 'approved' && publisherDone && (
+          <div className="flex items-center justify-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium py-1">
+            <CheckCircle2 className="h-3.5 w-3.5" /> {t('tasks.allMembersRewarded')}
+          </div>
+        )}
+        {col.id === 'approved' && myAssignee?.status === 'approved' && !publisherPartial && !publisherDone && (
           <div className="flex items-center justify-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium py-1">
             <CheckCircle2 className="h-3.5 w-3.5" /> {t('tasks.pointsAwarded')}
           </div>
+        )}
+        {col.id === 'pending' && isCreator && !myAssignee && pubSummary.stillWorking > 0 && pubSummary.approved === 0 && (
+          <p className="text-[10px] text-center text-muted-foreground py-1">{t('tasks.publisherWaitingStart', { n: pubSummary.stillWorking })}</p>
         )}
       </div>
     </motion.div>

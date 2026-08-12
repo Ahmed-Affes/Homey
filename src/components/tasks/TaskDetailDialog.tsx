@@ -30,6 +30,9 @@ import {
   creatorName,
   deriveTaskStatus,
   assigneeProgress,
+  publisherSummary,
+  isPublisherPartialComplete,
+  isPublisherFullyRewarded,
 } from '@/lib/tasks/taskHelpers'
 
 type ColumnId = 'pending' | 'in_progress' | 'completed' | 'approved'
@@ -118,6 +121,9 @@ export function TaskDetailDialog({
   const myAssignee = getAssigneeRecord(task, currentUserId)
   const isCreator = isTaskCreator(task, currentUserId)
   const publisher = creatorName(task, members)
+  const pubSummary = publisherSummary(task)
+  const publisherPartial = isPublisherPartialComplete(task, currentUserId)
+  const publisherDone = isPublisherFullyRewarded(task, currentUserId)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -297,6 +303,24 @@ export function TaskDetailDialog({
                   {!canEdit && <span className="text-xs">{t('common.delete')}</span>}
                 </Button>
               )}
+            </div>
+          )}
+          {isCreator && publisherPartial && (
+            <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3 space-y-1">
+              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" />
+                {t('tasks.publisherRewarded', { done: pubSummary.approved, total: pubSummary.total })}
+              </p>
+              {pubSummary.stillWorking > 0 && (
+                <p className="text-xs text-muted-foreground">{t('tasks.publisherStillWorking', { n: pubSummary.stillWorking })}</p>
+              )}
+            </div>
+          )}
+          {isCreator && publisherDone && (
+            <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3">
+              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" /> {t('tasks.allMembersRewarded')}
+              </p>
             </div>
           )}
           {myAssignee?.status === 'pending' && (

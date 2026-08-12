@@ -68,17 +68,46 @@ function assigneeStatusToColumn(status: AssigneeStatus): TaskColumnId {
   return 'pending'
 }
 
-/** Board column is personal for assignees — your todo stays in To do even if others finished. */
+/** Board column is personal for assignees; creators see review / rewarded / waiting states. */
 export function getTaskColumnForUser(task: Task, userId: string | undefined): TaskColumnId {
+  const isCreator = isTaskCreator(task, userId)
+  const awaiting = assigneesAwaitingApproval(task).length
+  const progress = assigneeProgress(task.assignees)
   const mine = getAssigneeRecord(task, userId)
+
+  if (isCreator && awaiting > 0) return 'completed'
+
   if (mine) return assigneeStatusToColumn(mine.status)
 
-  if (isTaskCreator(task, userId) && assigneesAwaitingApproval(task).length > 0) {
-    return 'completed'
+  if (isCreator) {
+    if (progress.approved === progress.total && progress.total > 0) return 'approved'
+    if (progress.approved > 0) return 'approved'
+    return 'pending'
   }
 
   const status = deriveTaskStatus(task.assignees)
   return (status === 'completed' ? 'completed' : status) as TaskColumnId
+}
+
+export function isPublisherPartialComplete(task: Task, userId: string | undefined) {
+  if (!isTaskCreator(task, userId)) return false
+  const p = assigneeProgress(task.assignees)
+  return p.approved > 0 && p.approved < p.total
+}
+
+export function isPublisherFullyRewarded(task: Task, userId: string | undefined) {
+  if (!isTaskCreator(task, userId)) return false
+  const p = assigneeProgress(task.assignees)
+  return p.total > 0 && p.approved === p.total
+}
+
+export function publisherSummary(task: Task) {
+  const p = assigneeProgress(task.assignees)
+  return {
+    ...p,
+    remaining: p.total - p.approved,
+    stillWorking: p.pending + p.working,
+  }
 }
 
 export function isTaskOpenForAssignee(task: Task, userId: string | undefined) {

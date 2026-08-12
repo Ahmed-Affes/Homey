@@ -120,6 +120,7 @@ export interface Event {
 export interface EventParticipant {
   event_id: string
   user_id: string
+  status?: 'invited' | 'accepted' | 'declined' | string | null
   profile?: Profile
 }
 
