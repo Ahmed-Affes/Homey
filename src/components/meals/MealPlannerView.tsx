@@ -40,7 +40,7 @@ import {
 import { toggleMealWishVote } from '@/lib/meals/wishVote'
 import { PlanMealDialog } from '@/components/meals/PlanMealDialog'
 import { MealWishVoteCard } from '@/components/meals/MealWishVoteCard'
-import { leadingWishId, wishVoteStats } from '@/lib/meals/wishVoteProgress'
+import { leadingWishId, wishVoteStats, canPlanWishFromStats } from '@/lib/meals/wishVoteProgress'
 
 const MEAL_ICONS: Record<MealType, string> = {
   breakfast: '🌅',
@@ -177,11 +177,18 @@ export function MealPlannerView() {
     const wish = dayWishes.find((w) => w.id === leadId)
     if (!wish) return null
     const stats = wishVoteStats(wish.id, votes, members, userProfile?.user_id)
-    if (stats.count === 0) return null
+    if (!canPlanWishFromStats(stats)) return null
     return { wish, stats }
   }, [dayWishes, votes, members, userProfile?.user_id])
 
   const openCreate = (type: MealType, prefill?: string, fromWish?: MealWishRow) => {
+    if (fromWish) {
+      const stats = wishVoteStats(fromWish.id, votes, members, userProfile?.user_id)
+      if (!canPlanWishFromStats(stats)) {
+        toast.error(t('meals.needVotesToPlan'))
+        return
+      }
+    }
     setEditing(null)
     setPlanFromWish(fromWish ?? null)
     setCreateDefaults(fromWish ? null : { mealType: type, dishName: prefill })
@@ -269,7 +276,10 @@ export function MealPlannerView() {
   const updateStatus = async (plan: MealPlanRow, status: MealPlanRow['status']) => {
     const { error } = await supabase.from('meal_plans').update({ status }).eq('id', plan.id)
     if (error) toast.error(error.message)
-    else void fetchData()
+    else {
+      setPlans((prev) => prev.map((p) => (p.id === plan.id ? { ...p, status } : p)))
+      void fetchData(true)
+    }
   }
 
   const volunteerAsChef = async (plan: MealPlanRow) => {
@@ -290,13 +300,18 @@ export function MealPlannerView() {
       excludeUserIds: [userProfile.user_id],
       link: '/meals',
     })
-    void fetchData()
+    setPlans((prev) => prev.map((p) => (p.id === plan.id ? { ...p, chef_id: userProfile.user_id } : p)))
+    void fetchData(true)
   }
 
   const handleDeleteMeal = async (id: string) => {
+    const previous = plans
+    setPlans((prev) => prev.filter((p) => p.id !== id))
     const { error } = await supabase.from('meal_plans').delete().eq('id', id)
-    if (error) toast.error(error.message)
-    else void fetchData()
+    if (error) {
+      setPlans(previous)
+      toast.error(error.message)
+    }
   }
 
   const handleAddWish = async (e: React.FormEvent) => {
@@ -352,9 +367,16 @@ export function MealPlannerView() {
   }
 
   const handleDeleteWish = async (id: string) => {
+    const previousWishes = wishes
+    const previousVotes = votes
+    setWishes((prev) => prev.filter((w) => w.id !== id))
+    setVotes((prev) => prev.filter((v) => v.wish_id !== id))
     const { error } = await supabase.from('meal_wishes').delete().eq('id', id)
-    if (error) toast.error(error.message)
-    else void fetchData()
+    if (error) {
+      setWishes(previousWishes)
+      setVotes(previousVotes)
+      toast.error(error.message)
+    }
   }
 
   const addMissingToGrocery = async (plan: MealPlanRow) => {
@@ -567,17 +589,17 @@ export function MealPlannerView() {
                           )}
                           {plan.status === 'planned' && plan.chef_id === userProfile?.user_id && (
                             <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'cooking')}>
-                              <Flame className="h-3 w-3" />
+                              <Flame className="h-3 w-3" /> {t('meals.startCooking')}
                             </Button>
                           )}
                           {plan.status === 'cooking' && (
                             <Button variant="outline" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'done')}>
-                              <CheckCircle2 className="h-3 w-3" />
+                              <CheckCircle2 className="h-3 w-3" /> {t('meals.markDone')}
                             </Button>
                           )}
                           {plan.status !== 'skipped' && plan.status !== 'done' && (
-                            <Button variant="ghost" size="sm" className="h-7 text-[10px]" onClick={() => void updateStatus(plan, 'skipped')}>
-                              <SkipForward className="h-3 w-3" />
+                            <Button variant="ghost" size="sm" className="h-7 text-[10px] gap-0.5" onClick={() => void updateStatus(plan, 'skipped')}>
+                              <SkipForward className="h-3 w-3" /> {t('meals.skipMeal')}
                             </Button>
                           )}
                           <Button variant="outline" size="sm" className="h-7 text-[10px]" onClick={() => openEdit(plan)}>{t('common.edit')}</Button>

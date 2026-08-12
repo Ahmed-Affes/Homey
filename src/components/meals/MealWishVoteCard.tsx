@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import type { Profile } from '@/types/database'
 import type { MealWishRow } from '@/lib/meals/mealHelpers'
-import { wishPollStatus, wishVoteStats, type WishVoteRow } from '@/lib/meals/wishVoteProgress'
+import { wishPollStatus, wishVoteStats, canPlanWishFromStats, type WishVoteRow } from '@/lib/meals/wishVoteProgress'
 import { ThumbsUp, Trash2, Trophy, ChefHat } from 'lucide-react'
 
 interface MealWishVoteCardProps {
@@ -38,6 +38,7 @@ export function MealWishVoteCard({
   const stats = wishVoteStats(wish.id, votes, members, currentUserId)
   const status = wishPollStatus(wish.id, wishes, votes, members)
   const pct = Math.round(stats.ratio * 100)
+  const canPlan = canPlanWishFromStats(stats)
 
   return (
     <div
@@ -95,9 +96,22 @@ export function MealWishVoteCard({
         </div>
 
         <div className="flex flex-col gap-1 shrink-0">
-          <Button variant="outline" size="sm" className="h-7 text-[10px] px-2" onClick={onPlan}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 text-[10px] px-2"
+            disabled={!canPlan}
+            title={canPlan ? undefined : t('meals.needVotesToPlan')}
+            onClick={onPlan}
+          >
             {t('meals.planIt')}
           </Button>
+          {!canPlan && stats.count === 0 && (
+            <p className="text-[9px] text-muted-foreground text-right max-w-[72px] leading-tight">{t('meals.voteFirst')}</p>
+          )}
+          {!canPlan && stats.count > 0 && (
+            <p className="text-[9px] text-muted-foreground text-right max-w-[72px] leading-tight">{t('meals.needMoreVotes')}</p>
+          )}
           {canDelete && onDelete && (
             <Button variant="ghost" size="sm" className="h-7 text-[10px] text-destructive px-2" onClick={onDelete}>
               <Trash2 className="h-3 w-3" />

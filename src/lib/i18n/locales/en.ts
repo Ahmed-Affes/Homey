@@ -516,6 +516,10 @@ export const en = {
     volunteered: "You're on chef duty!",
     startCooking: 'Start cooking',
     markDone: 'Mark done',
+    skipMeal: 'Skip meal',
+    needVotesToPlan: 'At least half the family must vote before you can plan this wish.',
+    voteFirst: 'Vote first',
+    needMoreVotes: 'Need more votes',
     status: {
       planned: 'Planned',
       cooking: 'Cooking',

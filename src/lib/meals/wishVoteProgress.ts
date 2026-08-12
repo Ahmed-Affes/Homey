@@ -31,6 +31,11 @@ export function wishVoteStats(
   }
 }
 
+/** Wishes can only be scheduled once half the family voted (or everyone has). */
+export function canPlanWishFromStats(stats: ReturnType<typeof wishVoteStats>) {
+  return stats.count > 0 && (stats.hasMajority || stats.allVoted)
+}
+
 export function leadingWishId(
   wishes: { id: string }[],
   votes: WishVoteRow[],
