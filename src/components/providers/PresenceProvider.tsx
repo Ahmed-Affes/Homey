@@ -2,14 +2,21 @@
 
 import { createContext, useContext, type ReactNode } from 'react'
 import { usePresenceInternal, type PresenceStatus } from '@/lib/hooks/usePresenceInternal'
+import type { PresenceMode } from '@/types/database'
 
 type PresenceContextValue = {
   getStatus: (userId: string) => PresenceStatus
+  getActivity: (userId: string) => PresenceStatus
+  getMode: (userId: string) => PresenceMode
+  getDisplayStatus: (userId: string) => { activity: PresenceStatus; mode: PresenceMode }
   getLastSeen: (userId: string) => string | null
   onlineCount: number
+  selfMode: PresenceMode
+  setPresenceMode: (mode: PresenceMode) => Promise<void>
+  shouldNotify: (userId?: string) => boolean
 }
 
-export type { PresenceStatus }
+export type { PresenceStatus, PresenceMode }
 
 const PresenceContext = createContext<PresenceContextValue | null>(null)
 

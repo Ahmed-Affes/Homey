@@ -2,6 +2,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { usePresenceOptional } from '@/components/providers/PresenceProvider'
+import { presenceDotClass } from '@/components/ui/PresenceIndicator'
 import { cn } from '@/lib/utils'
 
 function dotSizeForAvatar(className?: string) {
@@ -26,13 +27,11 @@ export function UserAvatar({
   src?: string | null
   className?: string
   fallbackClassName?: string
-  /** Set false for your own avatar in tiny picker rows if desired */
   showPresence?: boolean
 }) {
   const presence = usePresenceOptional()
   const initials = name?.slice(0, 2).toUpperCase() || '?'
-  const status = userId && presence ? presence.getStatus(userId) : 'offline'
-  const isOnline = status === 'online' || status === 'away'
+  const display = userId && presence ? presence.getDisplayStatus(userId) : { activity: 'offline' as const, mode: 'online' as const }
 
   return (
     <div className="relative inline-flex shrink-0">
@@ -45,9 +44,8 @@ export function UserAvatar({
           className={cn(
             'absolute bottom-0 right-0 rounded-full ring-background',
             dotSizeForAvatar(className),
-            isOnline ? 'bg-emerald-500' : 'bg-zinc-400 dark:bg-zinc-600'
+            presenceDotClass(display.mode, display.activity)
           )}
-          aria-label={isOnline ? 'Online' : 'Offline'}
         />
       )}
     </div>

@@ -33,11 +33,12 @@ async function sendPushToUser(userId: string, title: string, body: string, link?
   const admin = createAdminClient()
   const { data: profile } = await admin
     .from('profiles')
-    .select('push_enabled')
+    .select('push_enabled, presence_mode')
     .eq('user_id', userId)
     .maybeSingle()
 
   if (profile?.push_enabled === false) return
+  if (profile?.presence_mode === 'dnd' || profile?.presence_mode === 'sleeping') return
 
   const { data: subs } = await admin
     .from('push_subscriptions')

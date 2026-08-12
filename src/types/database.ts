@@ -5,6 +5,8 @@ export type ListType = 'shopping' | 'pantry' | 'custom'
 export type MessageType = 'text' | 'image' | 'file' | 'audio' | 'location'
 export type ConversationType = 'group' | 'private'
 
+export type PresenceMode = 'online' | 'invisible' | 'dnd' | 'sleeping'
+
 export interface Profile {
   id: string
   user_id: string
@@ -17,6 +19,7 @@ export interface Profile {
   push_enabled?: boolean
   email_notifications?: boolean
   last_seen_at?: string | null
+  presence_mode?: PresenceMode
   created_at: string
 }
 

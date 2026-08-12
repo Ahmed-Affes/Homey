@@ -26,7 +26,6 @@ import {
   Loader2,
 } from 'lucide-react'
 import { PageTransition } from '@/components/design/motion'
-import { PageHeader } from '@/components/design/cards'
 import { Message, Profile, MessageType } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
@@ -423,10 +422,17 @@ function ChatPageContent() {
 
   return (
     <PageTransition>
-      <div className="space-y-3 flex flex-col min-h-[calc(100dvh-7rem)]">
-        <PageHeader badge={t('chat.badge')} title={t('chat.title')} description={t('chat.description')} />
+      <div className="h-[calc(100dvh-3.5rem-5.5rem-env(safe-area-inset-bottom,0px))] md:h-[calc(100dvh-3.5rem)]" aria-hidden />
+      <div className="fixed inset-x-0 top-14 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:left-[272px] md:bottom-0 z-10 flex flex-col bg-background/95 backdrop-blur-sm p-2 sm:p-3 md:p-4">
+        <div className="flex items-center justify-between gap-2 pb-2 shrink-0">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-500">{t('chat.badge')}</p>
+            <h1 className="text-base font-semibold leading-tight">{t('chat.title')}</h1>
+          </div>
+          <p className="text-[10px] text-muted-foreground hidden sm:block truncate max-w-[40%]">{t('chat.description')}</p>
+        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-0 flex-1 min-h-0 rounded-2xl border border-border/60 overflow-hidden bg-card/30 shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 flex-1 min-h-0 rounded-xl border border-border/60 overflow-hidden bg-card/30 shadow-sm">
         {/* Sidebar */}
         <div
           className={`lg:col-span-4 flex flex-col min-h-0 border-r border-border/60 bg-background/80 ${
@@ -671,7 +677,7 @@ function ChatPageContent() {
             onShare={(loc) => void handleSendLocation(loc)}
           />
         </div>
-      </div>
+        </div>
       </div>
     </PageTransition>
   )

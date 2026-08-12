@@ -213,22 +213,22 @@ export function DashboardBento({
 
         <MealTonightWidget />
 
-        {/* Family online */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }} className="lg:col-span-8 studio-panel p-4">
-          <div className="flex items-center justify-between mb-2.5">
-            <p className="text-sm font-semibold flex items-center gap-1.5">
-              <Users className="h-4 w-4 text-indigo-500" /> {t('dashboard.familyOnline')}
+        {/* Family online — compact row */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }} className="lg:col-span-8 studio-panel px-3 py-2.5">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <p className="text-xs font-semibold flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 text-indigo-500" /> {t('dashboard.familyOnline')}
               <span className="text-[10px] font-normal text-muted-foreground">({onlineCount}/{members.length})</span>
             </p>
-            <Link href="/family"><Button variant="ghost" size="sm" className="h-7 text-[10px] gap-1">{t('dashboard.roster')} <ArrowRight className="h-3 w-3" /></Button></Link>
+            <Link href="/family"><Button variant="ghost" size="sm" className="h-6 text-[10px] gap-1 px-2">{t('dashboard.roster')} <ArrowRight className="h-3 w-3" /></Button></Link>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
             {members.map((m) => (
-              <Link key={m.id} href={`/profile/${m.user_id}`}>
-                <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-border/50 hover:bg-secondary/50 transition-colors">
-                  <UserAvatar userId={m.user_id} name={m.full_name} src={m.avatar_url} className="h-8 w-8" fallbackClassName="bg-indigo-600 text-white text-[10px]" />
-                  <div>
-                    <p className="text-xs font-medium">{m.full_name?.split(' ')[0]}</p>
+              <Link key={m.id} href={`/profile/${m.user_id}`} className="shrink-0">
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-border/40 hover:bg-secondary/40 transition-colors">
+                  <UserAvatar userId={m.user_id} name={m.full_name} src={m.avatar_url} className="h-7 w-7" fallbackClassName="bg-indigo-600 text-white text-[9px]" />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium truncate max-w-[72px]">{m.full_name?.split(' ')[0]}</p>
                     <PresenceLabel userId={m.user_id} />
                   </div>
                 </div>

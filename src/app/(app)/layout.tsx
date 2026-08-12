@@ -46,7 +46,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="flex-1 md:pl-[272px] flex flex-col min-h-screen min-w-0 overflow-x-hidden pb-nav-safe md:pb-0 relative">
         <Header notifications={notifications} />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto min-w-0 overflow-x-hidden">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto min-w-0 overflow-x-hidden min-h-0">
           {children}
         </main>
       </div>

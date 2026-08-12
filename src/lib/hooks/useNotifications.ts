@@ -58,6 +58,9 @@ export function useNotificationsInternal() {
           )
 
           if (!initialLoad.current && typeof window !== 'undefined' && document.visibilityState === 'visible') {
+            const mode = useHouseholdStore.getState().userProfile?.presence_mode
+            if (mode === 'dnd' || mode === 'sleeping') return
+
             if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
               try {
                 new Notification(title, {
