@@ -203,6 +203,25 @@
     }
   }
 
+  /* ── Sidebar nav scroll (thin, only when needed) ── */
+  .sidebar-nav-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--border) 80%, transparent) transparent;
+  }
+
+  .sidebar-nav-scroll::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .sidebar-nav-scroll::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--border) 80%, transparent);
+    border-radius: 9999px;
+  }
+
+  .sidebar-nav-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
   .mesh-grid-bg {
     background-image:
       linear-gradient(to right, rgba(99, 102, 241, 0.04) 1px, transparent 1px),
