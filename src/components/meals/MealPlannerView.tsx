@@ -90,9 +90,9 @@ export function MealPlannerView() {
   const weekEnd = toDateStr(weekDates[6])
   const todayStr = toDateStr(new Date())
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (silent = false) => {
     if (!currentHousehold?.id) return
-    setLoading(true)
+    if (!silent) setLoading(true)
     try {
       const [{ data: planData }, { data: wishData }] = await Promise.all([
         supabase
@@ -119,20 +119,24 @@ export function MealPlannerView() {
       setWishes(wishList)
 
       if (wishList.length > 0) {
-        const { data: voteData } = await supabase
+        const { data: voteData, error: voteError } = await supabase
           .from('meal_wish_votes')
           .select('wish_id, user_id')
           .in('wish_id', wishList.map((w: { id: string }) => w.id))
+        if (voteError) throw voteError
         setVotes(voteData ?? [])
       } else {
         setVotes([])
       }
     } catch (err) {
       console.error(err)
+      if (!silent) {
+        toast.error(err instanceof Error ? err.message : t('meals.failedVote'))
+      }
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
-  }, [currentHousehold?.id, supabase, weekStart, weekEnd])
+  }, [currentHousehold?.id, supabase, weekStart, weekEnd, t])
 
   useEffect(() => {
     void fetchData()
@@ -142,9 +146,9 @@ export function MealPlannerView() {
     if (!currentHousehold?.id) return
     const channel = supabase
       .channel(`meals_${currentHousehold.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_plans', filter: `household_id=eq.${currentHousehold.id}` }, () => void fetchData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_wishes', filter: `household_id=eq.${currentHousehold.id}` }, () => void fetchData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_wish_votes' }, () => void fetchData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_plans', filter: `household_id=eq.${currentHousehold.id}` }, () => void fetchData(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_wishes', filter: `household_id=eq.${currentHousehold.id}` }, () => void fetchData(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_wish_votes' }, () => void fetchData(true))
       .subscribe()
     return () => { supabase.removeChannel(channel) }
   }, [currentHousehold?.id, fetchData, supabase])
@@ -311,14 +315,24 @@ export function MealPlannerView() {
 
   const toggleVote = async (wishId: string) => {
     if (!userProfile) return
+    const voted = hasVoted(wishId)
+    const userId = userProfile.user_id
+    const previous = votes
+
+    setVotes((prev) =>
+      voted
+        ? prev.filter((v) => !(v.wish_id === wishId && v.user_id === userId))
+        : [...prev, { wish_id: wishId, user_id: userId }]
+    )
+
     try {
-      if (hasVoted(wishId)) {
-        await supabase.from('meal_wish_votes').delete().eq('wish_id', wishId).eq('user_id', userProfile.user_id)
-      } else {
-        await supabase.from('meal_wish_votes').insert({ wish_id: wishId, user_id: userProfile.user_id })
-      }
-      void fetchData()
+      const { error } = voted
+        ? await supabase.from('meal_wish_votes').delete().eq('wish_id', wishId).eq('user_id', userId)
+        : await supabase.from('meal_wish_votes').insert({ wish_id: wishId, user_id: userId })
+      if (error) throw error
+      void fetchData(true)
     } catch (err: unknown) {
+      setVotes(previous)
       toast.error(err instanceof Error ? err.message : t('meals.failedVote'))
     }
   }
