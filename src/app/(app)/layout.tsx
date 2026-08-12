@@ -14,6 +14,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { motion } from 'framer-motion'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import { ParticleBackground } from '@/components/design/ParticleBackground'
 
 function LoadingScreen() {
   const { t } = useTranslation()
@@ -41,7 +42,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row relative">
       <PushRegistration />
-      <div className="fixed inset-0 mesh-grid-bg pointer-events-none opacity-60" />
+      <ParticleBackground />
       <Sidebar />
       <div className="flex-1 md:pl-[260px] flex flex-col min-h-screen min-w-0 overflow-x-hidden pb-nav-safe md:pb-0 relative">
         <Header notifications={notifications} />

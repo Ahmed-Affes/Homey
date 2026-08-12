@@ -12,6 +12,7 @@ import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { WeekCalendarView } from '@/components/calendar/WeekCalendarView'
 import { EventDetailDialog } from '@/components/calendar/EventDetailDialog'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { EventFormFields } from '@/components/calendar/EventFormFields'
 import { EmptyState } from '@/components/design/EmptyState'
 import { emitNotification } from '@/lib/notifications/client'
@@ -46,6 +47,8 @@ export default function CalendarPage() {
   const [location, setLocation] = useState('')
   const [color, setColor] = useState('#6366f1')
   const [selectedParticipants, setSelectedParticipants] = useState<string[]>([])
+  const [deleteTarget, setDeleteTarget] = useState<Event | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (!currentHousehold) { setLoading(false); return }
@@ -187,29 +190,37 @@ export default function CalendarPage() {
     }
   }
 
-  const handleDeleteEvent = async (eventId: string) => {
+  const handleDeleteEvent = (eventId: string) => {
     const evt = events.find((e) => e.id === eventId)
     if (!evt || !canDeleteContent(evt.created_by, userProfile?.user_id, userProfile?.role)) {
       toast.error(t('calendar.cannotDelete'))
       return
     }
-    if (!confirm(t('calendar.deleteConfirm', { title: evt.title }))) return
+    setDeleteTarget(evt)
+    setIsDetailOpen(false)
+  }
+
+  const confirmDeleteEvent = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
     try {
-      const removed = events.find((e) => e.id === eventId)
-      const { error } = await supabase.from('events').delete().eq('id', eventId)
+      const { error } = await supabase.from('events').delete().eq('id', deleteTarget.id)
       if (error) throw error
-      if (currentHousehold && removed) {
+      if (currentHousehold) {
         void emitNotification({
           householdId: currentHousehold.id,
           type: 'event.deleted',
-          metadata: { title: removed.title },
+          metadata: { title: deleteTarget.title },
         })
       }
-      setEvents((prev) => prev.filter((e) => e.id !== eventId))
-      if (selectedEvent?.id === eventId) setIsDetailOpen(false)
+      setEvents((prev) => prev.filter((e) => e.id !== deleteTarget.id))
+      if (selectedEvent?.id === deleteTarget.id) setIsDetailOpen(false)
       toast.success(t('calendar.deleted'))
+      setDeleteTarget(null)
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('calendar.failedDelete'))
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -299,6 +310,16 @@ export default function CalendarPage() {
         canDelete={selectedEvent ? canDeleteContent(selectedEvent.created_by, userProfile?.user_id, userProfile?.role) : false}
         onEdit={handleOpenEdit}
         onDelete={handleDeleteEvent}
+      />
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}
+        title={t('calendar.deleteTitle')}
+        description={deleteTarget ? t('calendar.deleteConfirm', { title: deleteTarget.title }) : ''}
+        confirmLabel={t('calendar.deleteAction')}
+        onConfirm={confirmDeleteEvent}
+        loading={deleting}
       />
     </PageTransition>
   )

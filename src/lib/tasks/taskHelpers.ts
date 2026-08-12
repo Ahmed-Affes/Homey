@@ -58,3 +58,31 @@ export function creatorName(task: Task, members: { user_id: string; full_name: s
   if (!task.created_by) return null
   return members.find((m) => m.user_id === task.created_by)?.full_name ?? null
 }
+
+export type TaskColumnId = 'pending' | 'in_progress' | 'completed' | 'approved'
+
+function assigneeStatusToColumn(status: AssigneeStatus): TaskColumnId {
+  if (status === 'approved' || status === 'skipped') return 'approved'
+  if (status === 'completed') return 'completed'
+  if (status === 'in_progress') return 'in_progress'
+  return 'pending'
+}
+
+/** Board column is personal for assignees — your todo stays in To do even if others finished. */
+export function getTaskColumnForUser(task: Task, userId: string | undefined): TaskColumnId {
+  const mine = getAssigneeRecord(task, userId)
+  if (mine) return assigneeStatusToColumn(mine.status)
+
+  if (isTaskCreator(task, userId) && assigneesAwaitingApproval(task).length > 0) {
+    return 'completed'
+  }
+
+  const status = deriveTaskStatus(task.assignees)
+  return (status === 'completed' ? 'completed' : status) as TaskColumnId
+}
+
+export function isTaskOpenForAssignee(task: Task, userId: string | undefined) {
+  const mine = getAssigneeRecord(task, userId)
+  if (!mine) return deriveTaskStatus(task.assignees) !== 'approved'
+  return mine.status !== 'approved' && mine.status !== 'skipped'
+}

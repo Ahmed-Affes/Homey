@@ -9,6 +9,7 @@ import { useTranslation } from '@/components/providers/I18nProvider'
 import { createClient } from '@/lib/supabase/client'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
+import { ParticleBackground } from '@/components/design/ParticleBackground'
 
 interface AuthLayoutProps {
   children: React.ReactNode
@@ -44,7 +45,7 @@ export function AuthLayout({ children, title, subtitle, scrollForm }: AuthLayout
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col lg:flex-row relative overflow-x-hidden">
-      <div className="fixed inset-0 mesh-grid-bg pointer-events-none opacity-50" />
+      <ParticleBackground className="fixed inset-0 pointer-events-none z-0 opacity-50" />
 
       {/* Mobile hero strip */}
       <div className="lg:hidden relative z-10 px-5 pt-5 pb-6 bg-zinc-950 text-white overflow-hidden">

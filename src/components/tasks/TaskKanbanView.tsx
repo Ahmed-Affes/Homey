@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Clock,
@@ -23,12 +23,13 @@ import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Input } from '@/components/ui/input'
 import { Search } from 'lucide-react'
 import {
-  deriveTaskStatus,
   getAssigneeRecord,
   isTaskCreator,
   creatorName,
   assigneesAwaitingApproval,
   assigneeProgress,
+  getTaskColumnForUser,
+  isTaskOpenForAssignee,
 } from '@/lib/tasks/taskHelpers'
 import { useTranslation } from '@/components/providers/I18nProvider'
 
@@ -143,6 +144,11 @@ function TaskCard({
               {t('tasks.assigneeProgress', { done: progress.approved, total: progress.total })}
             </Badge>
           )}
+          {isCreator && awaitingCount > 0 && col.id !== 'completed' && (
+            <Badge className="text-[9px] h-4 px-1 bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/25">
+              {t('tasks.approvalsWaiting', { n: awaitingCount })}
+            </Badge>
+          )}
           {publisher && (
             <span className="text-[9px] text-muted-foreground truncate max-w-[120px]">
               {t('tasks.byPublisher', { name: publisher.split(' ')[0] })}
@@ -191,10 +197,13 @@ function TaskCard({
             <ShieldCheck className="h-3 w-3" /> {awaitingCount > 1 ? t('tasks.reviewCompletions', { n: awaitingCount }) : t('tasks.approveAward')}
           </Button>
         )}
-        {col.id === 'completed' && !isCreator && (
+        {col.id === 'completed' && myAssignee?.status === 'completed' && !isCreator && (
           <p className="text-[10px] text-center text-muted-foreground py-1">{t('tasks.waitingPublisher')}</p>
         )}
-        {col.id === 'approved' && (
+        {col.id === 'completed' && !myAssignee && !isCreator && (
+          <p className="text-[10px] text-center text-muted-foreground py-1">{t('tasks.waitingPublisher')}</p>
+        )}
+        {col.id === 'approved' && myAssignee?.status === 'approved' && (
           <div className="flex items-center justify-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium py-1">
             <CheckCircle2 className="h-3.5 w-3.5" /> {t('tasks.pointsAwarded')}
           </div>
@@ -289,42 +298,42 @@ export function TaskKanbanView({
   const byColumn = useMemo(() => {
     const map: Record<ColumnId, Task[]> = { pending: [], in_progress: [], completed: [], approved: [] }
     filtered.forEach((task) => {
-      const status = deriveTaskStatus(task.assignees)
-      const col = (status === 'completed' ? 'completed' : status) as ColumnId
+      const col = getTaskColumnForUser(task, currentUserId)
       if (map[col]) map[col].push(task)
     })
     return map
-  }, [filtered])
+  }, [filtered, currentUserId])
+
+  useEffect(() => {
+    const firstWithTasks = COLUMNS.find((c) => byColumn[c.id].length > 0)
+    if (firstWithTasks && byColumn[mobileColumn].length === 0) {
+      setMobileColumn(firstWithTasks.id)
+    }
+  }, [byColumn, COLUMNS, mobileColumn])
 
   const totalPoints = useMemo(
     () =>
       filtered
-        .filter((t) => deriveTaskStatus(t.assignees) !== 'approved')
+        .filter((t) => isTaskOpenForAssignee(t, currentUserId))
         .reduce((s, t) => s + t.points, 0),
-    [filtered]
+    [filtered, currentUserId]
   )
 
   const overdueCount = useMemo(() => {
     const now = new Date()
     now.setHours(0, 0, 0, 0)
-    return filtered.filter(
-      (t) =>
-        t.due_date &&
-        new Date(t.due_date) < now &&
-        deriveTaskStatus(t.assignees) !== 'approved' &&
-        deriveTaskStatus(t.assignees) !== 'completed'
-    ).length
-  }, [filtered])
+    return filtered.filter((t) => {
+      if (!t.due_date || new Date(t.due_date) >= now) return false
+      const col = getTaskColumnForUser(t, currentUserId)
+      return col !== 'approved' && col !== 'completed'
+    }).length
+  }, [filtered, currentUserId])
 
   const memberWorkload = useMemo(() => {
     return members
       .map((m) => ({
         member: m,
-        count: filtered.filter(
-          (t) =>
-            t.assignees?.some((a) => a.user_id === m.user_id) &&
-            deriveTaskStatus(t.assignees) !== 'approved'
-        ).length,
+        count: filtered.filter((t) => t.assignees?.some((a) => a.user_id === m.user_id) && isTaskOpenForAssignee(t, m.user_id)).length,
       }))
       .sort((a, b) => b.count - a.count)
   }, [members, filtered])
@@ -360,9 +369,9 @@ export function TaskKanbanView({
           <div className="studio-panel p-16 text-center text-muted-foreground text-sm animate-pulse">{t('tasks.loadingBoard')}</div>
         ) : (
           <>
-            {/* Mobile: stage tabs */}
-            <div className="lg:hidden sticky top-[4.5rem] z-10 -mx-1 px-1 py-1 bg-background/95 backdrop-blur-sm border-b border-border/40">
-              <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-secondary/60">
+            {/* Mobile: scrollable stage pills */}
+            <div className="lg:hidden sticky top-[4.5rem] z-10 -mx-1 px-1 py-2 bg-background/90 backdrop-blur-md border-b border-border/50">
+              <div className="flex gap-2 overflow-x-auto pb-1 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {COLUMNS.map((col) => {
                   const count = byColumn[col.id].length
                   const active = mobileColumn === col.id
@@ -372,13 +381,22 @@ export function TaskKanbanView({
                       type="button"
                       onClick={() => setMobileColumn(col.id)}
                       className={cn(
-                        'flex flex-col items-center py-2 px-1 rounded-lg transition-all min-w-0',
-                        active ? 'bg-background shadow-sm text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'
+                        'flex items-center gap-2 shrink-0 snap-start px-4 py-2.5 rounded-full border transition-all min-h-[44px]',
+                        active
+                          ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg shadow-indigo-500/25'
+                          : 'bg-card text-foreground border-border/70 hover:border-indigo-500/30'
                       )}
                     >
-                      <div className={cn('h-1.5 w-1.5 rounded-full mb-1', col.dot, !active && 'opacity-50')} />
-                      <span className="text-[10px] font-semibold truncate w-full text-center">{col.mobileLabel}</span>
-                      <span className={cn('text-[9px] font-mono mt-0.5', active ? 'text-indigo-500' : 'text-muted-foreground')}>{count}</span>
+                      <span className={cn('h-2.5 w-2.5 rounded-full shrink-0', active ? 'bg-white' : col.dot)} />
+                      <span className="text-sm font-semibold whitespace-nowrap">{col.mobileLabel}</span>
+                      <span
+                        className={cn(
+                          'min-w-[1.35rem] h-6 px-2 rounded-full text-xs font-bold inline-flex items-center justify-center',
+                          active ? 'bg-white/20 text-white' : 'bg-secondary text-foreground'
+                        )}
+                      >
+                        {count}
+                      </span>
                     </button>
                   )
                 })}

@@ -13,6 +13,7 @@ import { Plus, Edit2 } from 'lucide-react'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { ListsShelfView, type ListWithStats } from '@/components/lists/ListsShelfView'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { emitNotification } from '@/lib/notifications/client'
 import { List, ListItem } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -37,6 +38,8 @@ export default function ListsPage() {
   const [type, setType] = useState<'shopping' | 'todo' | 'custom'>('shopping')
   const [editTitle, setEditTitle] = useState('')
   const [editType, setEditType] = useState<'shopping' | 'todo' | 'custom'>('shopping')
+  const [deleteTarget, setDeleteTarget] = useState<ListWithStats | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (!currentHousehold) {
@@ -164,20 +167,28 @@ export default function ListsPage() {
     }
   }
 
-  const handleDeleteList = async (listId: string) => {
+  const handleDeleteList = (listId: string) => {
     const list = lists.find((l) => l.id === listId)
     if (!list || !canDeleteContent(list.created_by, userProfile?.user_id, userProfile?.role)) {
       toast.error(t('lists.cannotDelete'))
       return
     }
-    if (!confirm(t('lists.deleteConfirm', { title: list.title }))) return
+    setDeleteTarget(list)
+  }
+
+  const confirmDeleteList = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
     try {
-      const { error } = await supabase.from('lists').delete().eq('id', listId)
+      const { error } = await supabase.from('lists').delete().eq('id', deleteTarget.id)
       if (error) throw error
-      setLists((prev) => prev.filter((l) => l.id !== listId))
+      setLists((prev) => prev.filter((l) => l.id !== deleteTarget.id))
       toast.success(t('lists.deleted'))
+      setDeleteTarget(null)
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('lists.failedDelete'))
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -263,6 +274,16 @@ export default function ListsPage() {
           </DialogContent>
         </Dialog>
       </div>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}
+        title={t('lists.deleteTitle')}
+        description={deleteTarget ? t('lists.deleteConfirm', { title: deleteTarget.title }) : ''}
+        confirmLabel={t('lists.deleteAction')}
+        onConfirm={confirmDeleteList}
+        loading={deleting}
+      />
     </PageTransition>
   )
 }

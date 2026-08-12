@@ -19,6 +19,7 @@ import { TaskKanbanView } from '@/components/tasks/TaskKanbanView'
 import { TaskDetailDialog } from '@/components/tasks/TaskDetailDialog'
 import { TaskCompleteDialog, type TaskCompletionPayload } from '@/components/tasks/TaskCompleteDialog'
 import { TaskEditDialog } from '@/components/tasks/TaskEditDialog'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Task, TaskProofType } from '@/types/database'
 import { emitNotification } from '@/lib/notifications/client'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -45,6 +46,8 @@ export default function TasksPage() {
   const [completeOpen, setCompleteOpen] = useState(false)
   const [editTask, setEditTask] = useState<Task | null>(null)
   const [editOpen, setEditOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [approving, setApproving] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
 
@@ -327,22 +330,30 @@ export default function TasksPage() {
     }
   }
 
-  const handleDeleteTask = async (taskObj: Task) => {
+  const handleDeleteTask = (taskObj: Task) => {
     if (!canDeleteTask(taskObj)) {
       toast.error(t('tasks.cannotDelete'))
       return
     }
-    if (!confirm(t('tasks.deleteConfirm', { title: taskObj.title }))) return
+    setDeleteTarget(taskObj)
+  }
+
+  const confirmDeleteTask = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
     try {
-      const res = await fetch(`/api/tasks/manage?taskId=${taskObj.id}`, { method: 'DELETE' })
+      const res = await fetch(`/api/tasks/manage?taskId=${deleteTarget.id}`, { method: 'DELETE' })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || t('tasks.failedDelete'))
       toast.success(t('tasks.deleted'))
+      setDeleteTarget(null)
       setIsDetailOpen(false)
       setSelectedTask(null)
       fetchTasks()
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('tasks.failedDelete'))
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -505,6 +516,16 @@ export default function TasksPage() {
         onSubmit={(payload) => void handleCompleteSubmit(payload)}
         submitting={submitting}
         uploadProgress={uploadProgress}
+      />
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}
+        title={t('tasks.deleteTitle')}
+        description={deleteTarget ? t('tasks.deleteConfirm', { title: deleteTarget.title }) : ''}
+        confirmLabel={t('tasks.deleteAction')}
+        onConfirm={confirmDeleteTask}
+        loading={deleting}
       />
     </PageTransition>
   )
