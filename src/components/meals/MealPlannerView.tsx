@@ -34,6 +34,8 @@ import {
   toDateStr,
   canManageMealPlan,
   canUpdateMealProgress,
+  getCurrentMealFocusType,
+  getTodayMealFocus,
   type MealIngredient,
   type MealPlanRow,
   type MealType,
@@ -80,7 +82,7 @@ export function MealPlannerView() {
   const [submitting, setSubmitting] = useState(false)
 
   const [wishText, setWishText] = useState('')
-  const [wishMealType, setWishMealType] = useState<MealType>('dinner')
+  const [wishMealType, setWishMealType] = useState<MealType>(() => getCurrentMealFocusType())
   const [offeringToCook, setOfferingToCook] = useState(false)
 
   const weekDates = useMemo(() => getWeekDates(weekAnchor), [weekAnchor])
@@ -145,6 +147,12 @@ export function MealPlannerView() {
   }, [fetchData])
 
   useEffect(() => {
+    if (selectedDate === todayStr) {
+      setWishMealType(getCurrentMealFocusType())
+    }
+  }, [selectedDate, todayStr])
+
+  useEffect(() => {
     if (!currentHousehold?.id) return
     const channel = supabase
       .channel(`meals_${currentHousehold.id}`)
@@ -157,7 +165,8 @@ export function MealPlannerView() {
 
   const plansForDay = plans.filter((p) => p.meal_date === selectedDate)
   const todayPlans = plans.filter((p) => p.meal_date === todayStr)
-  const todayDinner = todayPlans.find((p) => p.meal_type === 'dinner')
+  const todayFocus = useMemo(() => getTodayMealFocus(plans, todayStr), [plans, todayStr])
+  const focusMealLabel = t(`meals.type.${todayFocus.mealType}`)
 
   const memberName = (id: string | null) =>
     members.find((m) => m.user_id === id)?.full_name?.split(' ')[0] ?? t('meals.unassigned')
@@ -398,7 +407,7 @@ export function MealPlannerView() {
       void emitNotification({
         householdId: currentHousehold.id,
         type: 'meal.wish_added',
-        metadata: { title, actor: userProfile.full_name ?? 'Someone' },
+        metadata: { title, meal: t(`meals.type.${wishMealType}`), actor: userProfile.full_name ?? 'Someone' },
         excludeUserIds: [userProfile.user_id],
         link: '/meals',
       })
@@ -505,32 +514,34 @@ export function MealPlannerView() {
           <Badge variant="outline" className="text-[10px]">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</Badge>
         </div>
 
-        {todayDinner ? (
+        {todayFocus.plan ? (
           <div className="rounded-xl border border-amber-500/25 bg-gradient-to-r from-amber-500/10 to-orange-500/5 p-4 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">{t('meals.cookingTonight')}</p>
-              <p className="text-lg font-bold truncate">{todayDinner.dish_name}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                {MEAL_ICONS[todayFocus.mealType]} {todayFocus.plan.status === 'cooking' ? t('meals.cookingNow') : t('meals.upNext')} · {focusMealLabel}
+              </p>
+              <p className="text-lg font-bold truncate">{todayFocus.plan.dish_name}</p>
               <div className="flex flex-wrap items-center gap-2 mt-1">
-                <p className="text-xs text-muted-foreground">{t('meals.chefLabel')}: {memberName(todayDinner.chef_id)}</p>
-                <Badge className={cn('text-[9px]', STATUS_STYLE[todayDinner.status])}>{t(`meals.status.${todayDinner.status}`)}</Badge>
+                <p className="text-xs text-muted-foreground">{t('meals.chefLabel')}: {memberName(todayFocus.plan.chef_id)}</p>
+                <Badge className={cn('text-[9px]', STATUS_STYLE[todayFocus.plan.status])}>{t(`meals.status.${todayFocus.plan.status}`)}</Badge>
               </div>
             </div>
-            {todayDinner.chef_id && (
-              <UserAvatar userId={todayDinner.chef_id} name={memberName(todayDinner.chef_id)} className="h-11 w-11" fallbackClassName="bg-amber-600 text-white" />
+            {todayFocus.plan.chef_id && (
+              <UserAvatar userId={todayFocus.plan.chef_id} name={memberName(todayFocus.plan.chef_id)} className="h-11 w-11" fallbackClassName="bg-amber-600 text-white" />
             )}
             <div className="flex flex-wrap gap-1.5 w-full sm:w-auto">
-              {!todayDinner.chef_id && userProfile && (
-                <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={() => void volunteerAsChef(todayDinner)}>
+              {!todayFocus.plan.chef_id && userProfile && (
+                <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={() => void volunteerAsChef(todayFocus.plan!)}>
                   <HandMetal className="h-3.5 w-3.5" /> {t('meals.illCook')}
                 </Button>
               )}
-              {todayDinner.status === 'planned' && todayDinner.chef_id === userProfile?.user_id && (
-                <Button size="sm" className="h-8 text-xs gap-1 teal-btn-primary" onClick={() => void updateStatus(todayDinner, 'cooking')}>
+              {todayFocus.plan.status === 'planned' && todayFocus.plan.chef_id === userProfile?.user_id && (
+                <Button size="sm" className="h-8 text-xs gap-1 teal-btn-primary" onClick={() => void updateStatus(todayFocus.plan!, 'cooking')}>
                   <Flame className="h-3.5 w-3.5" /> {t('meals.startCooking')}
                 </Button>
               )}
-              {todayDinner.status === 'cooking' && (
-                <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={() => void updateStatus(todayDinner, 'done')}>
+              {todayFocus.plan.status === 'cooking' && todayFocus.plan.chef_id === userProfile?.user_id && (
+                <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={() => void updateStatus(todayFocus.plan!, 'done')}>
                   <CheckCircle2 className="h-3.5 w-3.5" /> {t('meals.markDone')}
                 </Button>
               )}
@@ -538,9 +549,9 @@ export function MealPlannerView() {
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-border/80 p-4 text-center space-y-2">
-            <p className="text-sm text-muted-foreground">{t('meals.noDinnerPlanned')}</p>
-            <Button size="sm" className="teal-btn-primary h-8 text-xs" onClick={() => { setSelectedDate(todayStr); openCreate('dinner') }}>
-              <Plus className="h-3.5 w-3.5 mr-1" /> {t('meals.planDinner')}
+            <p className="text-sm text-muted-foreground">{t('meals.noMealPlanned', { meal: focusMealLabel.toLowerCase() })}</p>
+            <Button size="sm" className="teal-btn-primary h-8 text-xs" onClick={() => { setSelectedDate(todayStr); openCreate(todayFocus.mealType) }}>
+              <Plus className="h-3.5 w-3.5 mr-1" /> {t('meals.planMealType', { meal: focusMealLabel.toLowerCase() })}
             </Button>
           </div>
         )}
@@ -582,7 +593,7 @@ export function MealPlannerView() {
             const ds = toDateStr(d)
             const isSelected = ds === selectedDate
             const isToday = ds === todayStr
-            const hasDinner = plans.some((p) => p.meal_date === ds && p.meal_type === 'dinner')
+            const hasMeals = plans.some((p) => p.meal_date === ds)
             return (
               <button
                 key={ds}
@@ -596,7 +607,7 @@ export function MealPlannerView() {
               >
                 <span className="font-medium">{d.toLocaleDateString(undefined, { weekday: 'short' })}</span>
                 <span className="text-[10px] opacity-80">{d.getDate()}</span>
-                {hasDinner && !isSelected && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-amber-500" />}
+                {hasMeals && !isSelected && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-amber-500" />}
               </button>
             )
           })}

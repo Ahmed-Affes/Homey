@@ -35,6 +35,53 @@ export type MealWishRow = {
 
 export const MEAL_TYPES: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack']
 
+export const MEAL_DAY_ORDER: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack']
+
+/** Which meal slot we're in right now (by time of day). */
+export function getCurrentMealFocusType(now = new Date()): MealType {
+  const hour = now.getHours()
+  if (hour < 10) return 'breakfast'
+  if (hour < 14) return 'lunch'
+  if (hour < 21) return 'dinner'
+  return 'snack'
+}
+
+/** Next relevant meal for today: active cooking/planned, or next empty slot. */
+export function getTodayMealFocus(
+  plans: MealPlanRow[],
+  todayStr: string,
+  now = new Date()
+): { mealType: MealType; plan: MealPlanRow | null } {
+  const todayPlans = plans.filter((p) => p.meal_date === todayStr)
+  const startIdx = MEAL_DAY_ORDER.indexOf(getCurrentMealFocusType(now))
+
+  for (let i = startIdx; i < MEAL_DAY_ORDER.length; i++) {
+    const type = MEAL_DAY_ORDER[i]
+    const plan = todayPlans.find((p) => p.meal_type === type)
+    if (plan?.status === 'cooking') return { mealType: type, plan }
+  }
+
+  for (let i = startIdx; i < MEAL_DAY_ORDER.length; i++) {
+    const type = MEAL_DAY_ORDER[i]
+    const plan = todayPlans.find((p) => p.meal_type === type)
+    if (plan && plan.status === 'planned') return { mealType: type, plan }
+  }
+
+  for (let i = startIdx; i < MEAL_DAY_ORDER.length; i++) {
+    const type = MEAL_DAY_ORDER[i]
+    const plan = todayPlans.find((p) => p.meal_type === type)
+    if (!plan || plan.status === 'skipped') return { mealType: type, plan: plan ?? null }
+  }
+
+  for (let i = MEAL_DAY_ORDER.length - 1; i >= 0; i--) {
+    const type = MEAL_DAY_ORDER[i]
+    const plan = todayPlans.find((p) => p.meal_type === type && p.status !== 'skipped')
+    if (plan) return { mealType: type, plan }
+  }
+
+  return { mealType: getCurrentMealFocusType(now), plan: null }
+}
+
 export const MEAL_STATUSES = ['planned', 'cooking', 'done', 'skipped'] as const
 
 export type MealWishVoteRow = {

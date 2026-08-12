@@ -9,7 +9,13 @@ import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/components/providers/I18nProvider'
-import { toDateStr, type MealPlanRow, type MealWishRow } from '@/lib/meals/mealHelpers'
+import {
+  getTodayMealFocus,
+  parseIngredients,
+  toDateStr,
+  type MealPlanRow,
+  type MealWishRow,
+} from '@/lib/meals/mealHelpers'
 import { toggleMealWishVote } from '@/lib/meals/wishVote'
 import { ArrowRight, ChefHat, Sparkles, ThumbsUp } from 'lucide-react'
 import { toast } from 'sonner'
@@ -21,36 +27,45 @@ export function MealTonightWidget() {
   const { t } = useTranslation()
   const { currentHousehold, userProfile, members } = useHouseholdStore()
 
-  const [todayDinner, setTodayDinner] = useState<MealPlanRow | null>(null)
+  const [todayPlans, setTodayPlans] = useState<MealPlanRow[]>([])
   const [wishes, setWishes] = useState<MealWishRow[]>([])
   const [votes, setVotes] = useState<WishVoteRow[]>([])
   const [loading, setLoading] = useState(true)
 
   const todayStr = toDateStr(new Date())
+  const todayFocus = useMemo(() => getTodayMealFocus(todayPlans, todayStr), [todayPlans, todayStr])
+  const focusPlan = todayFocus.plan
+  const focusMealLabel = t(`meals.type.${todayFocus.mealType}`)
 
   const fetchData = useCallback(async (silent = false) => {
     if (!currentHousehold?.id) return
     try {
-      const [{ data: plans }, { data: wishData }] = await Promise.all([
+      const [{ data: planData }, { data: wishData }] = await Promise.all([
         supabase
           .from('meal_plans')
           .select('*')
           .eq('household_id', currentHousehold.id)
-          .eq('meal_date', todayStr)
-          .eq('meal_type', 'dinner')
-          .maybeSingle(),
+          .eq('meal_date', todayStr),
         supabase
           .from('meal_wishes')
           .select('*')
           .eq('household_id', currentHousehold.id)
           .or(`wish_date.eq.${todayStr},wish_date.is.null`)
-          .eq('meal_type', 'dinner')
           .order('created_at', { ascending: false })
-          .limit(8),
+          .limit(24),
       ])
 
-      setTodayDinner(plans as MealPlanRow | null)
-      const wishList = wishData ?? []
+      const parsedPlans = (planData ?? []).map((p: Record<string, unknown>) => ({
+        ...(p as MealPlanRow),
+        ingredients: parseIngredients(p.ingredients),
+      }))
+      setTodayPlans(parsedPlans)
+
+      const focusType = getTodayMealFocus(parsedPlans, todayStr).mealType
+      const wishList = (wishData ?? []).filter(
+        (w: { meal_type: string; wish_date: string | null }) =>
+          w.meal_type === focusType && (!w.wish_date || w.wish_date === todayStr)
+      )
       setWishes(wishList)
 
       if (wishList.length > 0) {
@@ -122,13 +137,17 @@ export function MealTonightWidget() {
 
   if (!currentHousehold || loading) return null
 
-  const statusLabel = todayDinner?.status ? t(`meals.status.${todayDinner.status}`) : null
+  const statusLabel = focusPlan?.status ? t(`meals.status.${focusPlan.status}`) : null
+  const hubLabel =
+    focusPlan?.status === 'cooking'
+      ? `${t('meals.cookingNow')} · ${focusMealLabel}`
+      : `${t('meals.upNext')} · ${focusMealLabel}`
 
   return (
     <div className="md:col-span-3 lg:col-span-4 studio-panel p-4 min-h-[180px]">
       <div className="flex items-center justify-between mb-3">
         <p className="text-sm font-semibold flex items-center gap-1.5">
-          <ChefHat className="h-4 w-4 text-amber-500" /> {t('meals.cookingTonight')}
+          <ChefHat className="h-4 w-4 text-amber-500" /> {hubLabel}
         </p>
         <Link href="/meals">
           <Button variant="ghost" size="sm" className="h-7 text-[10px] text-indigo-500 gap-1">
@@ -137,19 +156,19 @@ export function MealTonightWidget() {
         </Link>
       </div>
 
-      {todayDinner ? (
+      {focusPlan ? (
         <div className="rounded-lg border border-amber-500/25 bg-gradient-to-r from-amber-500/10 to-orange-500/5 p-3 space-y-2">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-sm font-bold truncate">{todayDinner.dish_name}</p>
+              <p className="text-sm font-bold truncate">{focusPlan.dish_name}</p>
               <p className="text-[10px] text-muted-foreground mt-0.5">
-                {t('meals.chefLabel')}: {memberName(todayDinner.chef_id)}
+                {t('meals.chefLabel')}: {memberName(focusPlan.chef_id)}
               </p>
             </div>
-            {todayDinner.chef_id && (
+            {focusPlan.chef_id && (
               <UserAvatar
-                userId={todayDinner.chef_id}
-                name={memberName(todayDinner.chef_id)}
+                userId={focusPlan.chef_id}
+                name={memberName(focusPlan.chef_id)}
                 className="h-8 w-8 shrink-0"
                 fallbackClassName="bg-amber-600 text-white text-[10px]"
               />
@@ -160,7 +179,9 @@ export function MealTonightWidget() {
           )}
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground py-3 text-center">{t('meals.noDinnerPlanned')}</p>
+        <p className="text-xs text-muted-foreground py-3 text-center">
+          {t('meals.noMealPlanned', { meal: focusMealLabel.toLowerCase() })}
+        </p>
       )}
 
       {topWishes.length > 0 && (
