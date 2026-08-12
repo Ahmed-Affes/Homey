@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { Household, Profile, UserRole } from '@/types/database'
+import { sortHouseholdMembers } from '@/lib/household/sortMembers'
 
 interface HouseholdState {
   currentHousehold: Household | null
@@ -19,6 +20,6 @@ export const useHouseholdStore = create<HouseholdState>((set) => ({
   unreadCount: 0,
   setCurrentHousehold: (household) => set({ currentHousehold: household }),
   setUserProfile: (profile) => set({ userProfile: profile }),
-  setMembers: (members) => set({ members }),
+  setMembers: (members) => set({ members: sortHouseholdMembers(members) }),
   setUnreadCount: (unreadCount) => set({ unreadCount }),
 }))

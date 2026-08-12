@@ -17,16 +17,43 @@ export function useHouseholdSync() {
     const householdId = currentHousehold.id
 
     async function refreshMembers() {
-      const { data } = await supabase.from('profiles').select('*').eq('household_id', householdId)
+      const { data } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('household_id', householdId)
+        .order('full_name', { ascending: true })
       if (data) setMembers(data)
+    }
+
+    const patchMember = (row: Profile) => {
+      if (!row?.user_id) return
+      const { members, setMembers } = useHouseholdStore.getState()
+      const exists = members.some((m) => m.user_id === row.user_id)
+      if (!exists) {
+        void refreshMembers()
+        return
+      }
+      setMembers(members.map((m) => (m.user_id === row.user_id ? { ...m, ...row } : m)))
     }
 
     const channel = supabase
       .channel(`household_sync_${householdId}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'profiles', filter: `household_id=eq.${householdId}` },
-        () => { refreshMembers() }
+        { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `household_id=eq.${householdId}` },
+        (payload: RealtimePostgresChangesPayload<Profile>) => {
+          patchMember(payload.new as Profile)
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'profiles', filter: `household_id=eq.${householdId}` },
+        () => { void refreshMembers() }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'profiles', filter: `household_id=eq.${householdId}` },
+        () => { void refreshMembers() }
       )
       .on(
         'postgres_changes',

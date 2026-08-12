@@ -115,6 +115,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             .from('profiles')
             .select('*')
             .eq('household_id', profile.household_id)
+            .order('full_name', { ascending: true })
 
           if (members) setMembers(members)
         }
