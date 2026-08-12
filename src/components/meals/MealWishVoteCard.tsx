@@ -84,13 +84,13 @@ export function MealWishVoteCard({
           </div>
           <p className="text-[10px] text-muted-foreground mt-0.5">
             {author?.full_name?.split(' ')[0]} · {t(`meals.type.${wish.meal_type}`)}
-            {wish.offering_to_cook !== false && (
+            {wish.offering_to_cook && (
               <span className="inline-flex items-center gap-0.5 ml-1 text-amber-600 dark:text-amber-400">
                 · <ChefHat className="h-3 w-3 inline" /> {t('meals.willCook')}
               </span>
             )}
           </p>
-          {wish.chef_pitch && (
+          {wish.offering_to_cook && wish.chef_pitch && (
             <p className="text-[10px] text-muted-foreground mt-1 line-clamp-2 italic">&ldquo;{wish.chef_pitch}&rdquo;</p>
           )}
         </div>
@@ -101,7 +101,7 @@ export function MealWishVoteCard({
             size="sm"
             className="h-7 text-[10px] px-2"
             disabled={!canPlan}
-            title={canPlan ? undefined : t('meals.needVotesToPlan')}
+            title={canPlan ? t('meals.planItHint') : t('meals.needVotesToPlan')}
             onClick={onPlan}
           >
             {t('meals.planIt')}

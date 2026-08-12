@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       .insert({
         ...baseRow,
         chef_pitch: body.wishPitch?.trim() || null,
-        offering_to_cook: body.offeringToCook !== false,
+        offering_to_cook: body.offeringToCook === true,
       })
       .select('id')
       .single()

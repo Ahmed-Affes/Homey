@@ -90,11 +90,11 @@ export function PlanMealDialog({
       setMealType(createDefaults?.mealType ?? planFromWish?.meal_type ?? 'dinner')
       setDishName(createDefaults?.dishName ?? planFromWish?.wish_text ?? '')
       const wishChef =
-        planFromWish?.offering_to_cook !== false && planFromWish?.user_id
+        planFromWish?.offering_to_cook === true && planFromWish?.user_id
           ? planFromWish.user_id
-          : userProfile?.user_id ?? 'unassigned'
+          : 'unassigned'
       setChefId(wishChef)
-      setNotes(planFromWish?.chef_pitch ?? '')
+      setNotes('')
       setIngredients([])
     }
     setNewIngTitle('')

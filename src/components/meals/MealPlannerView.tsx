@@ -80,9 +80,8 @@ export function MealPlannerView() {
   const [submitting, setSubmitting] = useState(false)
 
   const [wishText, setWishText] = useState('')
-  const [wishPitch, setWishPitch] = useState('')
   const [wishMealType, setWishMealType] = useState<MealType>('dinner')
-  const [offeringToCook, setOfferingToCook] = useState(true)
+  const [offeringToCook, setOfferingToCook] = useState(false)
 
   const weekDates = useMemo(() => getWeekDates(weekAnchor), [weekAnchor])
   const weekStart = toDateStr(weekDates[0])
@@ -117,7 +116,7 @@ export function MealPlannerView() {
       const wishList = (wishData ?? []).map((w: Record<string, unknown>) => ({
         ...(w as MealWishRow),
         chef_pitch: (w.chef_pitch as string | null) ?? null,
-        offering_to_cook: w.offering_to_cook !== false,
+        offering_to_cook: w.offering_to_cook === true,
       }))
       setWishes(wishList)
 
@@ -184,17 +183,65 @@ export function MealPlannerView() {
     return { wish, stats }
   }, [dayWishes, votes, members, userProfile?.user_id])
 
-  const openCreate = (type: MealType, prefill?: string, fromWish?: MealWishRow) => {
-    if (fromWish) {
-      const stats = wishVoteStats(fromWish.id, votes, members, userProfile?.user_id)
-      if (!canPlanWishFromStats(stats)) {
-        toast.error(t('meals.needVotesToPlan'))
-        return
-      }
+  const planWish = async (wish: MealWishRow) => {
+    const stats = wishVoteStats(wish.id, votes, members, userProfile?.user_id)
+    if (!canPlanWishFromStats(stats)) {
+      toast.error(t('meals.needVotesToPlan'))
+      return
     }
+    if (!currentHousehold || !userProfile) return
+
+    setSubmitting(true)
+    try {
+      const chef = wish.offering_to_cook ? wish.user_id : null
+      const payload = {
+        household_id: currentHousehold.id,
+        meal_date: selectedDate,
+        meal_type: wish.meal_type,
+        dish_name: wish.wish_text.trim(),
+        notes: null,
+        chef_id: chef,
+        requested_by: wish.user_id,
+        status: 'planned' as const,
+        ingredients: [] as MealIngredient[],
+        created_by: userProfile.user_id,
+      }
+
+      const { error } = await supabase.from('meal_plans').upsert(payload, {
+        onConflict: 'household_id,meal_date,meal_type',
+      })
+      if (error) throw error
+
+      await supabase.from('meal_wishes').delete().eq('id', wish.id)
+
+      toast.success(t('meals.saved'))
+      void emitNotification({
+        householdId: currentHousehold.id,
+        type: 'meal.planned',
+        metadata: { title: wish.wish_text.trim(), actor: userProfile.full_name ?? 'Someone' },
+        link: '/meals',
+      })
+      if (chef && chef !== userProfile.user_id) {
+        void emitNotification({
+          householdId: currentHousehold.id,
+          type: 'meal.chef_assigned',
+          metadata: { title: wish.wish_text.trim(), name: memberName(chef), actor: userProfile.full_name ?? 'Someone' },
+          targetUserIds: [chef],
+          link: '/meals',
+        })
+      }
+      void fetchData(true)
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('meals.failedSave'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const openCreate = (type: MealType, prefill?: string) => {
     setEditing(null)
-    setPlanFromWish(fromWish ?? null)
-    setCreateDefaults(fromWish ? null : { mealType: type, dishName: prefill })
+    setPlanFromWish(null)
+    setCreateDefaults({ mealType: type, dishName: prefill })
     setDialogOpen(true)
   }
 
@@ -341,14 +388,12 @@ export function MealPlannerView() {
     try {
       await postMealWish({
         wishText: title,
-        wishPitch: wishPitch.trim(),
         mealType: wishMealType,
         wishDate: selectedDate,
         offeringToCook,
       })
       setWishText('')
-      setWishPitch('')
-      setOfferingToCook(true)
+      setOfferingToCook(false)
       toast.success(t('meals.wishAdded'))
       void emitNotification({
         householdId: currentHousehold.id,
@@ -590,7 +635,7 @@ export function MealPlannerView() {
                   <Button
                     className="teal-btn-primary shrink-0"
                     size="sm"
-                    onClick={() => openCreate(familyPickWish.wish.meal_type, familyPickWish.wish.wish_text, familyPickWish.wish)}
+                    onClick={() => void planWish(familyPickWish.wish)}
                   >
                     {t('meals.planFamilyPick')}
                   </Button>
@@ -611,15 +656,14 @@ export function MealPlannerView() {
                 </p>
               </div>
 
-              <form onSubmit={handleAddWish} className="grid grid-cols-1 lg:grid-cols-[1fr_1fr_auto_auto] gap-2 rounded-xl border border-border/60 bg-secondary/20 p-3">
-                <Input placeholder={t('meals.wishPlaceholder')} value={wishText} onChange={(e) => setWishText(e.target.value)} className="h-9 text-sm lg:col-span-1" required />
-                <Input placeholder={t('meals.chefPitchPlaceholder')} value={wishPitch} onChange={(e) => setWishPitch(e.target.value)} className="h-9 text-sm lg:col-span-1" />
-                <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer lg:col-span-2 lg:order-4 px-0.5">
+              <form onSubmit={handleAddWish} className="flex flex-col sm:flex-row sm:flex-wrap gap-2 rounded-xl border border-border/60 bg-secondary/20 p-3">
+                <Input placeholder={t('meals.wishPlaceholder')} value={wishText} onChange={(e) => setWishText(e.target.value)} className="h-9 text-sm flex-1 min-w-[200px]" required />
+                <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer px-1 shrink-0">
                   <input type="checkbox" checked={offeringToCook} onChange={(e) => setOfferingToCook(e.target.checked)} className="rounded border-border" />
                   {t('meals.offeringToCook')}
                 </label>
                 <Select value={wishMealType} onValueChange={(v) => setWishMealType(v as MealType)}>
-                  <SelectTrigger className="h-9 w-full lg:w-[140px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-9 w-full sm:w-[140px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {MEAL_TYPES.map((mt) => (
                       <SelectItem key={mt} value={mt}>{t(`meals.type.${mt}`)}</SelectItem>
@@ -628,6 +672,7 @@ export function MealPlannerView() {
                 </Select>
                 <Button type="submit" size="sm" className="h-9 teal-btn-primary shrink-0">{t('meals.postWish')}</Button>
               </form>
+              <p className="text-[10px] text-muted-foreground -mt-2 px-1">{t('meals.offeringToCookHint')}</p>
 
               {dayWishes.length === 0 ? (
                 <p className="text-[11px] text-muted-foreground text-center py-6">{t('meals.noWishes')}</p>
@@ -643,7 +688,7 @@ export function MealPlannerView() {
                       currentUserId={userProfile?.user_id}
                       canDelete={w.user_id === userProfile?.user_id || userProfile?.role === 'owner' || userProfile?.role === 'admin'}
                       onVote={() => void toggleVote(w.id)}
-                      onPlan={() => openCreate(w.meal_type, w.wish_text, w)}
+                      onPlan={() => void planWish(w)}
                       onDelete={() => void handleDeleteWish(w.id)}
                     />
                   ))}
