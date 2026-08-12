@@ -426,6 +426,10 @@ export function usePresenceInternal() {
     }, 10_000)
 
     const dbPollInterval = setInterval(async () => {
+      void refreshProfilesFromDb()
+    }, 15_000)
+
+    async function refreshProfilesFromDb() {
       const { data } = await supabase
         .from('profiles')
         .select('user_id, last_seen_at, presence_mode')
@@ -438,7 +442,9 @@ export function usePresenceInternal() {
           })
         }
       }
-    }, 45_000)
+    }
+
+    void refreshProfilesFromDb()
 
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
@@ -448,6 +454,7 @@ export function usePresenceInternal() {
         clearOfflineSchedule()
         isOfflineRef.current = false
         void trackPresence()
+        void refreshProfilesFromDb()
       }
     }
     document.addEventListener('visibilitychange', onVisibility)
@@ -465,6 +472,7 @@ export function usePresenceInternal() {
       clearOfflineSchedule()
       isOfflineRef.current = false
       void trackPresence()
+      void refreshProfilesFromDb()
     }
     window.addEventListener('focus', onFocus)
 
@@ -488,6 +496,7 @@ export function usePresenceInternal() {
       clearOfflineSchedule()
       void setupPresenceChannel()
       void trackPresence()
+      void refreshProfilesFromDb()
     }
     window.addEventListener('pageshow', onPageShow)
 

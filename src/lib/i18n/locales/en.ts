@@ -562,6 +562,15 @@ export const en = {
     wishAdded: 'Wish added!',
     failedWish: 'Failed to add wish',
     failedVote: 'Failed to update vote',
+    voteHowItWorks: 'Everyone gets one vote per wish. The top pick is highlighted when half the family votes — or when everyone has voted. People who skip voting are shown below.',
+    votesProgress: '{count} of {total} voted',
+    waitingOn: 'Still waiting on: {names}',
+    allVotedDone: 'Everyone voted — family pick locked in',
+    familyPick: 'Family pick',
+    leading: 'Leading',
+    topWish: 'Top wish',
+    voted: 'Voted',
+    notVotedYet: 'Hasn\'t voted yet',
     nothingMissing: 'Nothing missing from pantry',
     addedToGrocery: 'Added {count} items to grocery list',
     failedGrocery: 'Failed to update grocery list',
@@ -737,6 +746,7 @@ export const en = {
   },
   notifications: {
     title: 'Notifications',
+    recent: 'Recent activity',
     types: {
       'task.created': '{actor} added chore "{title}"',
       'task.started': '{actor} started "{title}"',

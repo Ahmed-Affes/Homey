@@ -22,7 +22,6 @@ import {
   Flame,
   CheckCircle2,
   SkipForward,
-  ThumbsUp,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -40,6 +39,7 @@ import {
 } from '@/lib/meals/mealHelpers'
 import { toggleMealWishVote } from '@/lib/meals/wishVote'
 import { PlanMealDialog } from '@/components/meals/PlanMealDialog'
+import { MealWishVoteCard } from '@/components/meals/MealWishVoteCard'
 
 const MEAL_ICONS: Record<MealType, string> = {
   breakfast: '🌅',
@@ -585,6 +585,9 @@ export function MealPlannerView() {
                 <Sparkles className="h-4 w-4 text-violet-500" /> {t('meals.wishBoard')}
               </p>
               <p className="text-[11px] text-muted-foreground">{t('meals.wishBoardDesc')}</p>
+              <p className="text-[10px] text-muted-foreground rounded-lg bg-secondary/50 border border-border/50 px-2.5 py-2 leading-relaxed">
+                {t('meals.voteHowItWorks')}
+              </p>
               <form onSubmit={handleAddWish} className="space-y-2">
                 <Input placeholder={t('meals.wishPlaceholder')} value={wishText} onChange={(e) => setWishText(e.target.value)} className="h-9 text-sm" />
                 <div className="flex gap-2">
@@ -599,44 +602,24 @@ export function MealPlannerView() {
                   <Button type="submit" size="sm" className="h-9 teal-btn-primary shrink-0">{t('common.add')}</Button>
                 </div>
               </form>
-              <div className="max-h-64 overflow-y-auto space-y-1.5">
+              <div className="max-h-[min(420px,50vh)] overflow-y-auto space-y-2">
                 {dayWishes.length === 0 ? (
                   <p className="text-[11px] text-muted-foreground text-center py-4">{t('meals.noWishes')}</p>
                 ) : (
-                  dayWishes.map((w) => {
-                    const author = members.find((m) => m.user_id === w.user_id)
-                    const count = voteCount(w.id)
-                    return (
-                      <div key={w.id} className="flex items-start gap-2 p-2 rounded-lg bg-secondary/50 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => void toggleVote(w.id)}
-                          className={cn(
-                            'flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-md shrink-0 min-w-[36px] transition-colors',
-                            hasVoted(w.id) ? 'bg-violet-600 text-white' : 'bg-background border border-border/60 hover:border-violet-500/40'
-                          )}
-                        >
-                          <ThumbsUp className="h-3 w-3" />
-                          <span className="font-mono text-[10px] font-semibold">{count}</span>
-                        </button>
-                        <UserAvatar userId={w.user_id} name={author?.full_name} src={author?.avatar_url} className="h-6 w-6 shrink-0" fallbackClassName="text-[8px] bg-violet-600 text-white" />
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium">{w.wish_text}</p>
-                          <p className="text-[10px] text-muted-foreground">{author?.full_name?.split(' ')[0]} · {t(`meals.type.${w.meal_type}`)}</p>
-                        </div>
-                        <div className="flex flex-col gap-1 shrink-0">
-                          <Button variant="ghost" size="sm" className="h-6 text-[10px]" onClick={() => openCreate(w.meal_type, w.wish_text, w)}>
-                            {t('meals.planIt')}
-                          </Button>
-                          {(w.user_id === userProfile?.user_id || userProfile?.role === 'owner' || userProfile?.role === 'admin') && (
-                            <Button variant="ghost" size="sm" className="h-6 text-[10px] text-destructive" onClick={() => handleDeleteWish(w.id)}>
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    )
-                  })
+                  dayWishes.map((w) => (
+                    <MealWishVoteCard
+                      key={w.id}
+                      wish={w}
+                      wishes={dayWishes}
+                      votes={votes}
+                      members={members}
+                      currentUserId={userProfile?.user_id}
+                      canDelete={w.user_id === userProfile?.user_id || userProfile?.role === 'owner' || userProfile?.role === 'admin'}
+                      onVote={() => void toggleVote(w.id)}
+                      onPlan={() => openCreate(w.meal_type, w.wish_text, w)}
+                      onDelete={() => void handleDeleteWish(w.id)}
+                    />
+                  ))
                 )}
               </div>
             </div>

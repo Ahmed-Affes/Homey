@@ -554,6 +554,15 @@ export const fr: MessageTree = {
     wishAdded: 'Envie ajoutée !',
     failedWish: 'Échec',
     failedVote: 'Échec du vote',
+    voteHowItWorks: 'Une voix par personne et par envie. Le favori ressort quand la moitié de la famille a voté — ou quand tout le monde a voté.',
+    votesProgress: '{count} sur {total} ont voté',
+    waitingOn: 'En attente de : {names}',
+    allVotedDone: 'Tout le monde a voté — choix familial validé',
+    familyPick: 'Choix familial',
+    leading: 'En tête',
+    topWish: 'Envie populaire',
+    voted: 'A voté',
+    notVotedYet: 'Pas encore voté',
     nothingMissing: 'Rien ne manque',
     addedToGrocery: '{count} articles ajoutés aux courses',
     failedGrocery: 'Échec courses',
@@ -729,6 +738,7 @@ export const fr: MessageTree = {
   },
   notifications: {
     title: 'Notifications',
+    recent: 'Activité récente',
     types: {
       'task.created': '{actor} a ajouté « {title} »',
       'task.started': '{actor} a commencé « {title} »',

@@ -554,6 +554,15 @@ export const ar: MessageTree = {
     wishAdded: 'تمت إضافة الأمنية!',
     failedWish: 'فشل',
     failedVote: 'فشل التصويت',
+    voteHowItWorks: 'صوت واحد لكل شخص ولكل رغبة. يُبرز الفائز عندما يصوّت نصف العائلة — أو عندما يصوّت الجميع.',
+    votesProgress: '{count} من {total} صوّتوا',
+    waitingOn: 'بانتظار: {names}',
+    allVotedDone: 'صوّت الجميع — اختيار العائلة جاهز',
+    familyPick: 'اختيار العائلة',
+    leading: 'في الصدارة',
+    topWish: 'الأكثر أصواتاً',
+    voted: 'صوّت',
+    notVotedYet: 'لم يصوّت بعد',
     nothingMissing: 'لا ينقص شيء',
     addedToGrocery: 'أُضيف {count} عناصر للمشتريات',
     failedGrocery: 'فشل',
@@ -729,6 +738,7 @@ export const ar: MessageTree = {
   },
   notifications: {
     title: 'الإشعارات',
+    recent: 'النشاط الأخير',
     types: {
       'task.created': '{actor} أضاف مهمة «{title}»',
       'task.started': '{actor} بدأ «{title}»',

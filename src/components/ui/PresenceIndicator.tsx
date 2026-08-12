@@ -15,6 +15,10 @@ function formatLastSeen(iso: string, locale: string): string {
   return `${Math.floor(hrs / 24)}d`
 }
 
+function lastSeenLabel(iso: string, locale: string, t: (k: string, p?: Record<string, string | number>) => string) {
+  return t('presence.lastSeen', { time: formatLastSeen(iso, locale) })
+}
+
 function modeLabel(mode: PresenceMode, activity: string, t: (k: string) => string): string {
   if (mode === 'invisible') return t('presence.offline')
   if (mode === 'dnd') return t('presence.dnd')
@@ -42,13 +46,21 @@ export function PresenceLabel({ userId }: { userId: string }) {
   if (!presence) return null
 
   const { activity, mode } = presence.getDisplayStatus(userId)
+  const lastSeen = presence.getLastSeen(userId)
+
+  if (mode !== 'invisible' && lastSeen && activity !== 'online') {
+    return (
+      <span className="text-[10px] text-muted-foreground">
+        {lastSeenLabel(lastSeen, locale, t)}
+      </span>
+    )
+  }
 
   if (activity === 'offline' && mode !== 'invisible') {
-    const lastSeen = presence.getLastSeen(userId)
     if (lastSeen) {
       return (
         <span className="text-[10px] text-muted-foreground">
-          {t('presence.lastSeen', { time: formatLastSeen(lastSeen, locale) })}
+          {lastSeenLabel(lastSeen, locale, t)}
         </span>
       )
     }
