@@ -26,6 +26,9 @@ import {
   CircleDot,
   ChevronRight,
   Wifi,
+  Plus,
+  Minus,
+  HelpCircle,
 } from 'lucide-react'
 
 type PreviewTab = 'dashboard' | 'chores' | 'meals' | 'calendar' | 'chat'
@@ -89,11 +92,31 @@ const BENTO = [
   },
 ]
 
-const FAQ = [
-  { q: 'Is Homey really free?', a: 'Yes — no credit card, no ads, no premium tier. Built for families, not investors.' },
-  { q: 'How do I invite my family?', a: 'Create a household and share your 8-character code or invite link. Members join in seconds.' },
-  { q: 'Can kids have accounts?', a: 'Yes. Child roles with limited permissions; parents can upgrade them when they’re ready.' },
-  { q: 'Does it work on phones?', a: 'Fully responsive. Add to your home screen on iPhone for push notifications.' },
+type FaqCategory = 'all' | 'start' | 'family' | 'features' | 'privacy'
+
+const FAQ_CATEGORIES: { id: FaqCategory; label: string; icon: typeof Home }[] = [
+  { id: 'all', label: 'All', icon: HelpCircle },
+  { id: 'start', label: 'Getting started', icon: Sparkles },
+  { id: 'family', label: 'Family & roles', icon: Users },
+  { id: 'features', label: 'Features', icon: Zap },
+  { id: 'privacy', label: 'Privacy', icon: Shield },
+]
+
+const FAQ: { id: string; category: Exclude<FaqCategory, 'all'>; q: string; a: string }[] = [
+  { id: 'free', category: 'start', q: 'Is Homey really free?', a: 'Yes — no credit card, no ads, no premium tier. Built for families, not investors.' },
+  { id: 'invite', category: 'start', q: 'How do I invite my family?', a: 'Create a household and share your 8-character code or invite link. Members join in seconds from any device.' },
+  { id: 'setup', category: 'start', q: 'How long does setup take?', a: 'About 30 seconds to create a household. Add chores, lists, or calendar events whenever you are ready — nothing is required upfront.' },
+  { id: 'join', category: 'start', q: 'Can I join an existing household?', a: 'Yes. Use the invite code or link from your family owner. You land straight in the shared hub — no duplicate setup.' },
+  { id: 'kids', category: 'family', q: 'Can kids have accounts?', a: 'Yes. Child roles with limited permissions; parents can upgrade them when they are ready for more responsibility.' },
+  { id: 'roles', category: 'family', q: 'What is the difference between owner and member?', a: 'Owners manage household settings, invite codes, and member roles. Members participate in chores, lists, chat, and calendar — with permissions set by the owner.' },
+  { id: 'multiple', category: 'family', q: 'Can I be in more than one household?', a: 'You can join multiple households (e.g. your home and a grandparents house) and switch between them from settings.' },
+  { id: 'mobile', category: 'features', q: 'Does it work on phones?', a: 'Fully responsive on iPhone, Android, and tablets. Add to your home screen for an app-like experience with push notifications.' },
+  { id: 'points', category: 'features', q: 'How do chore points work?', a: 'Assign point values to tasks. When a chore is completed and approved, points go to the member — visible on the family leaderboard.' },
+  { id: 'groceries', category: 'features', q: 'Can we shop from the same grocery list?', a: 'Yes. Lists sync in realtime. Use aisle mode at the store or store mode to check items off as you go — everyone sees updates instantly.' },
+  { id: 'meals', category: 'features', q: 'Does the meal planner link to groceries?', a: 'Plan who cooks each night, collect dinner wishes, and send missing ingredients to your grocery list in one tap.' },
+  { id: 'notifications', category: 'features', q: 'Do you support push notifications?', a: 'Yes — for new chores, chat messages, calendar reminders, and approvals. Enable them when you add Homey to your home screen.' },
+  { id: 'private', category: 'privacy', q: 'Is my household data private?', a: 'Each household is isolated. Only invited members can see your lists, tasks, chat, and calendar. We do not sell data or show ads.' },
+  { id: 'delete', category: 'privacy', q: 'Can I delete my account?', a: 'Yes, from settings. You can leave a household or delete your profile entirely. Owners can dissolve a household when needed.' },
 ]
 
 function PreviewPanel({ tab }: { tab: PreviewTab }) {
@@ -218,7 +241,19 @@ export function LandingView() {
     listsCount: null as number | null,
   })
   const [loadingStats, setLoadingStats] = useState(true)
-  const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [openFaq, setOpenFaq] = useState<Set<string>>(new Set(['free']))
+  const [faqCategory, setFaqCategory] = useState<FaqCategory>('all')
+
+  const visibleFaq = faqCategory === 'all' ? FAQ : FAQ.filter((item) => item.category === faqCategory)
+
+  const toggleFaq = (id: string) => {
+    setOpenFaq((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   useEffect(() => {
     async function fetchRealStats() {
@@ -285,13 +320,13 @@ export function LandingView() {
       </header>
 
       {/* Hero */}
-      <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-16 sm:pt-24 pb-20 lg:pb-28">
-        <div className="grid lg:grid-cols-[1fr_1.05fr] gap-12 lg:gap-16 items-center">
+      <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-10 lg:pb-14">
+        <div className="grid lg:grid-cols-[1fr_1.05fr] gap-8 lg:gap-12 items-center">
           <motion.div
             initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-8 text-center lg:text-left"
+            className="space-y-5 text-center lg:text-left"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-indigo-500/25 bg-indigo-500/8 text-xs font-medium text-indigo-600 dark:text-indigo-400">
               <Sparkles className="h-3.5 w-3.5" />
@@ -378,7 +413,7 @@ export function LandingView() {
 
       {/* Live stats */}
       <ScrollReveal y={24}>
-        <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-20">
+        <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-10 sm:pb-12">
           <div className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm overflow-hidden">
             <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border/50">
               {[
@@ -387,7 +422,7 @@ export function LandingView() {
                 { label: 'Chores completed', value: stats.choresCompleted },
                 { label: 'Shared lists', value: stats.listsCount },
               ].map((s) => (
-                <div key={s.label} className="px-6 py-8 text-center">
+                <div key={s.label} className="px-5 py-5 sm:py-6 text-center">
                   {loadingStats ? (
                     <Loader2 className="h-6 w-6 animate-spin mx-auto text-indigo-500" />
                   ) : (
@@ -406,9 +441,9 @@ export function LandingView() {
 
       {/* Pain → solution */}
       <ScrollReveal>
-        <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-6">
+        <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-10 items-center">
+            <div className="space-y-4">
               <p className="text-xs font-semibold uppercase tracking-widest text-indigo-500">Why Homey</p>
               <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight">
                 Stop running your home from five different apps.
@@ -456,8 +491,8 @@ export function LandingView() {
 
       {/* Bento features */}
       <ScrollReveal>
-        <section id="features" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 scroll-mt-24">
-          <div className="text-center max-w-2xl mx-auto mb-12 space-y-4">
+        <section id="features" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12 scroll-mt-20">
+          <div className="text-center max-w-2xl mx-auto mb-8 space-y-3">
             <p className="text-xs font-semibold uppercase tracking-widest text-indigo-500">Features</p>
             <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">Everything your household needs</h2>
             <p className="text-muted-foreground">Purpose-built tools — not a generic task app with a family label slapped on.</p>
@@ -486,10 +521,10 @@ export function LandingView() {
 
       {/* How it works */}
       <ScrollReveal>
-        <section id="how" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-16 scroll-mt-24">
-          <div className="rounded-3xl border border-border/60 bg-gradient-to-br from-secondary/50 via-card to-indigo-500/5 p-8 sm:p-12">
-            <h2 className="text-2xl sm:text-3xl font-semibold text-center mb-10">Live in three steps</h2>
-            <div className="grid md:grid-cols-3 gap-8 relative">
+        <section id="how" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 scroll-mt-20">
+          <div className="rounded-3xl border border-border/60 bg-gradient-to-br from-secondary/50 via-card to-indigo-500/5 p-6 sm:p-8">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-center mb-6 sm:mb-8">Live in three steps</h2>
+            <div className="grid md:grid-cols-3 gap-6 sm:gap-8 relative">
               <div className="hidden md:block absolute top-8 left-[20%] right-[20%] h-px bg-gradient-to-r from-transparent via-indigo-500/30 to-transparent" />
               {[
                 { step: '01', title: 'Create or join', desc: 'Start a household as owner, or enter a family invite code.', icon: Users },
@@ -512,42 +547,92 @@ export function LandingView() {
 
       {/* FAQ */}
       <ScrollReveal>
-        <section id="faq" className="relative z-10 max-w-2xl mx-auto px-4 sm:px-6 py-16 scroll-mt-24">
-          <h2 className="text-2xl sm:text-3xl font-semibold text-center mb-8">Questions</h2>
-          <div className="space-y-2">
-            {FAQ.map((item, i) => (
-              <div key={item.q} className="rounded-xl border border-border/60 overflow-hidden bg-card/50">
-                <button
-                  type="button"
-                  onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                  className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left text-sm font-medium hover:bg-secondary/30 transition-colors"
-                >
-                  {item.q}
-                  <ChevronRight className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', openFaq === i && 'rotate-90')} />
-                </button>
-                <AnimatePresence>
-                  {openFaq === i && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="overflow-hidden"
-                    >
-                      <p className="px-5 pb-4 text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+        <section id="faq" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12 scroll-mt-20">
+          <div className="grid lg:grid-cols-[minmax(0,240px)_1fr] gap-8 lg:gap-10 items-start">
+            <div className="lg:sticky lg:top-20 space-y-4">
+              <p className="text-xs font-semibold uppercase tracking-widest text-indigo-500">FAQ</p>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight">
+                Questions families ask
+              </h2>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Everything from setup to chores, meals, and privacy — filter by topic or browse all {FAQ.length} answers.
+              </p>
+              <div className="flex flex-wrap lg:flex-col gap-2 pt-1">
+                {FAQ_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setFaqCategory(cat.id)}
+                    className={cn(
+                      'inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all text-left',
+                      faqCategory === cat.id
+                        ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/25'
+                        : 'bg-secondary/60 text-muted-foreground hover:text-foreground hover:bg-secondary border border-border/50'
+                    )}
+                  >
+                    <cat.icon className="h-3.5 w-3.5 shrink-0" />
+                    {cat.label}
+                    {cat.id !== 'all' && (
+                      <span className={cn('ml-auto hidden lg:inline text-[10px] font-mono', faqCategory === cat.id ? 'text-indigo-200' : 'text-muted-foreground/70')}>
+                        {FAQ.filter((f) => f.category === cat.id).length}
+                      </span>
+                    )}
+                  </button>
+                ))}
               </div>
-            ))}
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3 items-start">
+              {visibleFaq.map((item) => {
+                const isOpen = openFaq.has(item.id)
+                return (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      'rounded-xl border overflow-hidden transition-all duration-200',
+                      isOpen
+                        ? 'border-indigo-500/35 bg-indigo-500/[0.04] shadow-sm shadow-indigo-500/5'
+                        : 'border-border/60 bg-card/50 hover:border-border hover:bg-card/70'
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleFaq(item.id)}
+                      className="w-full flex items-start justify-between gap-3 px-4 py-3.5 text-left"
+                    >
+                      <span className="text-[13px] font-medium leading-snug pr-1">{item.q}</span>
+                      <span className={cn(
+                        'mt-0.5 h-5 w-5 rounded-md flex items-center justify-center shrink-0 transition-colors',
+                        isOpen ? 'bg-indigo-500 text-white' : 'bg-secondary text-muted-foreground'
+                      )}>
+                        {isOpen ? <Minus className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                      </span>
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className="overflow-hidden"
+                        >
+                          <p className="px-4 pb-3.5 text-[13px] text-muted-foreground leading-relaxed">{item.a}</p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </section>
       </ScrollReveal>
 
       {/* CTA */}
       <ScrollReveal y={32}>
-        <section className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-20">
-          <div className="relative rounded-3xl overflow-hidden border border-indigo-500/25 p-10 sm:p-14 text-center">
+        <section className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
+          <div className="relative rounded-3xl overflow-hidden border border-indigo-500/25 p-8 sm:p-10 text-center">
             <div className="absolute inset-0 bg-gradient-to-br from-indigo-600/90 via-violet-600/85 to-purple-700/90" />
             <div className="absolute inset-0 landing-cta-noise opacity-30" />
             <div className="relative space-y-6">
@@ -569,7 +654,7 @@ export function LandingView() {
 
       {/* Footer */}
       <footer className="relative z-10 border-t border-border/50 bg-secondary/20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
             <div className="space-y-3">
               <Link href="/" className="flex items-center gap-2">

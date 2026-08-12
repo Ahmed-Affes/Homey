@@ -28,7 +28,7 @@ export function AmbientBackground({ className }: { className?: string }) {
 
     const palette = isDark
       ? { node: 'rgba(165,180,252,0.55)', line: 'rgba(129,140,248,0.18)', glow: 'rgba(99,102,241,0.12)' }
-      : { node: 'rgba(99,102,241,0.35)', line: 'rgba(99,102,241,0.12)', glow: 'rgba(99,102,241,0.08)' }
+      : { node: 'rgba(79,70,229,0.72)', line: 'rgba(99,102,241,0.28)', glow: 'rgba(129,140,248,0.22)' }
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -131,7 +131,7 @@ export function AmbientBackground({ className }: { className?: string }) {
       <div className="ambient-blob ambient-blob-1" />
       <div className="ambient-blob ambient-blob-2" />
       <div className="ambient-blob ambient-blob-3" />
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-60 dark:opacity-50" />
+      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-80 dark:opacity-50" />
     </div>
   )
 }
