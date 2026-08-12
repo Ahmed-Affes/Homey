@@ -138,10 +138,11 @@ export function MealTonightWidget() {
   if (!currentHousehold || loading) return null
 
   const statusLabel = focusPlan?.status ? t(`meals.status.${focusPlan.status}`) : null
-  const hubLabel =
-    focusPlan?.status === 'cooking'
+  const hubLabel = focusPlan
+    ? focusPlan.status === 'cooking'
       ? `${t('meals.cookingNow')} · ${focusMealLabel}`
       : `${t('meals.upNext')} · ${focusMealLabel}`
+    : t('meals.todayHub')
 
   return (
     <div className="md:col-span-3 lg:col-span-4 studio-panel p-4 min-h-[180px]">
@@ -179,9 +180,7 @@ export function MealTonightWidget() {
           )}
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground py-3 text-center">
-          {t('meals.noMealPlanned', { meal: focusMealLabel.toLowerCase() })}
-        </p>
+        <p className="text-xs text-muted-foreground py-3 text-center">{t('meals.nothingPlannedToday')}</p>
       )}
 
       {topWishes.length > 0 && (

@@ -514,6 +514,8 @@ export const ar: MessageTree = {
     needsChef: 'يحتاج طباخاً',
     noMealPlanned: 'لا {meal} مخطط — أضف أمنية أو خطّط وجبة.',
     planMealType: 'خطّط {meal}',
+    nothingPlannedToday: 'لا شيء على الموقد — خطّط وجبة أو انشر أمنية.',
+    stillOpenToday: 'ما زال مفتوحاً اليوم',
     noDinnerPlanned: 'لا عشاء مخطط — أضف أمنية أو خطط وجبة.',
     planDinner: 'خطط العشاء',
     dinnerWishes: 'أمنيات الوجبات',

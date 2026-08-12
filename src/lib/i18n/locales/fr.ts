@@ -514,6 +514,8 @@ export const fr: MessageTree = {
     needsChef: 'Besoin d\'un chef',
     noMealPlanned: 'Pas de {meal} prévu — ajoutez une envie ou planifiez.',
     planMealType: 'Planifier {meal}',
+    nothingPlannedToday: 'Rien au menu — planifiez un repas ou proposez une envie.',
+    stillOpenToday: 'Encore à planifier',
     noDinnerPlanned: 'Pas de dîner prévu — ajoutez une envie ou planifiez un repas.',
     planDinner: 'Planifier le dîner',
     dinnerWishes: 'Envies du jour',

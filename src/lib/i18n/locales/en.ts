@@ -512,6 +512,8 @@ export const en = {
     needsChef: 'Needs a chef',
     noMealPlanned: 'No {meal} planned yet — add a wish or plan a meal.',
     planMealType: 'Plan {meal}',
+    nothingPlannedToday: 'Nothing on the stove yet — plan a main meal or post a wish above.',
+    stillOpenToday: 'Still open today',
     noDinnerPlanned: 'No dinner planned yet — add a wish or plan a meal.',
     planDinner: 'Plan dinner',
     dinnerWishes: 'Meal wishes',

@@ -544,11 +544,26 @@ export function MealPlannerView() {
             </div>
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-border/80 p-4 text-center space-y-2">
-            <p className="text-sm text-muted-foreground">{t('meals.noMealPlanned', { meal: focusMealLabel.toLowerCase() })}</p>
-            <Button size="sm" className="teal-btn-primary h-8 text-xs" onClick={() => { setSelectedDate(todayStr); openCreate(todayFocus.mealType) }}>
-              <Plus className="h-3.5 w-3.5 mr-1" /> {t('meals.planMealType', { meal: focusMealLabel.toLowerCase() })}
-            </Button>
+          <div className="rounded-xl border border-dashed border-border/80 p-4 text-center space-y-3">
+            <p className="text-sm text-muted-foreground">{t('meals.nothingPlannedToday')}</p>
+            {todayFocus.unplannedMain.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t('meals.stillOpenToday')}</p>
+                <div className="flex flex-wrap gap-2 justify-center">
+                  {todayFocus.unplannedMain.map((type) => (
+                    <Button
+                      key={type}
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs gap-1"
+                      onClick={() => { setSelectedDate(todayStr); openCreate(type) }}
+                    >
+                      {MEAL_ICONS[type]} {t(`meals.type.${type}`)}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
