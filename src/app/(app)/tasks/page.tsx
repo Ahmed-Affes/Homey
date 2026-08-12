@@ -22,7 +22,6 @@ import { Task, TaskProofType } from '@/types/database'
 import { emitNotification } from '@/lib/notifications/client'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import {
-  deriveTaskStatus,
   getAssigneeRecord,
   isTaskCreator,
   assigneesAwaitingApproval,
@@ -43,6 +42,7 @@ export default function TasksPage() {
   const [completeTask, setCompleteTask] = useState<Task | null>(null)
   const [completeOpen, setCompleteOpen] = useState(false)
   const [approving, setApproving] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -77,18 +77,14 @@ export default function TasksPage() {
     }
   }
 
-  async function syncTaskStatus(taskId: string, assignees: Task['assignees']) {
-    const status = deriveTaskStatus(assignees)
-    await supabase.from('tasks').update({ status }).eq('id', taskId)
-  }
-
-  async function uploadProofFile(file: File, taskId: string, assigneeId: string) {
-    const ext = file.name.split('.').pop() || 'jpg'
-    const path = `${taskId}/${assigneeId}-${Date.now()}.${ext}`
-    const { error } = await supabase.storage.from('task-proofs').upload(path, file, { upsert: true })
-    if (error) throw error
-    const { data } = supabase.storage.from('task-proofs').getPublicUrl(path)
-    return data.publicUrl
+  async function taskAction(body: Record<string, unknown>) {
+    const res = await fetch('/api/tasks/action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const json = await res.json()
+    if (!res.ok) throw new Error(json.error || t('tasks.failedUpdate'))
   }
 
   const toggleAssignee = (uid: string) => {
@@ -160,23 +156,7 @@ export default function TasksPage() {
       return
     }
     try {
-      await supabase
-        .from('task_assignees')
-        .update({ status: 'in_progress' })
-        .eq('task_id', taskObj.id)
-        .eq('user_id', userId)
-
-      const nextAssignees = (taskObj.assignees ?? []).map((a) =>
-        a.user_id === userId ? { ...a, status: 'in_progress' as const } : a
-      )
-      await syncTaskStatus(taskObj.id, nextAssignees)
-
-      void emitNotification({
-        householdId: currentHousehold!.id,
-        type: 'task.started',
-        metadata: { title: taskObj.title },
-        targetUserIds: taskObj.created_by ? [taskObj.created_by] : undefined,
-      })
+      await taskAction({ action: 'start', taskId: taskObj.id })
       toast.success(t('tasks.started'))
       fetchTasks()
     } catch (err: unknown) {
@@ -193,42 +173,20 @@ export default function TasksPage() {
     }
 
     setSubmitting(true)
+    setUploadProgress(10)
     try {
-      let photoProofUrl = payload.photoProofUrl ?? null
-      if (payload.file) {
-        photoProofUrl = await uploadProofFile(payload.file, completeTask.id, userId)
-      }
+      const form = new FormData()
+      form.append('action', 'complete')
+      form.append('taskId', completeTask.id)
+      form.append('note', payload.note)
+      form.append('textProof', payload.textProof)
+      payload.photos.forEach((file) => form.append('photos', file))
 
-      await supabase
-        .from('task_assignees')
-        .update({
-          status: 'completed',
-          completed_at: new Date().toISOString(),
-          photo_proof_url: photoProofUrl,
-          completion_note: payload.completionNote ?? null,
-        })
-        .eq('task_id', completeTask.id)
-        .eq('user_id', userId)
-
-      const nextAssignees = (completeTask.assignees ?? []).map((a) =>
-        a.user_id === userId
-          ? {
-              ...a,
-              status: 'completed' as const,
-              completed_at: new Date().toISOString(),
-              photo_proof_url: photoProofUrl,
-              completion_note: payload.completionNote ?? null,
-            }
-          : a
-      )
-      await syncTaskStatus(completeTask.id, nextAssignees)
-
-      void emitNotification({
-        householdId: currentHousehold!.id,
-        type: 'task.completed',
-        metadata: { title: completeTask.title },
-        targetUserIds: completeTask.created_by ? [completeTask.created_by] : undefined,
-      })
+      setUploadProgress(40)
+      const res = await fetch('/api/tasks/action', { method: 'POST', body: form })
+      const json = await res.json()
+      setUploadProgress(90)
+      if (!res.ok) throw new Error(json.error || t('tasks.failedUpdate'))
 
       toast.success(t('tasks.submittedForApproval'))
       setCompleteOpen(false)
@@ -239,6 +197,7 @@ export default function TasksPage() {
       toast.error(err instanceof Error ? err.message : t('tasks.failedUpdate'))
     } finally {
       setSubmitting(false)
+      setUploadProgress(0)
     }
   }
 
@@ -255,41 +214,8 @@ export default function TasksPage() {
 
     setApproving(true)
     try {
-      await supabase
-        .from('task_assignees')
-        .update({ status: 'approved' })
-        .eq('task_id', taskObj.id)
-        .eq('user_id', assigneeUserId)
-
-      const nextAssignees = (taskObj.assignees ?? []).map((a) =>
-        a.user_id === assigneeUserId ? { ...a, status: 'approved' as const } : a
-      )
-      await syncTaskStatus(taskObj.id, nextAssignees)
-
-      if (taskObj.points > 0) {
-        await supabase.from('points_transactions').insert({
-          user_id: assigneeUserId,
-          points: taskObj.points,
-          reason: `Completed task: ${taskObj.title}`,
-        })
-        void emitNotification({
-          householdId: currentHousehold!.id,
-          type: 'points.earned',
-          metadata: { title: taskObj.title, points: taskObj.points },
-          targetUserIds: [assigneeUserId],
-        })
-        toast.success(t('tasks.approvedPts', { pts: taskObj.points }))
-      } else {
-        toast.success(t('tasks.approved'))
-      }
-
-      void emitNotification({
-        householdId: currentHousehold!.id,
-        type: 'task.approved',
-        metadata: { title: taskObj.title },
-        targetUserIds: [assigneeUserId],
-      })
-
+      await taskAction({ action: 'approve', taskId: taskObj.id, assigneeUserId })
+      toast.success(taskObj.points > 0 ? t('tasks.approvedPts', { pts: taskObj.points }) : t('tasks.approved'))
       setIsDetailOpen(false)
       fetchTasks()
     } catch (err: unknown) {
@@ -456,6 +382,7 @@ export default function TasksPage() {
         onOpenChange={setCompleteOpen}
         onSubmit={(payload) => void handleCompleteSubmit(payload)}
         submitting={submitting}
+        uploadProgress={uploadProgress}
       />
     </PageTransition>
   )

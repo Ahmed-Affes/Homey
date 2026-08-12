@@ -90,7 +90,14 @@ export interface TaskAssignee {
   completed_at: string | null
   photo_proof_url: string | null
   completion_note: string | null
+  proof_items?: ProofItem[]
   profile?: Profile
+}
+
+export type ProofItem = {
+  kind: 'photo' | 'text' | 'note'
+  content: string
+  created_at: string
 }
 
 export interface Event {

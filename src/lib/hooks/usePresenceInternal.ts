@@ -32,8 +32,13 @@ export function usePresenceInternal() {
   const statusRef = useRef<PresenceStatus>('online')
 
   const getStatus = useCallback(
-    (userId: string): PresenceStatus => presenceMap[userId] ?? 'offline',
-    [presenceMap]
+    (userId: string): PresenceStatus => {
+      if (userId === userProfile?.user_id) {
+        return statusRef.current
+      }
+      return presenceMap[userId] ?? 'offline'
+    },
+    [presenceMap, userProfile?.user_id]
   )
 
   const getLastSeen = useCallback(

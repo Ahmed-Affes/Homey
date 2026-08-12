@@ -224,19 +224,25 @@ export function TaskDetailDialog({
                             onClick={() => onApproveAssignee(task, a.user_id)}
                           >
                             <ShieldCheck className="h-3 w-3 mr-1" />
-                            {t('tasks.approvePts', { n: task.points })}
+                            {t('tasks.approveButton', { n: task.points })}
                           </Button>
                         )}
                       </div>
-                      {a.photo_proof_url && (
-                        <a href={a.photo_proof_url} target="_blank" rel="noopener noreferrer" className="block">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={a.photo_proof_url} alt="" className="rounded-lg max-h-32 w-full object-cover border border-border/60" />
-                        </a>
-                      )}
-                      {a.completion_note && (
-                        <p className="text-xs text-muted-foreground bg-secondary/50 rounded-lg p-2 whitespace-pre-wrap">{a.completion_note}</p>
-                      )}
+                      {(a.proof_items?.length ? a.proof_items : [
+                        ...(a.photo_proof_url ? [{ kind: 'photo' as const, content: a.photo_proof_url, created_at: a.completed_at || '' }] : []),
+                        ...(a.completion_note ? [{ kind: 'note' as const, content: a.completion_note, created_at: a.completed_at || '' }] : []),
+                      ]).map((proof, idx) => (
+                        <div key={`${proof.kind}-${idx}`} className="rounded-lg border border-border/50 bg-secondary/30 p-2">
+                          {proof.kind === 'photo' ? (
+                            <a href={proof.content} target="_blank" rel="noopener noreferrer" className="block">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={proof.content} alt="" className="rounded-md max-h-36 w-full object-cover" />
+                            </a>
+                          ) : (
+                            <p className="text-xs text-muted-foreground whitespace-pre-wrap">{proof.content}</p>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   )
                 })}

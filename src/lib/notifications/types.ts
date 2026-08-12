@@ -15,6 +15,9 @@ export type NotificationType =
   | 'list.item_unchecked'
   | 'list.item_removed'
   | 'member.joined'
+  | 'member.removed'
+  | 'member.promoted'
+  | 'household.created'
   | 'message.new'
   | 'points.earned'
 
@@ -62,6 +65,9 @@ export const NOTIFICATION_LINKS: Partial<Record<NotificationType, string>> = {
   'list.item_unchecked': '/lists',
   'list.item_removed': '/lists',
   'member.joined': '/family',
+  'member.removed': '/family',
+  'member.promoted': '/family',
+  'household.created': '/dashboard',
   'message.new': '/chat',
   'points.earned': '/dashboard',
 }

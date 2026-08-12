@@ -88,9 +88,9 @@ export function FamilyRosterView({
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: i * 0.05 }}
-                  className="studio-panel p-4 flex flex-col items-center text-center w-full sm:w-[140px] relative"
+                  className="studio-panel p-4 flex flex-col items-center text-center w-full sm:min-w-[160px] sm:max-w-[180px] relative overflow-hidden"
                 >
-                  {m.role === 'owner' && <Crown className="absolute top-2 right-2 h-4 w-4 text-amber-500" />}
+                  {m.role === 'owner' && <Crown className="absolute top-2.5 right-2.5 h-4 w-4 text-amber-500" />}
                   <UserAvatar
                     userId={m.user_id}
                     name={m.full_name}
@@ -98,22 +98,22 @@ export function FamilyRosterView({
                     className="h-14 w-14 ring-2 ring-indigo-500/20 mb-2"
                     fallbackClassName="bg-indigo-600 text-white"
                   />
-                  <p className="text-sm font-medium truncate w-full">{m.full_name}</p>
+                  <p className="text-sm font-medium truncate w-full px-1">{m.full_name}</p>
                   <Badge className={cn('text-[9px] mt-1 border', ROLE_COLORS[m.role] || ROLE_COLORS.member)}>{getRoleLabel(m.role)}</Badge>
-                  <div className="flex gap-1.5 mt-2">
-                    <Link href={`/profile/${m.user_id}`}>
-                      <Button variant="outline" size="sm" className="h-7 text-[10px] gap-1 px-2">
-                        <User className="h-3 w-3" /> Profile
+                  <div className="flex w-full gap-2 mt-3 px-0.5">
+                    <Link href={`/profile/${m.user_id}`} className="flex-1 min-w-0">
+                      <Button variant="outline" size="sm" className="w-full h-8 text-[10px] gap-1 px-2">
+                        <User className="h-3 w-3 shrink-0" /> Profile
                       </Button>
                     </Link>
                     {m.user_id !== currentUserId && (
                       <Button
                         variant="outline"
                         size="sm"
-                        className="h-7 text-[10px] gap-1 px-2 text-indigo-500 border-indigo-500/30"
+                        className="flex-1 min-w-0 h-8 text-[10px] gap-1 px-2 text-indigo-500 border-indigo-500/30"
                         onClick={() => router.push(getDirectMessageHref(m.user_id))}
                       >
-                        <MessageSquare className="h-3 w-3" /> Message
+                        <MessageSquare className="h-3 w-3 shrink-0" /> Message
                       </Button>
                     )}
                   </div>

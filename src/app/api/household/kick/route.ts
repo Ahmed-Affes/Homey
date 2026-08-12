@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { canRemoveMembers, canRemoveTargetMember, resolveRoleAfterLeave } from '@/lib/roles'
+import { emitHouseholdNotification } from '@/lib/notifications/server'
 import type { UserRole } from '@/types/database'
 
 /** POST — owner/admin removes a member from the household */
@@ -63,6 +64,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Only the owner can remove parents/admins.' }, { status: 403 })
     }
 
+    const { data: targetProfile } = await admin
+      .from('profiles')
+      .select('full_name')
+      .eq('user_id', userId)
+      .maybeSingle()
+
     await admin
       .from('household_members')
       .delete()
@@ -80,6 +87,33 @@ export async function POST(request: Request) {
       .from('profiles')
       .select('*')
       .eq('household_id', actorProfile.household_id)
+
+    const { data: actorFull } = await admin
+      .from('profiles')
+      .select('full_name')
+      .eq('user_id', user.id)
+      .maybeSingle()
+
+    try {
+      await emitHouseholdNotification({
+        householdId: actorProfile.household_id,
+        type: 'member.removed',
+        actorUserId: user.id,
+        actorName: actorFull?.full_name || 'Someone',
+        targetUserIds: [userId],
+        metadata: { name: targetProfile?.full_name || 'Member' },
+      })
+      await emitHouseholdNotification({
+        householdId: actorProfile.household_id,
+        type: 'member.removed',
+        actorUserId: user.id,
+        actorName: actorFull?.full_name || 'Someone',
+        excludeUserIds: [userId],
+        metadata: { name: targetProfile?.full_name || 'Member' },
+      })
+    } catch {
+      /* non-blocking */
+    }
 
     return NextResponse.json({ success: true, members: members || [] })
   } catch (err: unknown) {
