@@ -25,7 +25,6 @@ import {
   MapPin,
   Loader2,
 } from 'lucide-react'
-import { PageTransition } from '@/components/design/motion'
 import { Message, Profile, MessageType } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
@@ -36,7 +35,7 @@ import type { ChatLocationPayload } from '@/lib/chat/location'
 
 function ChatLoading() {
   const { t } = useTranslation()
-  return <div className="text-center py-16 text-muted-foreground text-sm">{t('chat.loading')}</div>
+  return <div className="flex flex-1 items-center justify-center text-muted-foreground text-sm">{t('chat.loading')}</div>
 }
 
 export default function ChatPage() {
@@ -421,9 +420,7 @@ function ChatPageContent() {
   }
 
   return (
-    <PageTransition>
-      <div className="h-[calc(100dvh-3.5rem-5.5rem-env(safe-area-inset-bottom,0px))] md:h-[calc(100dvh-3.5rem)]" aria-hidden />
-      <div className="fixed inset-x-0 top-14 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:left-[272px] md:bottom-0 z-10 flex flex-col bg-background/95 backdrop-blur-sm p-2 sm:p-3 md:p-4">
+    <div className="flex flex-col h-full min-h-0 overflow-hidden">
         <div className="flex items-center justify-between gap-2 pb-2 shrink-0">
           <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-500">{t('chat.badge')}</p>
@@ -678,7 +675,6 @@ function ChatPageContent() {
           />
         </div>
         </div>
-      </div>
-    </PageTransition>
+    </div>
   )
 }

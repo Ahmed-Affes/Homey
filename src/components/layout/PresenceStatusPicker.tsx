@@ -9,9 +9,9 @@ import type { PresenceMode } from '@/types/database'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { presenceDotClass } from '@/components/ui/PresenceIndicator'
@@ -28,44 +28,42 @@ export function PresenceStatusPicker({ compact }: { compact?: boolean }) {
   const { userProfile } = useHouseholdStore()
   const { t } = useTranslation()
   const activity = userProfile?.user_id ? getActivity(userProfile.user_id) : 'online'
-
   const dotClass = presenceDotClass(selfMode, activity)
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          'inline-flex items-center justify-center rounded-lg border border-border/70 bg-secondary/40 hover:bg-secondary/70 gap-2 font-medium transition-colors',
+          'inline-flex items-center justify-center rounded-lg border border-border/60 bg-secondary/50 hover:bg-secondary/80 gap-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40',
           compact ? 'h-9 w-9' : 'h-9 px-2.5'
         )}
         title={t('presence.setStatus')}
       >
-        <span className={cn('h-2.5 w-2.5 rounded-full shrink-0', dotClass)} />
+        <span className={cn('h-2 w-2 rounded-full shrink-0', dotClass)} />
         {!compact && (
-          <span className="text-xs hidden lg:inline max-w-[88px] truncate">
-            {t(`presence.mode.${selfMode}`)}
-          </span>
+          <span className="hidden lg:inline max-w-[96px] truncate">{t(`presence.mode.${selfMode}`)}</span>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 rounded-xl">
-        <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">
-          {t('presence.setStatus')}
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {MODES.map(({ id, icon: Icon, color }) => (
-          <DropdownMenuItem
-            key={id}
-            onClick={() => void setPresenceMode(id)}
-            className="gap-2.5 cursor-pointer rounded-lg"
-          >
-            <Icon className={cn('h-4 w-4 shrink-0', color)} />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium">{t(`presence.mode.${id}`)}</p>
-              <p className="text-[10px] text-muted-foreground leading-tight">{t(`presence.modeDesc.${id}`)}</p>
-            </div>
-            {selfMode === id && <Check className="h-4 w-4 text-indigo-500 shrink-0" />}
-          </DropdownMenuItem>
-        ))}
+      <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1">
+            {t('presence.setStatus')}
+          </DropdownMenuLabel>
+          {MODES.map(({ id, icon: Icon, color }) => (
+            <DropdownMenuItem
+              key={id}
+              onClick={() => void setPresenceMode(id)}
+              className="gap-2.5 cursor-pointer rounded-lg py-2"
+            >
+              <Icon className={cn('h-4 w-4 shrink-0', color)} />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium leading-tight">{t(`presence.mode.${id}`)}</p>
+                <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">{t(`presence.modeDesc.${id}`)}</p>
+              </div>
+              {selfMode === id && <Check className="h-4 w-4 text-indigo-500 shrink-0" />}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

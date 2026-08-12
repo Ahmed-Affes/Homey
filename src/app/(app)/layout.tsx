@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Header } from '@/components/layout/Header'
 import { BottomNav } from '@/components/layout/BottomNav'
+import { cn } from '@/lib/utils'
 import { useHouseholdSync } from '@/lib/hooks/useHouseholdSync'
 import { NotificationsProvider } from '@/components/providers/NotificationsProvider'
 import { useNotifications } from '@/components/providers/NotificationsProvider'
@@ -38,15 +39,28 @@ function LoadingScreen() {
 function AppShell({ children }: { children: React.ReactNode }) {
   useHouseholdSync()
   const notifications = useNotifications()
+  const pathname = usePathname()
+  const isChat = pathname === '/chat'
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row relative">
+    <div className={cn(
+      'bg-background text-foreground flex flex-col md:flex-row relative',
+      isChat ? 'h-svh overflow-hidden' : 'min-h-screen'
+    )}>
       <PushRegistration />
       <AmbientBackground />
       <Sidebar />
-      <div className="flex-1 md:pl-[272px] flex flex-col min-h-screen min-w-0 overflow-x-hidden pb-nav-safe md:pb-0 relative">
+      <div className={cn(
+        'flex-1 md:pl-[272px] flex flex-col min-w-0 relative',
+        isChat ? 'h-svh overflow-hidden pb-nav-safe md:pb-0' : 'min-h-screen overflow-x-hidden pb-nav-safe md:pb-0'
+      )}>
         <Header notifications={notifications} />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto min-w-0 overflow-x-hidden min-h-0">
+        <main className={cn(
+          'flex-1 min-w-0 min-h-0',
+          isChat
+            ? 'p-2 sm:p-3 md:p-4 max-w-none overflow-hidden flex flex-col'
+            : 'p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto overflow-x-hidden'
+        )}>
           {children}
         </main>
       </div>
