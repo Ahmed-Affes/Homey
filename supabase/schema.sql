@@ -121,7 +121,7 @@ create table if not exists lists (
   id uuid primary key default uuid_generate_v4(),
   household_id uuid references households(id) on delete cascade not null,
   title text not null,
-  type text default 'custom' check (type in ('shopping','custom')),
+  type text default 'custom' check (type in ('shopping','pantry','custom')),
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz default now()
 );

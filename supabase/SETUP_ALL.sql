@@ -306,3 +306,5 @@ create policy "Creators and admins can update events"
 alter table list_items
   add column if not exists priority text default 'medium'
   check (priority in ('low', 'medium', 'high'));
+
+-- Meal planning + pantry list type (run 20260812250000_meal_plans.sql for full migration)

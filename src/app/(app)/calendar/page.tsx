@@ -320,7 +320,7 @@ export default function CalendarPage() {
             <DialogTrigger className="teal-btn-primary h-9 px-4 text-sm rounded-lg gap-2 inline-flex items-center">
               <Plus className="h-4 w-4" /> {t('calendar.addEvent')}
             </DialogTrigger>
-            <DialogContent className="rounded-xl max-w-md max-h-[90dvh] overflow-y-auto">
+            <DialogContent className="rounded-xl max-w-lg sm:max-w-2xl">
               <DialogHeader>
                 <DialogTitle>{t('calendar.addCalendarEvent')}</DialogTitle>
               </DialogHeader>
@@ -371,7 +371,7 @@ export default function CalendarPage() {
       )}
 
       <Dialog open={isEditOpen} onOpenChange={(open) => { setIsEditOpen(open); if (!open) resetForm() }}>
-        <DialogContent className="rounded-xl max-w-md max-h-[90dvh] overflow-y-auto">
+        <DialogContent className="rounded-xl max-w-lg sm:max-w-2xl">
           <DialogHeader><DialogTitle>{t('calendar.editEvent')}</DialogTitle></DialogHeader>
           <EventFormFields {...formProps} onSubmit={handleUpdateEvent} submitLabel={t('calendar.saveChanges')} />
         </DialogContent>

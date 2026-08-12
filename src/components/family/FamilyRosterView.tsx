@@ -88,7 +88,7 @@ export function FamilyRosterView({
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: i * 0.05 }}
-                  className="studio-panel p-4 flex flex-col items-center text-center w-full sm:min-w-[160px] sm:max-w-[180px] relative overflow-hidden"
+                  className="studio-panel p-3 flex flex-col items-center text-center w-[148px] shrink-0 relative overflow-hidden"
                 >
                   {m.role === 'owner' && <Crown className="absolute top-2.5 right-2.5 h-4 w-4 text-amber-500" />}
                   <UserAvatar
@@ -124,13 +124,13 @@ export function FamilyRosterView({
           </div>
         )}
 
-        {/* Member table */}
-        <div className="studio-panel overflow-hidden">
-          <div className="px-4 py-3 border-b border-border/60 flex items-center justify-between">
+        {/* Member table — scrollable after 5 rows */}
+        <div className="studio-panel overflow-hidden flex flex-col max-h-[min(420px,50vh)]">
+          <div className="px-4 py-3 border-b border-border/60 flex items-center justify-between shrink-0">
             <p className="text-sm font-semibold">Roster</p>
             <Badge variant="secondary" className="text-[10px]">{members.length} total</Badge>
           </div>
-          <div className="divide-y divide-border/60">
+          <div className="divide-y divide-border/60 overflow-y-auto flex-1 min-h-0">
             {members.map((m, i) => (
               <motion.div
                 key={m.id}

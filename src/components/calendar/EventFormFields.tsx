@@ -4,8 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { UserAvatar } from '@/components/ui/UserAvatar'
-import { Check } from 'lucide-react'
+import { MemberPicker } from '@/components/ui/MemberPicker'
 import { EventLocationField } from '@/components/calendar/EventLocationField'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import type { Profile } from '@/types/database'
@@ -40,105 +39,84 @@ interface EventFormFieldsProps {
   onSubmit: (e: React.FormEvent) => void
 }
 
-export function EventFormFields({
-  title,
-  onTitleChange,
-  description,
-  onDescriptionChange,
-  startTime,
-  onStartTimeChange,
-  endTime,
-  onEndTimeChange,
-  location,
-  onLocationChange,
-  color,
-  onColorChange,
-  selectedParticipants,
-  onToggleParticipant,
-  members,
-  submitting,
-  submitLabel,
-  onSubmit,
-}: EventFormFieldsProps) {
+export function EventFormFields(props: EventFormFieldsProps) {
   const { t } = useTranslation()
+  const {
+    title, onTitleChange, description, onDescriptionChange,
+    startTime, onStartTimeChange, endTime, onEndTimeChange,
+    location, onLocationChange, color, onColorChange,
+    selectedParticipants, onToggleParticipant, members,
+    submitting, submitLabel, onSubmit,
+  } = props
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 pt-2">
-      <div className="space-y-1.5">
-        <Label className="text-xs font-medium">{t('calendar.eventTitle')}</Label>
-        <Input
-          required
-          placeholder={t('calendar.eventTitlePlaceholder')}
-          value={title}
-          onChange={(e) => onTitleChange(e.target.value)}
-        />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
+    <form onSubmit={onSubmit} className="pt-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+        <div className="sm:col-span-2 space-y-1">
+          <Label className="text-xs font-medium">{t('calendar.eventTitle')}</Label>
+          <Input
+            required
+            placeholder={t('calendar.eventTitlePlaceholder')}
+            value={title}
+            onChange={(e) => onTitleChange(e.target.value)}
+            className="h-9"
+          />
+        </div>
+
+        <div className="space-y-1">
           <Label className="text-xs font-medium">{t('calendar.start')}</Label>
-          <Input required type="datetime-local" value={startTime} onChange={(e) => onStartTimeChange(e.target.value)} />
+          <Input required type="datetime-local" value={startTime} onChange={(e) => onStartTimeChange(e.target.value)} className="h-9" />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <Label className="text-xs font-medium">{t('calendar.end')}</Label>
-          <Input type="datetime-local" value={endTime} onChange={(e) => onEndTimeChange(e.target.value)} />
+          <Input type="datetime-local" value={endTime} onChange={(e) => onEndTimeChange(e.target.value)} className="h-9" />
         </div>
-      </div>
-      <div className="space-y-1.5">
-        <EventLocationField value={location} onChange={onLocationChange} />
-      </div>
-      <div className="space-y-1.5">
-        <Label className="text-xs font-medium">{t('calendar.notes')}</Label>
-        <Textarea
-          placeholder={t('calendar.notesPlaceholder')}
-          value={description}
-          onChange={(e) => onDescriptionChange(e.target.value)}
-          className="min-h-[72px]"
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label className="text-xs font-medium">{t('calendar.color')}</Label>
-        <div className="flex items-center gap-2">
-          {COLOR_OPTIONS.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              onClick={() => onColorChange(c.value)}
-              className={`h-7 w-7 rounded-full border-2 transition-transform ${color === c.value ? 'scale-110 border-foreground shadow-md' : 'border-transparent hover:scale-105'}`}
-              style={{ backgroundColor: c.value }}
-              title={t(`calendar.colors.${c.key}`)}
-            />
-          ))}
+
+        <div className="sm:col-span-2 space-y-1">
+          <EventLocationField value={location} onChange={onLocationChange} />
         </div>
-      </div>
-      {members.length > 0 && (
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium">{t('calendar.participants')}</Label>
-          <div className="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto p-1.5 rounded-lg bg-secondary/40 border border-border">
-            {members.map((m) => {
-              const selected = selectedParticipants.includes(m.user_id)
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => onToggleParticipant(m.user_id)}
-                  className={`flex items-center gap-2 p-2 rounded-lg text-left text-xs transition-all border ${selected ? 'bg-indigo-500/10 border-indigo-500/40 font-medium' : 'border-transparent hover:bg-secondary'}`}
-                >
-                  <UserAvatar
-                    userId={m.user_id}
-                    name={m.full_name}
-                    src={m.avatar_url}
-                    className="h-6 w-6"
-                    fallbackClassName="bg-indigo-600 text-white text-[9px]"
-                  />
-                  <span className="truncate">{m.full_name}</span>
-                  {selected && <Check className="h-3 w-3 text-indigo-500 ml-auto shrink-0" />}
-                </button>
-              )
-            })}
+
+        <div className="space-y-1">
+          <Label className="text-xs font-medium">{t('calendar.color')}</Label>
+          <div className="flex items-center gap-1.5 h-9">
+            {COLOR_OPTIONS.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                onClick={() => onColorChange(c.value)}
+                className={`h-6 w-6 rounded-full border-2 transition-transform ${color === c.value ? 'scale-110 border-foreground' : 'border-transparent hover:scale-105'}`}
+                style={{ backgroundColor: c.value }}
+                title={t(`calendar.colors.${c.key}`)}
+              />
+            ))}
           </div>
         </div>
-      )}
-      <Button type="submit" disabled={submitting} className="w-full teal-btn-primary h-10 rounded-lg">
+
+        <div className="space-y-1">
+          <Label className="text-xs font-medium">{t('calendar.notes')}</Label>
+          <Textarea
+            placeholder={t('calendar.notesPlaceholder')}
+            value={description}
+            onChange={(e) => onDescriptionChange(e.target.value)}
+            className="min-h-[72px] resize-none text-sm"
+          />
+        </div>
+
+        {members.length > 0 && (
+          <div className="sm:col-span-2 space-y-1">
+            <Label className="text-xs font-medium">{t('calendar.participants')}</Label>
+            <MemberPicker
+              members={members}
+              selected={selectedParticipants}
+              onToggle={onToggleParticipant}
+              maxHeight="max-h-20"
+              columns={3}
+            />
+          </div>
+        )}
+      </div>
+
+      <Button type="submit" disabled={submitting} className="w-full teal-btn-primary h-9 rounded-lg mt-4">
         {submitting ? t('common.saving') : submitLabel}
       </Button>
     </form>

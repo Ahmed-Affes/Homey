@@ -5,13 +5,10 @@ import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
-import { UserAvatar } from '@/components/ui/UserAvatar'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { TaskCreateForm } from '@/components/tasks/TaskCreateForm'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { toast } from 'sonner'
-import { CheckSquare, Plus, Award, Check } from 'lucide-react'
+import { CheckSquare, Plus } from 'lucide-react'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { EmptyState } from '@/components/design/EmptyState'
@@ -394,86 +391,29 @@ export default function TasksPage() {
             <DialogTrigger className="teal-btn-primary h-9 px-4 text-sm rounded-lg gap-2 inline-flex items-center">
               <Plus className="h-4 w-4" /> {t('tasks.addChore')}
             </DialogTrigger>
-            <DialogContent className="rounded-xl max-w-md">
+            <DialogContent className="rounded-xl max-w-lg sm:max-w-2xl">
               <DialogHeader>
                 <DialogTitle>{t('tasks.newChore')}</DialogTitle>
               </DialogHeader>
-              <form onSubmit={handleCreateTask} className="space-y-4 pt-2">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">{t('tasks.titleLabel')}</Label>
-                  <Input required placeholder={t('tasks.titlePlaceholder')} value={title} onChange={(e) => setTitle(e.target.value)} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">{t('tasks.descriptionLabel')}</Label>
-                  <Textarea placeholder={t('tasks.descriptionPlaceholder')} value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-[72px]" />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">{t('tasks.priority')}</Label>
-                    <Select value={priority} onValueChange={(v) => setPriority(v as 'low' | 'medium' | 'high')}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="low">{t('tasks.priorityLow')}</SelectItem>
-                        <SelectItem value="medium">{t('tasks.priorityMedium')}</SelectItem>
-                        <SelectItem value="high">{t('tasks.priorityHigh')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">{t('tasks.points')}</Label>
-                    <div className="relative">
-                      <Award className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-amber-500" />
-                      <Input type="number" min={0} value={points} onChange={(e) => setPoints(Number(e.target.value))} className="pl-9" />
-                    </div>
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">{t('tasks.proofType')}</Label>
-                  <Select value={proofType} onValueChange={(v) => setProofType(v as TaskProofType)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="photo">{t('tasks.proofTypePhoto')}</SelectItem>
-                      <SelectItem value="file">{t('tasks.proofTypeFile')}</SelectItem>
-                      <SelectItem value="media">{t('tasks.proofTypeMedia')}</SelectItem>
-                      <SelectItem value="text">{t('tasks.proofTypeText')}</SelectItem>
-                      <SelectItem value="none">{t('tasks.proofTypeNone')}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <p className="text-[10px] text-muted-foreground">{t('tasks.multiAssignHint')}</p>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">{t('tasks.dueDate')}</Label>
-                  <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-                </div>
-                {members.length > 0 && (
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">{t('tasks.assignToRequired')}</Label>
-                    <div className="grid grid-cols-2 gap-2 max-h-28 overflow-y-auto p-1.5 rounded-lg bg-secondary/40 border border-border">
-                      {members.map((m) => {
-                        const selected = selectedAssignees.includes(m.user_id)
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => toggleAssignee(m.user_id)}
-                            className={`flex items-center gap-2 p-2 rounded-lg text-left text-xs border transition-all ${selected ? 'bg-indigo-500/10 border-indigo-500/40' : 'border-transparent hover:bg-secondary'}`}
-                          >
-                            <UserAvatar userId={m.user_id} name={m.full_name} src={m.avatar_url} className="h-6 w-6" fallbackClassName="bg-indigo-600 text-white text-[9px]" />
-                            <span className="truncate">{m.full_name}</span>
-                            {selected && <Check className="h-3 w-3 text-indigo-500 ml-auto" />}
-                          </button>
-                        )
-                      })}
-                    </div>
-                    {selectedAssignees.length === 0 && (
-                      <p className="text-[10px] text-rose-500">{t('tasks.assigneeRequired')}</p>
-                    )}
-                  </div>
-                )}
-                <Button type="submit" disabled={submitting || selectedAssignees.length === 0} className="w-full teal-btn-primary h-10 rounded-lg">
-                  {submitting ? t('common.saving') : t('tasks.addToBoard')}
-                </Button>
-              </form>
+              <TaskCreateForm
+                title={title}
+                onTitleChange={setTitle}
+                description={description}
+                onDescriptionChange={setDescription}
+                priority={priority}
+                onPriorityChange={setPriority}
+                points={points}
+                onPointsChange={setPoints}
+                proofType={proofType}
+                onProofTypeChange={setProofType}
+                dueDate={dueDate}
+                onDueDateChange={setDueDate}
+                selectedAssignees={selectedAssignees}
+                onToggleAssignee={toggleAssignee}
+                members={members}
+                submitting={submitting}
+                onSubmit={handleCreateTask}
+              />
             </DialogContent>
           </Dialog>
         }

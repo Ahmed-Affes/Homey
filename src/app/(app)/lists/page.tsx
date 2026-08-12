@@ -8,14 +8,16 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
-import { Plus, Edit2 } from 'lucide-react'
+import { Plus, Edit2, ShoppingBag, ChefHat } from 'lucide-react'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { ListsShelfView, type ListWithStats } from '@/components/lists/ListsShelfView'
+import { MealPlannerView } from '@/components/meals/MealPlannerView'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { emitNotification } from '@/lib/notifications/client'
-import { List, ListItem } from '@/types/database'
+import { List, ListItem, ListType } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { canEditContent, canDeleteContent } from '@/lib/contentPermissions'
 
@@ -29,15 +31,16 @@ export default function ListsPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [editingList, setEditingList] = useState<ListWithStats | null>(null)
+  const [activeTab, setActiveTab] = useState('groceries')
 
   const [searchQuery, setSearchQuery] = useState('')
   const [filterType, setFilterType] = useState<string>('all')
   const [submitting, setSubmitting] = useState(false)
 
   const [title, setTitle] = useState('')
-  const [type, setType] = useState<'shopping' | 'todo' | 'custom'>('shopping')
+  const [type, setType] = useState<ListType>('shopping')
   const [editTitle, setEditTitle] = useState('')
-  const [editType, setEditType] = useState<'shopping' | 'todo' | 'custom'>('shopping')
+  const [editType, setEditType] = useState<ListType>('shopping')
   const [deleteTarget, setDeleteTarget] = useState<ListWithStats | null>(null)
   const [deleting, setDeleting] = useState(false)
 
@@ -123,7 +126,7 @@ export default function ListsPage() {
     }
     setEditingList(l)
     setEditTitle(l.title)
-    setEditType(l.type as 'shopping' | 'todo' | 'custom')
+    setEditType((l.type as ListType) || 'shopping')
     setIsEditOpen(true)
   }
 
@@ -157,7 +160,7 @@ export default function ListsPage() {
       const { data: items } = await supabase.from('list_items').select('*').eq('list_id', l.id)
       if (items && items.length > 0) {
         await supabase.from('list_items').insert(items.map((i: ListItem) => ({
-          list_id: newList.id, title: i.title, quantity: i.quantity, category: i.category, is_checked: false, assigned_to: i.assigned_to,
+          list_id: newList.id, title: i.title, quantity: i.quantity, category: i.category, priority: i.priority, is_checked: false, assigned_to: i.assigned_to,
         })))
       }
       toast.success(t('lists.duplicated', { title: newList.title }))
@@ -192,59 +195,89 @@ export default function ListsPage() {
     }
   }
 
+  const listFormFields = (isEdit: boolean) => (
+    <>
+      <div className="space-y-1.5">
+        <Label className="text-xs">{t('lists.titleLabel')}</Label>
+        <Input
+          required
+          placeholder={t('lists.titlePlaceholder')}
+          value={isEdit ? editTitle : title}
+          onChange={(e) => (isEdit ? setEditTitle(e.target.value) : setTitle(e.target.value))}
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label className="text-xs">{t('lists.listType')}</Label>
+        <Select value={isEdit ? editType : type} onValueChange={(v) => (isEdit ? setEditType(v as ListType) : setType(v as ListType))}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="shopping">{t('lists.typeShopping')}</SelectItem>
+            <SelectItem value="pantry">{t('lists.typePantry')}</SelectItem>
+            <SelectItem value="custom">{t('lists.typeCustom')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </>
+  )
+
   return (
     <PageTransition>
-      <div className="space-y-6">
+      <div className="space-y-5">
         <PageHeader
           badge={t('lists.badge')}
           title={t('lists.title')}
           description={t('lists.description')}
           actions={
-            <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-              <DialogTrigger className="teal-btn-primary gap-2 rounded-lg inline-flex items-center h-9 px-4 text-sm font-medium">
-                <Plus className="h-4 w-4" /> {t('lists.newList')}
-              </DialogTrigger>
-              <DialogContent className="rounded-xl max-w-md">
-                <DialogHeader>
-                  <DialogTitle>{t('lists.createList')}</DialogTitle>
-                </DialogHeader>
-                <form onSubmit={handleCreateList} className="space-y-4 pt-2">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">{t('lists.titleLabel')}</Label>
-                    <Input required placeholder={t('lists.titlePlaceholder')} value={title} onChange={(e) => setTitle(e.target.value)} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">Type</Label>
-                    <Select value={type} onValueChange={(v) => setType(v as typeof type)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="shopping">{t('lists.typeShopping')}</SelectItem>
-                        <SelectItem value="todo">{t('lists.typeTodo')}</SelectItem>
-                        <SelectItem value="custom">{t('lists.typeCustom')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <Button type="submit" disabled={submitting} className="w-full teal-btn-primary">
-                    {submitting ? t('lists.creating') : t('lists.createList')}
-                  </Button>
-                </form>
-              </DialogContent>
-            </Dialog>
+            activeTab === 'groceries' ? (
+              <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+                <DialogTrigger className="teal-btn-primary gap-2 rounded-lg inline-flex items-center h-9 px-4 text-sm font-medium">
+                  <Plus className="h-4 w-4" /> {t('lists.newList')}
+                </DialogTrigger>
+                <DialogContent className="rounded-xl max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>{t('lists.createList')}</DialogTitle>
+                  </DialogHeader>
+                  <form onSubmit={handleCreateList} className="space-y-4 pt-2">
+                    {listFormFields(false)}
+                    <Button type="submit" disabled={submitting} className="w-full teal-btn-primary">
+                      {submitting ? t('lists.creating') : t('lists.createList')}
+                    </Button>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            ) : null
           }
         />
 
-        <ListsShelfView
-          lists={lists}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          filterType={filterType}
-          onFilterChange={setFilterType}
-          onEdit={handleOpenEdit}
-          onDuplicate={handleDuplicateList}
-          onDelete={handleDeleteList}
-          canManageList={(l) => canEditContent(l.created_by, userProfile?.user_id, userProfile?.role) || canDeleteContent(l.created_by, userProfile?.user_id, userProfile?.role)}
-          loading={loading}
-        />
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="h-auto p-1 rounded-xl">
+            <TabsTrigger value="groceries" className="rounded-lg gap-1.5 text-xs sm:text-sm px-3 py-2">
+              <ShoppingBag className="h-3.5 w-3.5" /> {t('lists.tabGroceries')}
+            </TabsTrigger>
+            <TabsTrigger value="meals" className="rounded-lg gap-1.5 text-xs sm:text-sm px-3 py-2">
+              <ChefHat className="h-3.5 w-3.5" /> {t('lists.tabMeals')}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="groceries" className="mt-4">
+            <ListsShelfView
+              lists={lists}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              filterType={filterType}
+              onFilterChange={setFilterType}
+              onEdit={handleOpenEdit}
+              onDuplicate={handleDuplicateList}
+              onDelete={handleDeleteList}
+              canManageList={(l) => canEditContent(l.created_by, userProfile?.user_id, userProfile?.role) || canDeleteContent(l.created_by, userProfile?.user_id, userProfile?.role)}
+              loading={loading}
+            />
+          </TabsContent>
+
+          <TabsContent value="meals" className="mt-4">
+            <MealPlannerView />
+          </TabsContent>
+        </Tabs>
 
         <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
           <DialogContent className="rounded-xl max-w-md">
@@ -252,21 +285,7 @@ export default function ListsPage() {
               <DialogTitle className="flex items-center gap-2"><Edit2 className="h-4 w-4" /> {t('lists.editList')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleUpdateList} className="space-y-4 pt-2">
-              <div className="space-y-1.5">
-                <Label className="text-xs">{t('lists.titleLabel')}</Label>
-                <Input required value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Type</Label>
-                <Select value={editType} onValueChange={(v) => setEditType(v as typeof editType)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="shopping">{t('lists.typeShopping')}</SelectItem>
-                    <SelectItem value="todo">{t('lists.typeTodo')}</SelectItem>
-                    <SelectItem value="custom">{t('lists.typeCustom')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              {listFormFields(true)}
               <Button type="submit" disabled={submitting} className="w-full teal-btn-primary">
                 {submitting ? t('common.saving') : t('common.update')}
               </Button>
