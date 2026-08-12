@@ -5,10 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { toast } from 'sonner'
@@ -41,6 +38,8 @@ import {
   type MealType,
   type MealWishRow,
 } from '@/lib/meals/mealHelpers'
+import { toggleMealWishVote } from '@/lib/meals/wishVote'
+import { PlanMealDialog } from '@/components/meals/PlanMealDialog'
 
 const MEAL_ICONS: Record<MealType, string> = {
   breakfast: '🌅',
@@ -73,13 +72,7 @@ export function MealPlannerView() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<MealPlanRow | null>(null)
   const [planFromWish, setPlanFromWish] = useState<MealWishRow | null>(null)
-  const [mealType, setMealType] = useState<MealType>('dinner')
-  const [dishName, setDishName] = useState('')
-  const [chefId, setChefId] = useState('unassigned')
-  const [notes, setNotes] = useState('')
-  const [ingredients, setIngredients] = useState<MealIngredient[]>([])
-  const [newIngTitle, setNewIngTitle] = useState('')
-  const [newIngQty, setNewIngQty] = useState('')
+  const [createDefaults, setCreateDefaults] = useState<{ mealType: MealType; dishName?: string } | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const [wishText, setWishText] = useState('')
@@ -174,27 +167,30 @@ export function MealPlannerView() {
   const openCreate = (type: MealType, prefill?: string, fromWish?: MealWishRow) => {
     setEditing(null)
     setPlanFromWish(fromWish ?? null)
-    setMealType(type)
-    setDishName(prefill ?? '')
-    setChefId(userProfile?.user_id ?? 'unassigned')
-    setNotes('')
-    setIngredients([])
+    setCreateDefaults(fromWish ? null : { mealType: type, dishName: prefill })
     setDialogOpen(true)
   }
 
   const openEdit = (plan: MealPlanRow) => {
     setEditing(plan)
     setPlanFromWish(null)
-    setMealType(plan.meal_type)
-    setDishName(plan.dish_name)
-    setChefId(plan.chef_id ?? 'unassigned')
-    setNotes(plan.notes ?? '')
-    setIngredients(plan.ingredients)
+    setCreateDefaults(null)
     setDialogOpen(true)
   }
 
-  const handleSaveMeal = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSaveMeal = async ({
+    mealType,
+    dishName,
+    chefId,
+    notes,
+    ingredients,
+  }: {
+    mealType: MealType
+    dishName: string
+    chefId: string
+    notes: string
+    ingredients: MealIngredient[]
+  }) => {
     if (!currentHousehold || !userProfile || !dishName.trim()) return
     setSubmitting(true)
     try {
@@ -326,10 +322,7 @@ export function MealPlannerView() {
     )
 
     try {
-      const { error } = voted
-        ? await supabase.from('meal_wish_votes').delete().eq('wish_id', wishId).eq('user_id', userId)
-        : await supabase.from('meal_wish_votes').insert({ wish_id: wishId, user_id: userId })
-      if (error) throw error
+      await toggleMealWishVote(wishId, voted)
       void fetchData(true)
     } catch (err: unknown) {
       setVotes(previous)
@@ -341,17 +334,6 @@ export function MealPlannerView() {
     const { error } = await supabase.from('meal_wishes').delete().eq('id', id)
     if (error) toast.error(error.message)
     else void fetchData()
-  }
-
-  const addIngredient = () => {
-    if (!newIngTitle.trim()) return
-    setIngredients([...ingredients, { title: newIngTitle.trim(), quantity: newIngQty.trim() || undefined, have_it: false }])
-    setNewIngTitle('')
-    setNewIngQty('')
-  }
-
-  const toggleIngredient = (idx: number) => {
-    setIngredients(ingredients.map((ing, i) => (i === idx ? { ...ing, have_it: !ing.have_it } : ing)))
   }
 
   const addMissingToGrocery = async (plan: MealPlanRow) => {
@@ -674,66 +656,18 @@ export function MealPlannerView() {
         </div>
       )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="rounded-xl max-w-lg sm:max-w-xl max-h-[85dvh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editing ? t('meals.editMeal') : t('meals.planMeal')}</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSaveMeal} className="space-y-3 pt-1">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs">{t('meals.mealType')}</Label>
-                <Select value={mealType} onValueChange={(v) => setMealType(v as MealType)}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {MEAL_TYPES.map((mt) => (
-                      <SelectItem key={mt} value={mt}>{t(`meals.type.${mt}`)}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">{t('meals.chefLabel')}</Label>
-                <Select value={chefId} onValueChange={(v) => setChefId(v ?? 'unassigned')}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="unassigned">{t('meals.unassigned')}</SelectItem>
-                    {members.map((m) => (
-                      <SelectItem key={m.id} value={m.user_id}>{m.full_name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">{t('meals.dishName')}</Label>
-              <Input required value={dishName} onChange={(e) => setDishName(e.target.value)} placeholder={t('meals.dishPlaceholder')} className="h-9" />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">{t('meals.notes')}</Label>
-              <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-[56px] resize-none text-sm" placeholder={t('meals.notesPlaceholder')} />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs">{t('meals.ingredients')}</Label>
-              <div className="flex gap-2">
-                <Input placeholder={t('meals.ingredientName')} value={newIngTitle} onChange={(e) => setNewIngTitle(e.target.value)} className="h-8 text-sm flex-1" />
-                <Input placeholder={t('lists.qtyPlaceholder')} value={newIngQty} onChange={(e) => setNewIngQty(e.target.value)} className="h-8 text-sm w-24" />
-                <Button type="button" variant="outline" size="sm" className="h-8" onClick={addIngredient}><Plus className="h-3 w-3" /></Button>
-              </div>
-              <div className="max-h-32 overflow-y-auto space-y-1">
-                {ingredients.map((ing, idx) => (
-                  <label key={idx} className="flex items-center gap-2 text-xs p-1.5 rounded-md hover:bg-secondary/50 cursor-pointer">
-                    <input type="checkbox" checked={ing.have_it} onChange={() => toggleIngredient(idx)} className="rounded" />
-                    <span className={ing.have_it ? 'line-through text-muted-foreground' : ''}>{ing.title}</span>
-                    {ing.quantity && <span className="text-muted-foreground font-mono text-[10px]">{ing.quantity}</span>}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <Button type="submit" disabled={submitting} className="w-full teal-btn-primary h-9">{submitting ? t('common.saving') : t('common.save')}</Button>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <PlanMealDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        editing={editing}
+        planFromWish={planFromWish}
+        createDefaults={createDefaults}
+        selectedDate={selectedDate}
+        members={members}
+        userProfile={userProfile}
+        submitting={submitting}
+        onSubmit={handleSaveMeal}
+      />
     </div>
   )
 }

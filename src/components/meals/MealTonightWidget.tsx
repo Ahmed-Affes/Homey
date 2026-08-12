@@ -9,13 +9,8 @@ import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/components/providers/I18nProvider'
-import { emitNotification } from '@/lib/notifications/client'
-import {
-  toDateStr,
-  type MealPlanRow,
-  type MealType,
-  type MealWishRow,
-} from '@/lib/meals/mealHelpers'
+import { toDateStr, type MealPlanRow, type MealWishRow } from '@/lib/meals/mealHelpers'
+import { toggleMealWishVote } from '@/lib/meals/wishVote'
 import { ArrowRight, ChefHat, Sparkles, ThumbsUp } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -112,10 +107,7 @@ export function MealTonightWidget() {
     )
 
     try {
-      const { error } = voted
-        ? await supabase.from('meal_wish_votes').delete().eq('wish_id', wishId).eq('user_id', userId)
-        : await supabase.from('meal_wish_votes').insert({ wish_id: wishId, user_id: userId })
-      if (error) throw error
+      await toggleMealWishVote(wishId, voted)
       void fetchData(true)
     } catch (err) {
       setVotes(previous)
