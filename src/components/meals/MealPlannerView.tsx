@@ -43,6 +43,12 @@ import {
 } from '@/lib/meals/mealHelpers'
 import { toggleMealWishVote } from '@/lib/meals/wishVote'
 import { postMealWish } from '@/lib/meals/postWish'
+import { planMealFromWish } from '@/lib/meals/planFromWish'
+import {
+  clearWishOfferingOverride,
+  resolveWishOffering,
+  setWishOfferingOverride,
+} from '@/lib/meals/wishOfferingStorage'
 import { PlanMealDialog } from '@/components/meals/PlanMealDialog'
 import { MealWishVoteCard } from '@/components/meals/MealWishVoteCard'
 import { leadingWishId, wishVoteStats, canPlanWishFromStats } from '@/lib/meals/wishVoteProgress'
@@ -118,7 +124,7 @@ export function MealPlannerView() {
       const wishList = (wishData ?? []).map((w: Record<string, unknown>) => ({
         ...(w as MealWishRow),
         chef_pitch: (w.chef_pitch as string | null) ?? null,
-        offering_to_cook: w.offering_to_cook === true,
+        offering_to_cook: resolveWishOffering(String(w.id), w.offering_to_cook),
       }))
       setWishes(wishList)
 
@@ -202,26 +208,13 @@ export function MealPlannerView() {
 
     setSubmitting(true)
     try {
-      const chef = wish.offering_to_cook ? wish.user_id : null
-      const payload = {
-        household_id: currentHousehold.id,
-        meal_date: selectedDate,
-        meal_type: wish.meal_type,
-        dish_name: wish.wish_text.trim(),
-        notes: null,
-        chef_id: chef,
-        requested_by: wish.user_id,
-        status: 'planned' as const,
-        ingredients: [] as MealIngredient[],
-        created_by: userProfile.user_id,
-      }
-
-      const { error } = await supabase.from('meal_plans').upsert(payload, {
-        onConflict: 'household_id,meal_date,meal_type',
+      const { chefId } = await planMealFromWish({
+        wishId: wish.id,
+        mealDate: selectedDate,
+        assignChef: wish.offering_to_cook,
       })
-      if (error) throw error
 
-      await supabase.from('meal_wishes').delete().eq('id', wish.id)
+      clearWishOfferingOverride(wish.id)
 
       toast.success(t('meals.saved'))
       void emitNotification({
@@ -230,12 +223,12 @@ export function MealPlannerView() {
         metadata: { title: wish.wish_text.trim(), actor: userProfile.full_name ?? 'Someone' },
         link: '/meals',
       })
-      if (chef && chef !== userProfile.user_id) {
+      if (chefId && chefId !== userProfile.user_id) {
         void emitNotification({
           householdId: currentHousehold.id,
           type: 'meal.chef_assigned',
-          metadata: { title: wish.wish_text.trim(), name: memberName(chef), actor: userProfile.full_name ?? 'Someone' },
-          targetUserIds: [chef],
+          metadata: { title: wish.wish_text.trim(), name: memberName(chefId), actor: userProfile.full_name ?? 'Someone' },
+          targetUserIds: [chefId],
           link: '/meals',
         })
       }
@@ -395,12 +388,15 @@ export function MealPlannerView() {
     if (!currentHousehold || !userProfile || !wishText.trim()) return
     const title = wishText.trim()
     try {
-      await postMealWish({
+      const { id, offeringToCook: storedOffering } = await postMealWish({
         wishText: title,
         mealType: wishMealType,
         wishDate: selectedDate,
         offeringToCook,
       })
+      if (storedOffering) {
+        setWishOfferingOverride(id, true)
+      }
       setWishText('')
       setOfferingToCook(false)
       toast.success(t('meals.wishAdded'))

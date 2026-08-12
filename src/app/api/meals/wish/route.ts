@@ -60,7 +60,11 @@ export async function POST(request: Request) {
 
     if (error) throw error
 
-    return NextResponse.json({ ok: true, id: data?.id })
+    return NextResponse.json({
+      ok: true,
+      id: data?.id,
+      offeringToCook: body.offeringToCook === true,
+    })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to add wish'
     const needsMigration =
