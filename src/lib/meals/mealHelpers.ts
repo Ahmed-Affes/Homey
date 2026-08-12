@@ -33,6 +33,14 @@ export type MealWishRow = {
 
 export const MEAL_TYPES: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack']
 
+export const MEAL_STATUSES = ['planned', 'cooking', 'done', 'skipped'] as const
+
+export type MealWishVoteRow = {
+  id: string
+  wish_id: string
+  user_id: string
+}
+
 export function toDateStr(d: Date) {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')

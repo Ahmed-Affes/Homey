@@ -7,6 +7,7 @@ import {
   MessageSquare,
   CheckSquare,
   Calendar,
+  ChefHat,
   ListTodo,
   Users,
   Settings,
@@ -39,6 +40,7 @@ const NAV_SECTIONS = [
     items: [
       { key: 'nav.tasks', href: '/tasks', icon: CheckSquare },
       { key: 'nav.calendar', href: '/calendar', icon: Calendar },
+      { key: 'nav.meals', href: '/meals', icon: ChefHat },
       { key: 'nav.lists', href: '/lists', icon: ListTodo },
     ],
   },

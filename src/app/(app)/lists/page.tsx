@@ -8,13 +8,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
-import { Plus, Edit2, ShoppingBag, ChefHat } from 'lucide-react'
+import { Plus, Edit2 } from 'lucide-react'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { ListsShelfView, type ListWithStats } from '@/components/lists/ListsShelfView'
-import { MealPlannerView } from '@/components/meals/MealPlannerView'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { emitNotification } from '@/lib/notifications/client'
 import { List, ListItem, ListType } from '@/types/database'
@@ -31,7 +29,6 @@ export default function ListsPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [editingList, setEditingList] = useState<ListWithStats | null>(null)
-  const [activeTab, setActiveTab] = useState('groceries')
 
   const [searchQuery, setSearchQuery] = useState('')
   const [filterType, setFilterType] = useState<string>('all')
@@ -228,56 +225,37 @@ export default function ListsPage() {
           title={t('lists.title')}
           description={t('lists.description')}
           actions={
-            activeTab === 'groceries' ? (
-              <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-                <DialogTrigger className="teal-btn-primary gap-2 rounded-lg inline-flex items-center h-9 px-4 text-sm font-medium">
-                  <Plus className="h-4 w-4" /> {t('lists.newList')}
-                </DialogTrigger>
-                <DialogContent className="rounded-xl max-w-md">
-                  <DialogHeader>
-                    <DialogTitle>{t('lists.createList')}</DialogTitle>
-                  </DialogHeader>
-                  <form onSubmit={handleCreateList} className="space-y-4 pt-2">
-                    {listFormFields(false)}
-                    <Button type="submit" disabled={submitting} className="w-full teal-btn-primary">
-                      {submitting ? t('lists.creating') : t('lists.createList')}
-                    </Button>
-                  </form>
-                </DialogContent>
-              </Dialog>
-            ) : null
+            <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+              <DialogTrigger className="teal-btn-primary gap-2 rounded-lg inline-flex items-center h-9 px-4 text-sm font-medium">
+                <Plus className="h-4 w-4" /> {t('lists.newList')}
+              </DialogTrigger>
+              <DialogContent className="rounded-xl max-w-md">
+                <DialogHeader>
+                  <DialogTitle>{t('lists.createList')}</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleCreateList} className="space-y-4 pt-2">
+                  {listFormFields(false)}
+                  <Button type="submit" disabled={submitting} className="w-full teal-btn-primary">
+                    {submitting ? t('lists.creating') : t('lists.createList')}
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
           }
         />
 
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="h-auto p-1 rounded-xl">
-            <TabsTrigger value="groceries" className="rounded-lg gap-1.5 text-xs sm:text-sm px-3 py-2">
-              <ShoppingBag className="h-3.5 w-3.5" /> {t('lists.tabGroceries')}
-            </TabsTrigger>
-            <TabsTrigger value="meals" className="rounded-lg gap-1.5 text-xs sm:text-sm px-3 py-2">
-              <ChefHat className="h-3.5 w-3.5" /> {t('lists.tabMeals')}
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="groceries" className="mt-4">
-            <ListsShelfView
-              lists={lists}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              filterType={filterType}
-              onFilterChange={setFilterType}
-              onEdit={handleOpenEdit}
-              onDuplicate={handleDuplicateList}
-              onDelete={handleDeleteList}
-              canManageList={(l) => canEditContent(l.created_by, userProfile?.user_id, userProfile?.role) || canDeleteContent(l.created_by, userProfile?.user_id, userProfile?.role)}
-              loading={loading}
-            />
-          </TabsContent>
-
-          <TabsContent value="meals" className="mt-4">
-            <MealPlannerView />
-          </TabsContent>
-        </Tabs>
+        <ListsShelfView
+          lists={lists}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          filterType={filterType}
+          onFilterChange={setFilterType}
+          onEdit={handleOpenEdit}
+          onDuplicate={handleDuplicateList}
+          onDelete={handleDeleteList}
+          canManageList={(l) => canEditContent(l.created_by, userProfile?.user_id, userProfile?.role) || canDeleteContent(l.created_by, userProfile?.user_id, userProfile?.role)}
+          loading={loading}
+        />
 
         <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
           <DialogContent className="rounded-xl max-w-md">

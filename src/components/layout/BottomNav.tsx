@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, MessageSquare, CheckSquare, Calendar, ListTodo, Users } from 'lucide-react'
+import { LayoutDashboard, MessageSquare, CheckSquare, Calendar, ChefHat, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { motion } from 'framer-motion'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -11,7 +11,7 @@ const NAV_KEYS = [
   { key: 'navShort.dashboard', href: '/dashboard', icon: LayoutDashboard },
   { key: 'navShort.tasks', href: '/tasks', icon: CheckSquare },
   { key: 'navShort.calendar', href: '/calendar', icon: Calendar },
-  { key: 'navShort.lists', href: '/lists', icon: ListTodo },
+  { key: 'navShort.meals', href: '/meals', icon: ChefHat },
   { key: 'navShort.chat', href: '/chat', icon: MessageSquare },
   { key: 'navShort.family', href: '/family', icon: Users },
 ] as const

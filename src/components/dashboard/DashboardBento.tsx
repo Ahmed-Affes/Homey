@@ -13,6 +13,7 @@ import {
   Clock,
   ArrowRight,
   Activity,
+  ChefHat,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getRoleLabelI18n } from '@/lib/roles'
@@ -25,6 +26,7 @@ import { useMemo } from 'react'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { PresenceLabel } from '@/components/ui/PresenceIndicator'
 import { usePresence } from '@/components/providers/PresenceProvider'
+import { MealTonightWidget } from '@/components/meals/MealTonightWidget'
 
 interface ActivityItem {
   id: string
@@ -51,6 +53,7 @@ interface DashboardBentoProps {
 const QUICK_LINK_KEYS = [
   { href: '/tasks', key: 'dashboard.chores', icon: CheckSquare, color: 'bg-indigo-500/10 text-indigo-500' },
   { href: '/calendar', key: 'dashboard.calendar', icon: CalendarDays, color: 'bg-violet-500/10 text-violet-500' },
+  { href: '/meals', key: 'dashboard.meals', icon: ChefHat, color: 'bg-amber-500/10 text-amber-500' },
   { href: '/lists', key: 'dashboard.lists', icon: ListTodo, color: 'bg-emerald-500/10 text-emerald-500' },
   { href: '/chat', key: 'dashboard.chat', icon: MessageSquare, color: 'bg-rose-500/10 text-rose-500' },
 ] as const
@@ -124,7 +127,7 @@ export function DashboardBento({
         className="md:col-span-6 lg:col-span-4 studio-panel p-4"
       >
         <p className="section-label mb-3">{t('dashboard.quickJump')}</p>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {QUICK_LINK_KEYS.map((q) => (
             <Link key={q.href} href={q.href}>
               <div className="p-3 rounded-lg border border-border/60 hover:border-indigo-500/30 hover:bg-secondary/40 transition-all text-center">
@@ -188,6 +191,9 @@ export function DashboardBento({
           <p className="text-xs text-muted-foreground py-6 text-center">{t('dashboard.noUpcomingEvents')}</p>
         )}
       </motion.div>
+
+      {/* Tonight's dinner + wishes */}
+      <MealTonightWidget />
 
       {/* Completion ring */}
       <motion.div
