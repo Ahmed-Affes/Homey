@@ -98,14 +98,14 @@ export default function DashboardPage() {
           id: `t_${task.id}`,
           title: t('dashboard.taskActivity', { title: task.title, status: taskStatusLabel(task.status, t) }),
           time: task.created_at,
-          type: 'task',
+              type: 'task',
           actorName: t('common.familyMember'),
         }))
         eventData?.forEach((e: Event) => activities.push({
-          id: `e_${e.id}`,
+              id: `e_${e.id}`,
           title: t('dashboard.eventActivity', { title: e.title }),
-          time: e.created_at,
-          type: 'event',
+              time: e.created_at,
+              type: 'event',
           actorName: t('common.familyMember'),
         }))
         activities.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
@@ -194,7 +194,7 @@ export default function DashboardPage() {
         <div className="max-w-2xl mx-auto py-12 sm:py-20 px-4 text-center">
           <div className="mx-auto h-16 w-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-xl shadow-indigo-500/25 mb-6">
             <Home className="h-8 w-8" />
-          </div>
+        </div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
             {t('dashboard.welcome', { name: userProfile?.full_name?.split(' ')[0] || t('dashboard.welcomeThere') })}
           </h1>
@@ -210,8 +210,8 @@ export default function DashboardPage() {
               <div>
                 <h3 className="font-semibold">{t('dashboard.createHousehold')}</h3>
                 <p className="text-xs text-muted-foreground mt-1">{t('dashboard.createHouseholdDesc')}</p>
-              </div>
-              <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+            </div>
+            <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
                 <DialogTrigger
                   nativeButton={false}
                   className="w-full"
@@ -220,16 +220,16 @@ export default function DashboardPage() {
                   }
                 >
                   {t('dashboard.createNew')}
-                </DialogTrigger>
+              </DialogTrigger>
                 <DialogContent className="rounded-xl">
                   <DialogHeader><DialogTitle>{t('dashboard.createHousehold')}</DialogTitle></DialogHeader>
                   <div className="space-y-4 pt-2">
                     <Input placeholder={t('dashboard.householdNamePlaceholder')} value={newHouseholdName} onChange={(e) => setNewHouseholdName(e.target.value)} />
                     <Button onClick={handleCreateHousehold} className="teal-btn-primary w-full h-10">{t('common.create')}</Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
 
             <div className="studio-panel p-6 text-left space-y-4">
               <div className="h-11 w-11 rounded-xl bg-violet-500/10 flex items-center justify-center">
@@ -238,8 +238,8 @@ export default function DashboardPage() {
               <div>
                 <h3 className="font-semibold">{t('dashboard.joinHousehold')}</h3>
                 <p className="text-xs text-muted-foreground mt-1">{t('dashboard.joinHouseholdDesc')}</p>
-              </div>
-              <Dialog open={isJoinOpen} onOpenChange={setIsJoinOpen}>
+            </div>
+            <Dialog open={isJoinOpen} onOpenChange={setIsJoinOpen}>
                 <DialogTrigger
                   nativeButton={false}
                   className="w-full"
@@ -248,18 +248,18 @@ export default function DashboardPage() {
                   }
                 >
                   {t('dashboard.enterCode')}
-                </DialogTrigger>
+              </DialogTrigger>
                 <DialogContent className="rounded-xl">
                   <DialogHeader><DialogTitle>{t('dashboard.joinHousehold')}</DialogTitle></DialogHeader>
                   <div className="space-y-4 pt-2">
                     <Input placeholder={t('dashboard.inviteCodePlaceholder')} value={joinCode} onChange={(e) => setJoinCode(e.target.value)} className="font-mono" />
                     <Button onClick={handleJoinHousehold} className="teal-btn-primary w-full h-10">{t('dashboard.join')}</Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
+      </div>
       </PageTransition>
     )
   }
@@ -274,8 +274,8 @@ export default function DashboardPage() {
           <Link href="/tasks" className="w-full sm:w-auto">
             <Button className="teal-btn-primary h-9 px-4 text-xs rounded-lg gap-1.5 w-full sm:w-auto">
               {t('dashboard.addChore')} <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-            </Button>
-          </Link>
+              </Button>
+            </Link>
         </div>
         <DashboardBento
           greeting={greetingTime}

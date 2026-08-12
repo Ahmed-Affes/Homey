@@ -35,6 +35,8 @@ export default function TasksPage() {
   const { currentHousehold, userProfile, members } = useHouseholdStore()
 
   const [tasks, setTasks] = useState<Task[]>([])
+  const [archivedTasks, setArchivedTasks] = useState<Task[]>([])
+  const [showHistory, setShowHistory] = useState(false)
   const [loading, setLoading] = useState(true)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -63,17 +65,30 @@ export default function TasksPage() {
   const fetchTasks = useCallback(async () => {
     if (!currentHousehold?.id) return
     try {
-      const { data } = await supabase
-        .from('tasks')
-        .select('*, assignees:task_assignees(*)')
-        .eq('household_id', currentHousehold.id)
-        .order('created_at', { ascending: false })
+      void fetch('/api/tasks/process-overdue', { method: 'POST' }).catch(() => {})
+
+      const [{ data }, { data: archived }] = await Promise.all([
+        supabase
+          .from('tasks')
+          .select('*, assignees:task_assignees(*)')
+          .eq('household_id', currentHousehold.id)
+          .is('archived_at', null)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('tasks')
+          .select('*, assignees:task_assignees(*)')
+          .eq('household_id', currentHousehold.id)
+          .not('archived_at', 'is', null)
+          .order('archived_at', { ascending: false })
+          .limit(20),
+      ])
       if (data) {
         const rows = data as Task[]
         setTasks(rows)
         setSelectedTask((prev) => (prev ? rows.find((task) => task.id === prev.id) ?? prev : null))
         setCompleteTask((prev) => (prev ? rows.find((task) => task.id === prev.id) ?? prev : null))
       }
+      if (archived) setArchivedTasks(archived as Task[])
     } catch (err) {
       console.error(err)
     } finally {
@@ -424,6 +439,7 @@ export default function TasksPage() {
       ) : (
         <TaskKanbanView
           tasks={tasks}
+          archivedTasks={archivedTasks}
           members={members}
           currentUserId={userId}
           searchQuery={searchQuery}

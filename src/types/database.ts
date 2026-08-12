@@ -81,6 +81,9 @@ export interface Task {
   points: number
   proof_type?: TaskProofType | null
   completion_mode?: TaskCompletionMode | null
+  overdue_at?: string | null
+  penalty_applied_at?: string | null
+  archived_at?: string | null
   created_at: string
   assignees?: TaskAssignee[]
 }
@@ -92,6 +95,7 @@ export interface TaskAssignee {
   completed_at: string | null
   photo_proof_url: string | null
   completion_note: string | null
+  penalty_points?: number
   proof_items?: ProofItem[]
   profile?: Profile
 }

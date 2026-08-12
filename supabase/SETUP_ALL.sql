@@ -309,4 +309,27 @@ alter table list_items
 
 -- Meal planning + pantry list type (run 20260812250000_meal_plans.sql for full migration)
 -- Wish votes (run 20260812260000_meal_wish_votes.sql)
--- List shopping claims (run 20260812270000_list_shopping_claims.sql)
+
+-- List shopping claims (20260812270000)
+alter table list_items
+  add column if not exists claimed_by uuid references auth.users(id) on delete set null,
+  add column if not exists claimed_at timestamptz;
+
+alter table lists
+  add column if not exists active_shopper_id uuid references auth.users(id) on delete set null,
+  add column if not exists shopping_started_at timestamptz;
+
+create index if not exists list_items_claimed_by_idx on list_items (claimed_by) where claimed_by is not null;
+create index if not exists lists_active_shopper_idx on lists (active_shopper_id) where active_shopper_id is not null;
+
+-- Task overdue penalties & history (20260812280000)
+alter table tasks
+  add column if not exists overdue_at timestamptz,
+  add column if not exists penalty_applied_at timestamptz,
+  add column if not exists archived_at timestamptz;
+
+alter table task_assignees
+  add column if not exists penalty_points integer default 0;
+
+create index if not exists tasks_overdue_idx on tasks (household_id, overdue_at) where overdue_at is not null;
+create index if not exists tasks_archived_idx on tasks (household_id, archived_at) where archived_at is not null;

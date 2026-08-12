@@ -314,22 +314,15 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
   const handleStartShopping = async () => {
     if (!userProfile || !list) return
     try {
-      const { error } = await supabase
-        .from('lists')
-        .update({ active_shopper_id: userProfile.user_id, shopping_started_at: new Date().toISOString() })
-        .eq('id', id)
-      if (error) throw error
+      const res = await fetch('/api/lists/shopping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ listId: id, action: 'start' }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || t('lists.failedShopping'))
       setStoreMode(true)
       toast.success(t('lists.shoppingStarted'))
-      if (currentHousehold) {
-        void emitNotification({
-          householdId: currentHousehold.id,
-          type: 'list.shopping_started',
-          metadata: { title: list.title, actor: userProfile.full_name ?? 'Someone' },
-          excludeUserIds: [userProfile.user_id],
-          link: `/lists/${id}`,
-        })
-      }
       void fetchListAndItems()
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('lists.failedShopping'))
@@ -339,27 +332,14 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
   const handleStopShopping = async () => {
     if (!userProfile || !list) return
     try {
-      await supabase
-        .from('list_items')
-        .update({ claimed_by: null, claimed_at: null })
-        .eq('list_id', id)
-        .eq('claimed_by', userProfile.user_id)
-
-      const { error } = await supabase
-        .from('lists')
-        .update({ active_shopper_id: null, shopping_started_at: null })
-        .eq('id', id)
-      if (error) throw error
+      const res = await fetch('/api/lists/shopping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ listId: id, action: 'stop' }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || t('lists.failedShopping'))
       toast.success(t('lists.shoppingStopped'))
-      if (currentHousehold) {
-        void emitNotification({
-          householdId: currentHousehold.id,
-          type: 'list.shopping_stopped',
-          metadata: { title: list.title, actor: userProfile.full_name ?? 'Someone' },
-          excludeUserIds: [userProfile.user_id],
-          link: `/lists/${id}`,
-        })
-      }
       void fetchListAndItems()
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('lists.failedShopping'))
@@ -737,8 +717,8 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
       </Card>
 
       {/* Toolbar - Search, filters & view modes */}
-      <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="space-y-1.5">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="relative w-full sm:w-80">
             <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
             <Input
@@ -784,22 +764,22 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
           </div>
         </div>
 
-        <Tabs value={filterStatus} onValueChange={(v) => setFilterStatus(v as ListItemFilter)} className="w-full">
-          <TabsList className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center gap-1.5 w-full text-xs font-bold h-auto shadow-sm flex-wrap">
-            <TabsTrigger value="all" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.allItems')} ({counts.all})</TabsTrigger>
-            <TabsTrigger value="available" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.upForGrabs')} ({counts.available})</TabsTrigger>
-            <TabsTrigger value="my_cart" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.myCart')} ({counts.my_cart})</TabsTrigger>
-            <TabsTrigger value="being_bought" className="rounded-xl px-3 py-2 data-[state=active]:bg-amber-600 data-[state=active]:text-white">{t('lists.beingBought')} ({counts.being_bought})</TabsTrigger>
-            <TabsTrigger value="done" className="rounded-xl px-3 py-2 data-[state=active]:bg-teal-600 data-[state=active]:text-white">{t('lists.inCart')} ({counts.done})</TabsTrigger>
+        <Tabs value={filterStatus} onValueChange={(v) => setFilterStatus(v as ListItemFilter)} className="w-full gap-0">
+          <TabsList className="inline-flex h-7 w-full justify-start gap-0.5 bg-secondary/40 border border-border/50 p-0.5 rounded-lg overflow-x-auto flex-nowrap [&_[data-slot=tabs-trigger]]:after:hidden">
+            <TabsTrigger value="all" className="rounded-md px-2 py-0.5 h-6 text-[11px] font-medium data-[state=active]:bg-teal-600 data-[state=active]:text-white shrink-0">{t('lists.allItems')} ({counts.all})</TabsTrigger>
+            <TabsTrigger value="available" className="rounded-md px-2 py-0.5 h-6 text-[11px] font-medium data-[state=active]:bg-teal-600 data-[state=active]:text-white shrink-0">{t('lists.upForGrabs')} ({counts.available})</TabsTrigger>
+            <TabsTrigger value="my_cart" className="rounded-md px-2 py-0.5 h-6 text-[11px] font-medium data-[state=active]:bg-teal-600 data-[state=active]:text-white shrink-0">{t('lists.myCart')} ({counts.my_cart})</TabsTrigger>
+            <TabsTrigger value="being_bought" className="rounded-md px-2 py-0.5 h-6 text-[11px] font-medium data-[state=active]:bg-amber-600 data-[state=active]:text-white shrink-0">{t('lists.beingBought')} ({counts.being_bought})</TabsTrigger>
+            <TabsTrigger value="done" className="rounded-md px-2 py-0.5 h-6 text-[11px] font-medium data-[state=active]:bg-teal-600 data-[state=active]:text-white shrink-0">{t('lists.inCart')} ({counts.done})</TabsTrigger>
           </TabsList>
         </Tabs>
 
         {categories.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1">
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
-              className={`px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-colors ${
+              className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors ${
                 selectedCategory === 'all' ? 'bg-teal-600 text-white' : 'bg-secondary text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -810,7 +790,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-colors ${
+                className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors ${
                   selectedCategory === cat ? 'bg-teal-600 text-white' : 'bg-secondary text-muted-foreground hover:text-foreground'
                 }`}
               >

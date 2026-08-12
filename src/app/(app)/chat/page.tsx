@@ -25,6 +25,8 @@ import {
   MapPin,
   Loader2,
 } from 'lucide-react'
+import { PageTransition } from '@/components/design/motion'
+import { PageHeader } from '@/components/design/cards'
 import { Message, Profile, MessageType } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
@@ -420,15 +422,18 @@ function ChatPageContent() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-8.5rem)] sm:h-[calc(100dvh-7.5rem)] min-w-0 w-full">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 flex-1 min-h-0 min-w-0">
+    <PageTransition>
+      <div className="space-y-3 flex flex-col min-h-[calc(100dvh-7rem)]">
+        <PageHeader badge={t('chat.badge')} title={t('chat.title')} description={t('chat.description')} />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-0 flex-1 min-h-0 rounded-2xl border border-border/60 overflow-hidden bg-card/30 shadow-sm">
         {/* Sidebar */}
         <div
-          className={`lg:col-span-4 studio-panel flex flex-col min-h-0 rounded-xl lg:rounded-xl overflow-hidden ${
+          className={`lg:col-span-4 flex flex-col min-h-0 border-r border-border/60 bg-background/80 ${
             mobileView === 'chat' ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          <div className="p-3 border-b border-border/60">
+          <div className="p-2.5 border-b border-border/60">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -440,7 +445,7 @@ function ChatPageContent() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 space-y-5">
+          <div className="flex-1 overflow-y-auto p-2.5 space-y-4">
             <div className="space-y-1.5">
               <p className="section-label px-1">{t('chat.channels')}</p>
               <button
@@ -497,11 +502,11 @@ function ChatPageContent() {
 
         {/* Chat window */}
         <div
-          className={`lg:col-span-8 studio-panel flex flex-col min-h-0 rounded-xl overflow-hidden ${
+          className={`lg:col-span-8 flex flex-col min-h-0 bg-background ${
             mobileView === 'sidebar' ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          <div className="px-4 py-3 border-b border-border/60 flex items-center justify-between gap-3 shrink-0">
+          <div className="px-3 py-2.5 border-b border-border/60 flex items-center justify-between gap-3 shrink-0 bg-secondary/20">
             <div className="flex items-center gap-3 min-w-0">
               <Button variant="ghost" size="icon" onClick={() => setMobileView('sidebar')} className="lg:hidden h-8 w-8 shrink-0">
                 <ArrowLeft className="h-4 w-4" />
@@ -540,7 +545,7 @@ function ChatPageContent() {
           </div>
 
 
-          <div ref={messagesScrollRef} className="flex-1 overflow-y-auto p-4 space-y-4 bg-secondary/20 min-h-0">
+          <div ref={messagesScrollRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-3 bg-gradient-to-b from-secondary/15 to-transparent min-h-0">
             {messagesLoading ? (
               <div className="text-center py-16 text-muted-foreground text-sm">{t('chat.loading')}</div>
             ) : messages.length === 0 ? (
@@ -575,10 +580,10 @@ function ChatPageContent() {
                       )}
 
                       <div
-                        className={`p-3 rounded-2xl text-xs leading-relaxed ${
+                        className={`p-3 rounded-2xl text-[13px] leading-relaxed shadow-sm ${
                           isMe
-                            ? 'teal-btn-primary text-white rounded-br-sm'
-                            : 'bg-background border border-border rounded-bl-sm'
+                            ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-br-md'
+                            : 'bg-card border border-border/70 rounded-bl-md'
                         }`}
                       >
                         <ChatMessageContent msg={msg} isMe={isMe} />
@@ -598,7 +603,7 @@ function ChatPageContent() {
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="px-4 py-2 border-t border-border/60 flex items-center gap-1.5 overflow-x-auto shrink-0">
+          <div className="px-3 py-1.5 border-t border-border/60 flex items-center gap-1 overflow-x-auto shrink-0 bg-secondary/10">
             {['❤️', '👍', '👏', '😂', '🔥', '🎉', '🍕', '🏆'].map((emoji) => (
               <button key={emoji} type="button" onClick={() => addEmoji(emoji)} className="hover:scale-125 transition-transform px-1 text-sm">
                 {emoji}
@@ -606,7 +611,7 @@ function ChatPageContent() {
             ))}
           </div>
 
-          <form onSubmit={(e) => handleSendMessage(e)} className="p-2 sm:p-3 border-t border-border/60 flex items-center gap-1 sm:gap-1.5 shrink-0 min-w-0">
+          <form onSubmit={(e) => handleSendMessage(e)} className="p-2.5 border-t border-border/60 flex items-center gap-1.5 shrink-0 min-w-0 bg-background">
             <input
               ref={imageInputRef}
               type="file"
@@ -667,6 +672,7 @@ function ChatPageContent() {
           />
         </div>
       </div>
-    </div>
+      </div>
+    </PageTransition>
   )
 }

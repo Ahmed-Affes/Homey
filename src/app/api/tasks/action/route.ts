@@ -248,19 +248,25 @@ export async function POST(request: Request) {
       await syncTaskStatus(admin, taskId)
 
       if (task.points > 0) {
-        await admin.from('points_transactions').insert({
-          user_id: assigneeUserId,
-          points: task.points,
-          reason: `Completed task: ${task.title}`,
-        })
-        await emitHouseholdNotification({
-          householdId: profile.household_id,
-          type: 'points.earned',
-          actorUserId: user.id,
-          actorName: profile.full_name || 'Someone',
-          targetUserIds: [assigneeUserId],
-          metadata: { title: task.title, points: task.points },
-        })
+        const penalty = (assignee as { penalty_points?: number }).penalty_points ?? 0
+        const reward = Math.max(0, task.points - penalty)
+        if (reward > 0) {
+          await admin.from('points_transactions').insert({
+            user_id: assigneeUserId,
+            points: reward,
+            reason: penalty > 0
+              ? `Completed overdue chore: ${task.title} (−${penalty} penalty)`
+              : `Completed task: ${task.title}`,
+          })
+          await emitHouseholdNotification({
+            householdId: profile.household_id,
+            type: 'points.earned',
+            actorUserId: user.id,
+            actorName: profile.full_name || 'Someone',
+            targetUserIds: [assigneeUserId],
+            metadata: { title: task.title, points: reward },
+          })
+        }
       }
 
       await emitHouseholdNotification({

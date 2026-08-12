@@ -160,8 +160,8 @@ export function AuthLayout({ children, title, subtitle, scrollForm }: AuthLayout
             <p className="text-sm text-muted-foreground">{subtitle}</p>
           </div>
           <div className={cn(scrollForm && 'flex-1 min-h-0 flex flex-col')}>
-            {children}
-          </div>
+          {children}
+        </div>
         </motion.div>
 
         <p className="text-center text-[11px] text-muted-foreground flex items-center justify-center gap-1.5 max-w-md mx-auto pt-3 shrink-0">

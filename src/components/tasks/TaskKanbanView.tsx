@@ -64,6 +64,7 @@ const PRIORITY_STYLES = {
 
 interface TaskKanbanViewProps {
   tasks: Task[]
+  archivedTasks?: Task[]
   members: Profile[]
   currentUserId?: string
   searchQuery: string
@@ -107,10 +108,10 @@ function TaskCard({
   const pubSummary = publisherSummary(task)
   const publisher = creatorName(task, members)
   const isOverdue =
-    task.due_date &&
-    new Date(task.due_date) < new Date() &&
+    (task.overdue_at || (task.due_date && new Date(task.due_date) < new Date())) &&
     col.id !== 'approved' &&
     col.id !== 'completed'
+  const myPenalty = myAssignee?.penalty_points ?? 0
 
   return (
     <motion.div
@@ -148,6 +149,11 @@ function TaskCard({
           {progress.total > 1 && (
             <Badge variant="outline" className="text-[9px] h-4 px-1">
               {t('tasks.assigneeProgress', { done: progress.approved, total: progress.total })}
+            </Badge>
+          )}
+          {isOverdue && (
+            <Badge className="text-[9px] h-4 px-1 bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25">
+              {task.overdue_at ? t('tasks.overduePenalty', { n: myPenalty || Math.max(1, Math.floor(task.points / 2)) }) : t('tasks.overdue')}
             </Badge>
           )}
           {isCreator && awaitingCount > 0 && col.id !== 'completed' && (
@@ -300,6 +306,7 @@ function ColumnPanel({
 
 export function TaskKanbanView({
   tasks,
+  archivedTasks = [],
   members,
   currentUserId,
   searchQuery,
@@ -501,6 +508,28 @@ export function TaskKanbanView({
               <p className="text-sm font-semibold">{t('tasks.overdueCount', { n: overdueCount })}</p>
             </div>
             <p className="text-[11px] text-muted-foreground">{t('tasks.overdueDesc')}</p>
+          </div>
+        )}
+
+        {archivedTasks.length > 0 && (
+          <div className="studio-panel p-4 space-y-2">
+            <p className="section-label">{t('tasks.history')}</p>
+            <p className="text-[11px] text-muted-foreground">{t('tasks.historyDesc')}</p>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto">
+              {archivedTasks.map((task) => (
+                <button
+                  key={task.id}
+                  type="button"
+                  onClick={() => onTaskClick?.(task)}
+                  className="w-full text-left p-2 rounded-lg bg-secondary/40 hover:bg-secondary/60 text-xs flex justify-between gap-2"
+                >
+                  <span className="truncate font-medium line-through opacity-70">{task.title}</span>
+                  <span className="text-[10px] text-muted-foreground shrink-0">
+                    {task.archived_at ? new Date(task.archived_at).toLocaleDateString() : ''}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 

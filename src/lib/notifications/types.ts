@@ -27,6 +27,7 @@ export type NotificationType =
   | 'list.shopping_stopped'
   | 'list.item_claimed'
   | 'list.item_unclaimed'
+  | 'task.overdue'
 
 export interface NotificationMetadata {
   actor?: string
@@ -84,4 +85,5 @@ export const NOTIFICATION_LINKS: Partial<Record<NotificationType, string>> = {
   'list.shopping_stopped': '/lists',
   'list.item_claimed': '/lists',
   'list.item_unclaimed': '/lists',
+  'task.overdue': '/tasks',
 }
