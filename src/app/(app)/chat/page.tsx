@@ -54,6 +54,7 @@ function ChatPageContent() {
   const [messages, setMessages] = useState<Message[]>([])
   const [content, setContent] = useState('')
   const [loading, setLoading] = useState(true)
+  const [messagesLoading, setMessagesLoading] = useState(false)
   const [sending, setSending] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -68,6 +69,8 @@ function ChatPageContent() {
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const messagesScrollRef = useRef<HTMLDivElement>(null)
   const shouldAutoScrollRef = useRef(false)
+  const openedDmRef = useRef<string | null>(null)
+  const dmRequestSeqRef = useRef(0)
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
     const el = messagesScrollRef.current
@@ -75,30 +78,14 @@ function ChatPageContent() {
     el.scrollTo({ top: el.scrollHeight, behavior })
   }, [])
 
-  async function fetchMessages(cId: string) {
-    try {
-      const { data } = await supabase
-        .from('messages')
-        .select('*')
-        .eq('conversation_id', cId)
-        .order('created_at', { ascending: true })
-
-      if (data) {
-        setMessages(data as Message[])
-        if (shouldAutoScrollRef.current) {
-          requestAnimationFrame(() => scrollToBottom('smooth'))
-        }
-      }
-    } catch (err) {
-      console.error('Error fetching messages:', err)
-    }
-  }
-
+  // Resolve group conversation once per household — never reset an open DM
   useEffect(() => {
-    if (!currentHousehold) {
+    if (!currentHousehold?.id) {
       setLoading(false)
       return
     }
+
+    let cancelled = false
 
     async function initGroupChat() {
       try {
@@ -124,27 +111,67 @@ function ChatPageContent() {
           cId = newConv?.id
         }
 
-        if (cId) {
-          setGroupConvId(cId)
-          setActiveConvId(cId)
-          fetchMessages(cId)
-          // Ensure current user is in group conversation members
-          if (userProfile) {
-            await supabase.from('conversation_members').upsert(
-              { conversation_id: cId, user_id: userProfile.user_id },
-              { onConflict: 'conversation_id,user_id', ignoreDuplicates: true }
-            )
-          }
-        }
+        if (cancelled || !cId) return
+
+        setGroupConvId(cId)
+        setActiveConvId((prev) => prev ?? cId)
       } catch (err) {
         console.error('Error setting up group chat:', err)
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
 
     initGroupChat()
-  }, [currentHousehold, userProfile])
+    return () => {
+      cancelled = true
+    }
+  }, [currentHousehold?.id, supabase])
+
+  // Ensure current user is in the group conversation
+  useEffect(() => {
+    if (!groupConvId || !userProfile?.user_id) return
+    void supabase.from('conversation_members').upsert(
+      { conversation_id: groupConvId, user_id: userProfile.user_id },
+      { onConflict: 'conversation_id,user_id', ignoreDuplicates: true }
+    )
+  }, [groupConvId, userProfile?.user_id, supabase])
+
+  // Load messages whenever the active conversation changes
+  useEffect(() => {
+    if (!activeConvId) return
+
+    let cancelled = false
+    setMessagesLoading(true)
+    setMessages([])
+
+    async function loadMessages() {
+      try {
+        const { data, error } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('conversation_id', activeConvId)
+          .order('created_at', { ascending: true })
+
+        if (error) throw error
+        if (cancelled || !data) return
+
+        setMessages(data as Message[])
+        if (shouldAutoScrollRef.current) {
+          requestAnimationFrame(() => scrollToBottom('smooth'))
+        }
+      } catch (err) {
+        console.error('Error fetching messages:', err)
+      } finally {
+        if (!cancelled) setMessagesLoading(false)
+      }
+    }
+
+    loadMessages()
+    return () => {
+      cancelled = true
+    }
+  }, [activeConvId, scrollToBottom, supabase])
 
   // Handle Realtime Subscription
   useEffect(() => {
@@ -182,15 +209,13 @@ function ChatPageContent() {
     setActiveTab('group')
     setSelectedDmUser(null)
     shouldAutoScrollRef.current = true
-    if (groupConvId) {
-      setActiveConvId(groupConvId)
-      fetchMessages(groupConvId)
-    }
+    if (groupConvId) setActiveConvId(groupConvId)
     setMobileView('chat')
   }
 
   const selectDmUser = useCallback(async (targetUser: Profile) => {
     if (!currentHousehold || !userProfile) return
+    const requestSeq = ++dmRequestSeqRef.current
     setActiveTab('dm')
     setSelectedDmUser(targetUser)
     setMobileView('chat')
@@ -203,13 +228,14 @@ function ChatPageContent() {
         body: JSON.stringify({ targetUserId: targetUser.user_id }),
       })
       const json = await res.json()
+      if (requestSeq !== dmRequestSeqRef.current) return
       if (!res.ok || !json.conversationId) {
         toast.error(json.error || t('chat.failedOpenChat'))
         return
       }
       setActiveConvId(json.conversationId)
-      fetchMessages(json.conversationId)
     } catch {
+      if (requestSeq !== dmRequestSeqRef.current) return
       toast.error(t('chat.failedOpenDm'))
     }
   }, [currentHousehold, userProfile, t])
@@ -218,8 +244,10 @@ function ChatPageContent() {
   useEffect(() => {
     if (!dmUserId || loading || !userProfile || members.length === 0) return
     if (dmUserId === userProfile.user_id) return
+    if (openedDmRef.current === dmUserId) return
     const target = members.find((m) => m.user_id === dmUserId)
     if (target) {
+      openedDmRef.current = dmUserId
       shouldAutoScrollRef.current = true
       selectDmUser(target)
     }
@@ -442,7 +470,11 @@ function ChatPageContent() {
                   />
                   <div className="min-w-0">
                     <h3 className="font-medium text-sm truncate">{selectedDmUser?.full_name}</h3>
-                    <p className="text-[10px] text-emerald-500">{t('chat.privateMessage')}</p>
+                    {selectedDmUser?.user_id ? (
+                      <PresenceLabel userId={selectedDmUser.user_id} />
+                    ) : (
+                      <p className="text-[10px] text-muted-foreground">{t('chat.privateMessage')}</p>
+                    )}
                   </div>
                 </>
               )}
@@ -452,7 +484,9 @@ function ChatPageContent() {
 
 
           <div ref={messagesScrollRef} className="flex-1 overflow-y-auto p-4 space-y-4 bg-secondary/20 min-h-0">
-            {messages.length === 0 ? (
+            {messagesLoading ? (
+              <div className="text-center py-16 text-muted-foreground text-sm">{t('chat.loading')}</div>
+            ) : messages.length === 0 ? (
               <div className="text-center py-16 text-muted-foreground space-y-2">
                 <MessageSquare className="h-8 w-8 mx-auto opacity-40" />
                 <p className="text-sm">
