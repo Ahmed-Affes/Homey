@@ -21,18 +21,18 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import type { Task, Profile } from '@/types/database'
+import type { Task, Profile, UserRole } from '@/types/database'
 import { useMemo } from 'react'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import {
   getAssigneeRecord,
-  isTaskCreator,
   creatorName,
   deriveTaskStatus,
   assigneeProgress,
   publisherSummary,
   isPublisherPartialComplete,
   isPublisherFullyRewarded,
+  canReviewTask,
 } from '@/lib/tasks/taskHelpers'
 
 type ColumnId = 'pending' | 'in_progress' | 'completed' | 'approved'
@@ -70,6 +70,7 @@ interface TaskDetailDialogProps {
   onOpenChange: (open: boolean) => void
   members: Profile[]
   currentUserId?: string
+  currentUserRole?: UserRole | string | null
   canEdit?: boolean
   canDelete?: boolean
   onStartTask: (task: Task) => void
@@ -93,6 +94,7 @@ export function TaskDetailDialog({
   onOpenChange,
   members,
   currentUserId,
+  currentUserRole,
   onStartTask,
   onCompleteRequest,
   onApproveAssignee,
@@ -119,11 +121,11 @@ export function TaskDetailDialog({
     derivedStatus !== 'completed'
 
   const myAssignee = getAssigneeRecord(task, currentUserId)
-  const isCreator = isTaskCreator(task, currentUserId)
+  const canReview = canReviewTask(task, currentUserId, currentUserRole)
   const publisher = creatorName(task, members)
   const pubSummary = publisherSummary(task)
-  const publisherPartial = isPublisherPartialComplete(task, currentUserId)
-  const publisherDone = isPublisherFullyRewarded(task, currentUserId)
+  const publisherPartial = isPublisherPartialComplete(task, currentUserId, currentUserRole)
+  const publisherDone = isPublisherFullyRewarded(task, currentUserId, currentUserRole)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -245,7 +247,7 @@ export function TaskDetailDialog({
                           <p className="text-sm font-medium truncate">{m.full_name}</p>
                           <p className="text-[10px] text-muted-foreground">{getRoleLabelI18n(m.role, t)} · {t(statusKey)}</p>
                         </div>
-                        {isCreator && a.status === 'completed' && (
+                        {canReview && a.status === 'completed' && (
                           <Button
                             size="sm"
                             className="h-8 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white shrink-0"
@@ -272,6 +274,13 @@ export function TaskDetailDialog({
                               <Paperclip className="h-3.5 w-3.5" />
                               {'file_name' in proof && proof.file_name ? proof.file_name : t('tasks.proofFileLink')}
                             </a>
+                          ) : proof.kind === 'audio' ? (
+                            <div className="space-y-1">
+                              <audio controls src={proof.content} className="w-full h-9" />
+                              {'file_name' in proof && proof.file_name && (
+                                <p className="text-[10px] text-muted-foreground">{proof.file_name}</p>
+                              )}
+                            </div>
                           ) : (
                             <p className="text-xs text-muted-foreground whitespace-pre-wrap">{proof.content}</p>
                           )}
@@ -305,7 +314,7 @@ export function TaskDetailDialog({
               )}
             </div>
           )}
-          {isCreator && publisherPartial && (
+          {canReview && publisherPartial && (
             <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3 space-y-1">
               <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4" />
@@ -316,7 +325,7 @@ export function TaskDetailDialog({
               )}
             </div>
           )}
-          {isCreator && publisherDone && (
+          {canReview && publisherDone && (
             <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3">
               <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4" /> {t('tasks.allMembersRewarded')}
@@ -345,7 +354,7 @@ export function TaskDetailDialog({
               <span className="text-sm font-medium">{t('tasks.completedAwarded')}</span>
             </div>
           )}
-          {!myAssignee && isCreator && derivedStatus === 'completed' && (
+          {!myAssignee && canReview && derivedStatus === 'completed' && (
             <p className="text-xs text-center text-muted-foreground py-2">{t('tasks.reviewAssigneeProof')}</p>
           )}
         </div>

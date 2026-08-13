@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { canApproveTask } from '@/lib/contentPermissions'
 import { deriveTaskStatus } from '@/lib/tasks/taskHelpers'
 import { emitHouseholdNotification } from '@/lib/notifications/server'
-import type { TaskProofType } from '@/types/database'
+import type { TaskProofType, UserRole } from '@/types/database'
 
 type ProofItem = {
-  kind: 'photo' | 'text' | 'note' | 'file'
+  kind: 'photo' | 'text' | 'note' | 'file' | 'audio'
   content: string
   created_at: string
   file_name?: string
@@ -19,7 +20,7 @@ async function getAuthContext() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('full_name, household_id')
+    .select('full_name, household_id, role')
     .eq('user_id', user.id)
     .maybeSingle()
 
@@ -33,15 +34,17 @@ async function uploadProofFiles(
   taskId: string,
   userId: string,
   files: File[],
-  kind: 'photo' | 'file'
+  kind: 'photo' | 'file' | 'audio'
 ) {
-  const uploaded: Array<{ url: string; fileName: string; kind: 'photo' | 'file' }> = []
+  const uploaded: Array<{ url: string; fileName: string; kind: 'photo' | 'file' | 'audio' }> = []
   for (const file of files) {
     if (!file.size) continue
-    const ext = file.name.split('.').pop() || (kind === 'photo' ? 'jpg' : 'bin')
+    const ext = file.name.split('.').pop() || (kind === 'photo' ? 'jpg' : kind === 'audio' ? 'webm' : 'bin')
     const path = `${taskId}/${userId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
     const buffer = Buffer.from(await file.arrayBuffer())
-    const contentType = file.type || (kind === 'photo' ? 'image/jpeg' : 'application/octet-stream')
+    const contentType =
+      file.type ||
+      (kind === 'photo' ? 'image/jpeg' : kind === 'audio' ? 'audio/webm' : 'application/octet-stream')
 
     let { error } = await supabase.storage.from('task-proofs').upload(path, buffer, {
       contentType,
@@ -69,15 +72,19 @@ function validateProof(
   proofType: TaskProofType,
   photos: File[],
   files: File[],
+  audioFiles: File[],
   textProof: string
 ) {
   if (proofType === 'none') return null
   if (proofType === 'photo' && photos.length === 0) return 'Add at least one photo as proof'
   if (proofType === 'file' && files.length === 0) return 'Attach at least one file as proof'
-  if (proofType === 'media' && photos.length === 0 && files.length === 0) {
-    return 'Add a photo or file as proof'
+  if (proofType === 'audio' && audioFiles.length === 0) return 'Record or attach a voice message as proof'
+  if (proofType === 'media') {
+    const hasProof =
+      photos.length > 0 || files.length > 0 || audioFiles.length > 0 || textProof.trim().length > 0
+    if (!hasProof) return 'Add a photo, file, voice message, or written answer as proof'
   }
-  if (proofType === 'text' && !textProof) return 'Written proof is required'
+  if (proofType === 'text' && !textProof.trim()) return 'Written proof is required'
   return null
 }
 
@@ -103,6 +110,7 @@ export async function POST(request: Request) {
       const textProof = String(form.get('textProof') || '').trim()
       const photos = form.getAll('photos').filter((f): f is File => f instanceof File && f.size > 0)
       const files = form.getAll('files').filter((f): f is File => f instanceof File && f.size > 0)
+      const audioFiles = form.getAll('audio').filter((f): f is File => f instanceof File && f.size > 0)
 
       const { data: task } = await supabase
         .from('tasks')
@@ -119,8 +127,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'You cannot complete this chore right now' }, { status: 403 })
       }
 
-      const proofType = (task.proof_type ?? 'photo') as TaskProofType
-      const proofError = validateProof(proofType, photos, files, textProof)
+      const proofType = (task.proof_type ?? 'none') as TaskProofType
+      const proofError = validateProof(proofType, photos, files, audioFiles, textProof)
       if (proofError) return NextResponse.json({ error: proofError }, { status: 400 })
 
       const now = new Date().toISOString()
@@ -135,12 +143,18 @@ export async function POST(request: Request) {
       const fileUploads = files.length
         ? await uploadProofFiles(supabase, admin, taskId, user.id, files, 'file')
         : []
+      const audioUploads = audioFiles.length
+        ? await uploadProofFiles(supabase, admin, taskId, user.id, audioFiles, 'audio')
+        : []
 
       for (const item of photoUploads) {
         proofItems.push({ kind: 'photo', content: item.url, created_at: now, file_name: item.fileName })
       }
       for (const item of fileUploads) {
         proofItems.push({ kind: 'file', content: item.url, created_at: now, file_name: item.fileName })
+      }
+      for (const item of audioUploads) {
+        proofItems.push({ kind: 'audio', content: item.url, created_at: now, file_name: item.fileName })
       }
 
       const primaryPhoto = photoUploads[0]?.url ?? mine.photo_proof_url ?? null
@@ -226,8 +240,8 @@ export async function POST(request: Request) {
     }
 
     if (action === 'approve') {
-      if (task.created_by !== user.id) {
-        return NextResponse.json({ error: 'Only the publisher can approve' }, { status: 403 })
+      if (!canApproveTask(task.created_by, user.id, profile.role as UserRole)) {
+        return NextResponse.json({ error: 'Only a parent can approve completions' }, { status: 403 })
       }
       if (!assigneeUserId) {
         return NextResponse.json({ error: 'Assignee required' }, { status: 400 })

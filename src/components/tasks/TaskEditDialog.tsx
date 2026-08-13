@@ -44,7 +44,7 @@ export function TaskEditDialog({
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium')
   const [points, setPoints] = useState(10)
   const [dueDate, setDueDate] = useState('')
-  const [proofType, setProofType] = useState<TaskProofType>('photo')
+  const [proofType, setProofType] = useState<TaskProofType>('none')
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([])
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export function TaskEditDialog({
     setPriority(task.priority)
     setPoints(task.points)
     setDueDate(task.due_date ? task.due_date.slice(0, 10) : '')
-    setProofType((task.proof_type ?? 'photo') as TaskProofType)
+    setProofType((task.proof_type ?? 'none') as TaskProofType)
     setSelectedAssignees(task.assignees?.map((a) => a.user_id) ?? [])
   }, [task, open])
 
@@ -119,11 +119,12 @@ export function TaskEditDialog({
             <Select value={proofType} onValueChange={(v) => setProofType(v as TaskProofType)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
+                <SelectItem value="none">{t('tasks.proofTypeNone')}</SelectItem>
                 <SelectItem value="photo">{t('tasks.proofTypePhoto')}</SelectItem>
                 <SelectItem value="file">{t('tasks.proofTypeFile')}</SelectItem>
+                <SelectItem value="audio">{t('tasks.proofTypeAudio')}</SelectItem>
                 <SelectItem value="media">{t('tasks.proofTypeMedia')}</SelectItem>
                 <SelectItem value="text">{t('tasks.proofTypeText')}</SelectItem>
-                <SelectItem value="none">{t('tasks.proofTypeNone')}</SelectItem>
               </SelectContent>
             </Select>
           </div>

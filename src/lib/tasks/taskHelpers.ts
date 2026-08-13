@@ -1,4 +1,5 @@
-import type { Task, TaskAssignee, TaskStatus } from '@/types/database'
+import type { Task, TaskAssignee, TaskStatus, UserRole } from '@/types/database'
+import { isParent } from '@/lib/roles'
 
 export type AssigneeStatus = 'pending' | 'in_progress' | 'completed' | 'approved' | 'skipped'
 
@@ -38,6 +39,15 @@ export function isTaskCreator(task: Task, userId: string | undefined) {
   return !!userId && task.created_by === userId
 }
 
+/** Parents or the chore publisher can review and approve completions */
+export function canReviewTask(
+  task: Task,
+  userId: string | undefined,
+  role: UserRole | string | null | undefined
+): boolean {
+  return isParent(role) || isTaskCreator(task, userId)
+}
+
 export function isTaskAssignee(task: Task, userId: string | undefined) {
   return !!getAssigneeRecord(task, userId)
 }
@@ -68,18 +78,22 @@ function assigneeStatusToColumn(status: AssigneeStatus): TaskColumnId {
   return 'pending'
 }
 
-/** Board column is personal for assignees; creators see review / rewarded / waiting states. */
-export function getTaskColumnForUser(task: Task, userId: string | undefined): TaskColumnId {
-  const isCreator = isTaskCreator(task, userId)
+/** Board column is personal for assignees; reviewers see review / rewarded / waiting states. */
+export function getTaskColumnForUser(
+  task: Task,
+  userId: string | undefined,
+  role?: UserRole | string | null | undefined
+): TaskColumnId {
+  const canReview = canReviewTask(task, userId, role)
   const awaiting = assigneesAwaitingApproval(task).length
   const progress = assigneeProgress(task.assignees)
   const mine = getAssigneeRecord(task, userId)
 
-  if (isCreator && awaiting > 0) return 'completed'
+  if (canReview && awaiting > 0) return 'completed'
 
   if (mine) return assigneeStatusToColumn(mine.status)
 
-  if (isCreator) {
+  if (canReview) {
     if (progress.approved === progress.total && progress.total > 0) return 'approved'
     if (progress.approved > 0) return 'approved'
     return 'pending'
@@ -89,14 +103,22 @@ export function getTaskColumnForUser(task: Task, userId: string | undefined): Ta
   return (status === 'completed' ? 'completed' : status) as TaskColumnId
 }
 
-export function isPublisherPartialComplete(task: Task, userId: string | undefined) {
-  if (!isTaskCreator(task, userId)) return false
+export function isPublisherPartialComplete(
+  task: Task,
+  userId: string | undefined,
+  role?: UserRole | string | null | undefined
+) {
+  if (!canReviewTask(task, userId, role)) return false
   const p = assigneeProgress(task.assignees)
   return p.approved > 0 && p.approved < p.total
 }
 
-export function isPublisherFullyRewarded(task: Task, userId: string | undefined) {
-  if (!isTaskCreator(task, userId)) return false
+export function isPublisherFullyRewarded(
+  task: Task,
+  userId: string | undefined,
+  role?: UserRole | string | null | undefined
+) {
+  if (!canReviewTask(task, userId, role)) return false
   const p = assigneeProgress(task.assignees)
   return p.total > 0 && p.approved === p.total
 }

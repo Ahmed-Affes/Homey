@@ -21,10 +21,9 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Task, TaskProofType } from '@/types/database'
 import { emitNotification } from '@/lib/notifications/client'
 import { useTranslation } from '@/components/providers/I18nProvider'
-import { canDeleteContent, canEditTaskMetadata } from '@/lib/contentPermissions'
+import { canDeleteContent, canEditTaskMetadata, canPublishTask, canApproveTask } from '@/lib/contentPermissions'
 import {
   getAssigneeRecord,
-  isTaskCreator,
   assigneesAwaitingApproval,
   assigneeProgress,
   publisherSummary,
@@ -58,7 +57,7 @@ export default function TasksPage() {
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium')
   const [points, setPoints] = useState(10)
   const [dueDate, setDueDate] = useState('')
-  const [proofType, setProofType] = useState<TaskProofType>('photo')
+  const [proofType, setProofType] = useState<TaskProofType>('none')
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([])
 
   const userId = userProfile?.user_id
@@ -146,7 +145,7 @@ export default function TasksPage() {
     setPriority('medium')
     setPoints(10)
     setDueDate('')
-    setProofType('photo')
+    setProofType('none')
     setSelectedAssignees([])
   }
 
@@ -158,9 +157,16 @@ export default function TasksPage() {
   const canDeleteTask = (task: Task) =>
     canDeleteContent(task.created_by, userId, userProfile?.role)
 
+  const userRole = userProfile?.role
+  const canCreateChore = canPublishTask(userRole)
+
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !currentHousehold || !userProfile) return
+    if (!canCreateChore) {
+      toast.error(t('tasks.parentOnlyCreate'))
+      return
+    }
     if (selectedAssignees.length === 0) {
       toast.error(t('tasks.assigneeRequired'))
       return
@@ -237,6 +243,7 @@ export default function TasksPage() {
       form.append('textProof', payload.textProof)
       payload.photos.forEach((file) => form.append('photos', file))
       payload.files.forEach((file) => form.append('files', file))
+      payload.audioFiles.forEach((file) => form.append('audio', file))
 
       setUploadProgress(40)
       const res = await fetch('/api/tasks/action', { method: 'POST', body: form })
@@ -258,8 +265,8 @@ export default function TasksPage() {
   }
 
   const approveAssignee = async (taskObj: Task, assigneeUserId: string) => {
-    if (!isTaskCreator(taskObj, userId)) {
-      toast.error(t('tasks.creatorOnlyApprove'))
+    if (!canApproveTask(taskObj.created_by, userId, userRole)) {
+      toast.error(t('tasks.parentOnlyApprove'))
       return
     }
     const assignee = taskObj.assignees?.find((a) => a.user_id === assigneeUserId)
@@ -403,6 +410,7 @@ export default function TasksPage() {
         title={t('tasks.title')}
         description={t('tasks.description')}
         actions={
+          canCreateChore ? (
           <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); if (!open) resetForm() }}>
             <DialogTrigger className="teal-btn-primary h-9 px-4 text-sm rounded-lg gap-2 inline-flex items-center">
               <Plus className="h-4 w-4" /> {t('tasks.addChore')}
@@ -432,19 +440,27 @@ export default function TasksPage() {
               />
             </DialogContent>
           </Dialog>
+          ) : undefined
         }
       />
 
       <RewardPeriodPanel />
 
       {!loading && tasks.length === 0 ? (
-        <EmptyState icon={CheckSquare} title={t('tasks.boardEmpty')} description={t('tasks.boardEmptyDesc')} actionLabel={t('tasks.addChore')} onAction={() => setIsCreateOpen(true)} />
+        <EmptyState
+          icon={CheckSquare}
+          title={t('tasks.boardEmpty')}
+          description={canCreateChore ? t('tasks.boardEmptyDesc') : t('tasks.boardEmptyMemberDesc')}
+          actionLabel={canCreateChore ? t('tasks.addChore') : undefined}
+          onAction={canCreateChore ? () => setIsCreateOpen(true) : undefined}
+        />
       ) : (
         <TaskKanbanView
           tasks={tasks}
           archivedTasks={archivedTasks}
           members={members}
           currentUserId={userId}
+          currentUserRole={userRole}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onStartTask={handleStartTask}
@@ -461,6 +477,7 @@ export default function TasksPage() {
         onOpenChange={setIsDetailOpen}
         members={members}
         currentUserId={userId}
+        currentUserRole={userRole}
         canEdit={selectedTask ? canEditTask(selectedTask) : false}
         canDelete={selectedTask ? canDeleteTask(selectedTask) : false}
         onStartTask={handleStartTask}

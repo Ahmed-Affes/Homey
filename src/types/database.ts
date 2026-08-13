@@ -73,7 +73,7 @@ export interface Message {
   sender?: Profile
 }
 
-export type TaskProofType = 'photo' | 'text' | 'none' | 'file' | 'media'
+export type TaskProofType = 'photo' | 'text' | 'none' | 'file' | 'media' | 'audio'
 export type TaskCompletionMode = 'any' | 'all'
 export type AssigneeStatus = 'pending' | 'in_progress' | 'completed' | 'approved' | 'skipped'
 
@@ -110,7 +110,7 @@ export interface TaskAssignee {
 }
 
 export type ProofItem = {
-  kind: 'photo' | 'text' | 'note' | 'file'
+  kind: 'photo' | 'text' | 'note' | 'file' | 'audio'
   content: string
   created_at: string
   file_name?: string

@@ -15,6 +15,7 @@ import { PageTransition } from '@/components/design/motion'
 import { DashboardBento } from '@/components/dashboard/DashboardBento'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { getRewardPeriodStart } from '@/lib/rewards/rewardPeriod'
+import { canPublishTask } from '@/lib/contentPermissions'
 
 function taskStatusLabel(status: string, t: (key: string) => string): string {
   const map: Record<string, string> = {
@@ -284,11 +285,13 @@ export default function DashboardPage() {
           <Button onClick={handleCopyInviteCode} variant="outline" size="sm" className="rounded-lg gap-1.5 text-xs w-full sm:w-auto">
             <Copy className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{t('dashboard.copyInvite')}</span>
           </Button>
+          {canPublishTask(userProfile?.role) && (
           <Link href="/tasks" className="w-full sm:w-auto">
             <Button className="teal-btn-primary h-9 px-4 text-xs rounded-lg gap-1.5 w-full sm:w-auto">
               {t('dashboard.addChore')} <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </Button>
             </Link>
+          )}
         </div>
         <DashboardBento
           greeting={greetingTime}

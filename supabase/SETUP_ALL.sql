@@ -218,7 +218,7 @@ alter table tasks add column if not exists completion_mode text not null default
 
 alter table tasks drop constraint if exists tasks_proof_type_check;
 alter table tasks add constraint tasks_proof_type_check
-  check (proof_type in ('photo', 'text', 'none', 'file', 'media'));
+  check (proof_type in ('photo', 'text', 'none', 'file', 'media', 'audio'));
 
 alter table task_assignees drop constraint if exists task_assignees_status_check;
 alter table task_assignees add constraint task_assignees_status_check
@@ -517,3 +517,20 @@ create policy "Owners and admins can insert reward period results"
 alter table profiles
   add column if not exists gender text
   check (gender is null or gender in ('female', 'male', 'other', 'prefer_not_to_say'));
+
+-- Task proof audio + parent-only chore creation
+alter table tasks drop constraint if exists tasks_proof_type_check;
+alter table tasks add constraint tasks_proof_type_check
+  check (proof_type in ('photo', 'text', 'none', 'file', 'media', 'audio'));
+
+drop policy if exists "Household members can create tasks" on tasks;
+create policy "Parents can create tasks"
+  on tasks for insert
+  with check (
+    exists (
+      select 1 from profiles p
+      where p.user_id = auth.uid()
+        and p.household_id = tasks.household_id
+        and p.role in ('owner', 'admin')
+    )
+  );

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Task } from '@/types/database'
-import type { Profile } from '@/types/database'
+import type { Profile, UserRole } from '@/types/database'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { UserAvatar } from '@/components/ui/UserAvatar'
@@ -24,7 +24,6 @@ import { Input } from '@/components/ui/input'
 import { Search } from 'lucide-react'
 import {
   getAssigneeRecord,
-  isTaskCreator,
   creatorName,
   assigneesAwaitingApproval,
   assigneeProgress,
@@ -33,6 +32,7 @@ import {
   isPublisherPartialComplete,
   isPublisherFullyRewarded,
   publisherSummary,
+  canReviewTask,
 } from '@/lib/tasks/taskHelpers'
 import { useTranslation } from '@/components/providers/I18nProvider'
 
@@ -67,6 +67,7 @@ interface TaskKanbanViewProps {
   archivedTasks?: Task[]
   members: Profile[]
   currentUserId?: string
+  currentUserRole?: UserRole | string | null
   searchQuery: string
   onSearchChange: (q: string) => void
   onStartTask: (task: Task) => void
@@ -81,6 +82,7 @@ function TaskCard({
   col,
   members,
   currentUserId,
+  currentUserRole,
   idx,
   onStartTask,
   onCompleteRequest,
@@ -92,6 +94,7 @@ function TaskCard({
   col: ColumnDef
   members: Profile[]
   currentUserId?: string
+  currentUserRole?: UserRole | string | null
   idx: number
   onStartTask: (task: Task) => void
   onCompleteRequest: (task: Task) => void
@@ -100,11 +103,11 @@ function TaskCard({
   t: (key: string, params?: Record<string, string | number>) => string
 }) {
   const myAssignee = getAssigneeRecord(task, currentUserId)
-  const isCreator = isTaskCreator(task, currentUserId)
+  const canReview = canReviewTask(task, currentUserId, currentUserRole)
   const awaitingCount = assigneesAwaitingApproval(task).length
   const progress = assigneeProgress(task.assignees)
-  const publisherPartial = isPublisherPartialComplete(task, currentUserId)
-  const publisherDone = isPublisherFullyRewarded(task, currentUserId)
+  const publisherPartial = isPublisherPartialComplete(task, currentUserId, currentUserRole)
+  const publisherDone = isPublisherFullyRewarded(task, currentUserId, currentUserRole)
   const pubSummary = publisherSummary(task)
   const publisher = creatorName(task, members)
   const isOverdue =
@@ -156,7 +159,7 @@ function TaskCard({
               {task.overdue_at ? t('tasks.overduePenalty', { n: myPenalty || Math.max(1, Math.floor(task.points / 2)) }) : t('tasks.overdue')}
             </Badge>
           )}
-          {isCreator && awaitingCount > 0 && col.id !== 'completed' && (
+          {canReview && awaitingCount > 0 && col.id !== 'completed' && (
             <Badge className="text-[9px] h-4 px-1 bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/25">
               {t('tasks.approvalsWaiting', { n: awaitingCount })}
             </Badge>
@@ -200,7 +203,7 @@ function TaskCard({
             {t('tasks.markComplete')}
           </Button>
         )}
-        {col.id === 'completed' && isCreator && awaitingCount > 0 && (
+        {col.id === 'completed' && canReview && awaitingCount > 0 && (
           <Button
             size="sm"
             className="w-full h-8 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white rounded-md gap-1"
@@ -209,11 +212,11 @@ function TaskCard({
             <ShieldCheck className="h-3 w-3" /> {awaitingCount > 1 ? t('tasks.reviewCompletions', { n: awaitingCount }) : t('tasks.approveAward')}
           </Button>
         )}
-        {col.id === 'completed' && myAssignee?.status === 'completed' && !isCreator && (
-          <p className="text-[10px] text-center text-muted-foreground py-1">{t('tasks.waitingPublisher')}</p>
+        {col.id === 'completed' && myAssignee?.status === 'completed' && !canReview && (
+          <p className="text-[10px] text-center text-muted-foreground py-1">{t('tasks.waitingParent')}</p>
         )}
-        {col.id === 'completed' && !myAssignee && !isCreator && (
-          <p className="text-[10px] text-center text-muted-foreground py-1">{t('tasks.waitingPublisher')}</p>
+        {col.id === 'completed' && !myAssignee && !canReview && (
+          <p className="text-[10px] text-center text-muted-foreground py-1">{t('tasks.waitingParent')}</p>
         )}
         {col.id === 'approved' && publisherPartial && (
           <div className="space-y-1.5">
@@ -237,7 +240,7 @@ function TaskCard({
             <CheckCircle2 className="h-3.5 w-3.5" /> {t('tasks.pointsAwarded')}
           </div>
         )}
-        {col.id === 'pending' && isCreator && !myAssignee && pubSummary.stillWorking > 0 && pubSummary.approved === 0 && (
+        {col.id === 'pending' && canReview && !myAssignee && pubSummary.stillWorking > 0 && pubSummary.approved === 0 && (
           <p className="text-[10px] text-center text-muted-foreground py-1">{t('tasks.publisherWaitingStart', { n: pubSummary.stillWorking })}</p>
         )}
       </div>
@@ -250,6 +253,7 @@ function ColumnPanel({
   tasks,
   members,
   currentUserId,
+  currentUserRole,
   onStartTask,
   onCompleteRequest,
   onApproveRequest,
@@ -261,6 +265,7 @@ function ColumnPanel({
   tasks: Task[]
   members: Profile[]
   currentUserId?: string
+  currentUserRole?: UserRole | string | null
   onStartTask: (task: Task) => void
   onCompleteRequest: (task: Task) => void
   onApproveRequest?: (task: Task) => void
@@ -290,6 +295,7 @@ function ColumnPanel({
               col={col}
               members={members}
               currentUserId={currentUserId}
+              currentUserRole={currentUserRole}
               idx={idx}
               onStartTask={onStartTask}
               onCompleteRequest={onCompleteRequest}
@@ -309,6 +315,7 @@ export function TaskKanbanView({
   archivedTasks = [],
   members,
   currentUserId,
+  currentUserRole,
   searchQuery,
   onSearchChange,
   onStartTask,
@@ -331,11 +338,11 @@ export function TaskKanbanView({
   const byColumn = useMemo(() => {
     const map: Record<ColumnId, Task[]> = { pending: [], in_progress: [], completed: [], approved: [] }
     filtered.forEach((task) => {
-      const col = getTaskColumnForUser(task, currentUserId)
+      const col = getTaskColumnForUser(task, currentUserId, currentUserRole)
       if (map[col]) map[col].push(task)
     })
     return map
-  }, [filtered, currentUserId])
+  }, [filtered, currentUserId, currentUserRole])
 
   useEffect(() => {
     const firstWithTasks = COLUMNS.find((c) => byColumn[c.id].length > 0)
@@ -357,10 +364,10 @@ export function TaskKanbanView({
     now.setHours(0, 0, 0, 0)
     return filtered.filter((t) => {
       if (!t.due_date || new Date(t.due_date) >= now) return false
-      const col = getTaskColumnForUser(t, currentUserId)
+      const col = getTaskColumnForUser(t, currentUserId, currentUserRole)
       return col !== 'approved' && col !== 'completed'
     }).length
-  }, [filtered, currentUserId])
+  }, [filtered, currentUserId, currentUserRole])
 
   const memberWorkload = useMemo(() => {
     return members
@@ -451,6 +458,7 @@ export function TaskKanbanView({
                     tasks={byColumn[mobileColumn]}
                     members={members}
                     currentUserId={currentUserId}
+                    currentUserRole={currentUserRole}
                     onStartTask={onStartTask}
                     onCompleteRequest={onCompleteRequest}
                     onApproveRequest={onApproveRequest}
@@ -470,6 +478,7 @@ export function TaskKanbanView({
                   tasks={byColumn[col.id]}
                   members={members}
                   currentUserId={currentUserId}
+                  currentUserRole={currentUserRole}
                   onStartTask={onStartTask}
                   onCompleteRequest={onCompleteRequest}
                   onApproveRequest={onApproveRequest}

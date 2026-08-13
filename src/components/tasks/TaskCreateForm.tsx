@@ -71,11 +71,12 @@ export function TaskCreateForm({
           <Select value={proofType} onValueChange={(v) => onProofTypeChange(v as TaskProofType)}>
             <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
             <SelectContent>
+              <SelectItem value="none">{t('tasks.proofTypeNone')}</SelectItem>
               <SelectItem value="photo">{t('tasks.proofTypePhoto')}</SelectItem>
               <SelectItem value="file">{t('tasks.proofTypeFile')}</SelectItem>
+              <SelectItem value="audio">{t('tasks.proofTypeAudio')}</SelectItem>
               <SelectItem value="media">{t('tasks.proofTypeMedia')}</SelectItem>
               <SelectItem value="text">{t('tasks.proofTypeText')}</SelectItem>
-              <SelectItem value="none">{t('tasks.proofTypeNone')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
