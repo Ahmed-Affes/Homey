@@ -41,7 +41,7 @@ export default function FamilyPage() {
   const handleRegenerateCode = async () => {
     if (!currentHousehold) return
     if (!isOwner(actorRole)) {
-      toast.error(t('family.onlyOwnerRegenerate'))
+      toast.error(t('family.onlyLeadParentRegenerate'))
       return
     }
     setRegenerating(true)

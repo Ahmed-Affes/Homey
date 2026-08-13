@@ -106,9 +106,9 @@ const FAQ: { id: string; category: Exclude<FaqCategory, 'all'>; q: string; a: st
   { id: 'free', category: 'start', q: 'Is Homey really free?', a: 'Yes — no credit card, no ads, no premium tier. Built for families, not investors.' },
   { id: 'invite', category: 'start', q: 'How do I invite my family?', a: 'Create a household and share your 8-character code or invite link. Members join in seconds from any device.' },
   { id: 'setup', category: 'start', q: 'How long does setup take?', a: 'About 30 seconds to create a household. Add chores, lists, or calendar events whenever you are ready — nothing is required upfront.' },
-  { id: 'join', category: 'start', q: 'Can I join an existing household?', a: 'Yes. Use the invite code or link from your family owner. You land straight in the shared hub — no duplicate setup.' },
+  { id: 'join', category: 'start', q: 'Can I join an existing household?', a: 'Yes. Use the invite code or link from a parent in your family. You land straight in the shared hub — no duplicate setup.' },
   { id: 'kids', category: 'family', q: 'Can kids have accounts?', a: 'Yes. Child roles with limited permissions; parents can upgrade them when they are ready for more responsibility.' },
-  { id: 'roles', category: 'family', q: 'What is the difference between owner and member?', a: 'Owners manage household settings, invite codes, and member roles. Members participate in chores, lists, chat, and calendar — with permissions set by the owner.' },
+  { id: 'roles', category: 'family', q: 'What is the difference between parents and adults?', a: 'Parents manage household settings, invite codes, and member roles. Adults and kids participate in chores, lists, chat, and calendar — with permissions set by parents.' },
   { id: 'multiple', category: 'family', q: 'Can I be in more than one household?', a: 'You can join multiple households (e.g. your home and a grandparents house) and switch between them from settings.' },
   { id: 'mobile', category: 'features', q: 'Does it work on phones?', a: 'Fully responsive on iPhone, Android, and tablets. Add to your home screen for an app-like experience with push notifications.' },
   { id: 'points', category: 'features', q: 'How do chore points work?', a: 'Assign point values to tasks. When a chore is completed and approved, points go to the member — visible on the family leaderboard.' },
@@ -116,7 +116,7 @@ const FAQ: { id: string; category: Exclude<FaqCategory, 'all'>; q: string; a: st
   { id: 'meals', category: 'features', q: 'Does the meal planner link to groceries?', a: 'Plan who cooks each night, collect dinner wishes, and send missing ingredients to your grocery list in one tap.' },
   { id: 'notifications', category: 'features', q: 'Do you support push notifications?', a: 'Yes — for new chores, chat messages, calendar reminders, and approvals. Enable them when you add Homey to your home screen.' },
   { id: 'private', category: 'privacy', q: 'Is my household data private?', a: 'Each household is isolated. Only invited members can see your lists, tasks, chat, and calendar. We do not sell data or show ads.' },
-  { id: 'delete', category: 'privacy', q: 'Can I delete my account?', a: 'Yes, from settings. You can leave a household or delete your profile entirely. Owners can dissolve a household when needed.' },
+  { id: 'delete', category: 'privacy', q: 'Can I delete my account?', a: 'Yes, from settings. You can leave a household or delete your profile entirely. Parents can dissolve a household when needed.' },
 ]
 
 function PreviewPanel({ tab }: { tab: PreviewTab }) {
@@ -530,7 +530,7 @@ export function LandingView() {
             <div className="grid md:grid-cols-3 gap-6 sm:gap-8 relative">
               <div className="hidden md:block absolute top-8 left-[20%] right-[20%] h-px bg-gradient-to-r from-transparent via-indigo-500/30 to-transparent" />
               {[
-                { step: '01', title: 'Create or join', desc: 'Start a household as owner, or enter a family invite code.', icon: Users },
+                { step: '01', title: 'Create or join', desc: 'Start a household as a parent, or enter a family invite code.', icon: Users },
                 { step: '02', title: 'Set up your hub', desc: 'Add chores, plan meals, share lists, and put events on the calendar.', icon: CircleDot },
                 { step: '03', title: 'Stay in sync', desc: 'Realtime updates, push notifications, and presence — everyone aligned.', icon: Zap },
               ].map((item) => (

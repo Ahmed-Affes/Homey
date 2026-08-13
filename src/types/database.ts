@@ -7,6 +7,8 @@ export type ConversationType = 'group' | 'private'
 
 export type PresenceMode = 'online' | 'away' | 'invisible' | 'dnd' | 'sleeping'
 
+export type ProfileGender = 'female' | 'male' | 'other' | 'prefer_not_to_say'
+
 export interface Profile {
   id: string
   user_id: string
@@ -20,6 +22,7 @@ export interface Profile {
   email_notifications?: boolean
   last_seen_at?: string | null
   presence_mode?: PresenceMode
+  gender?: ProfileGender | null
   created_at: string
 }
 

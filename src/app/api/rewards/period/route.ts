@@ -27,7 +27,7 @@ export async function POST() {
     if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     if (!isOwnerOrAdmin(ctx.membership.role)) {
-      return NextResponse.json({ error: 'Only parents or the household owner can announce winners.' }, { status: 403 })
+      return NextResponse.json({ error: 'Only parents can announce winners.' }, { status: 403 })
     }
 
     const admin = createAdminClient()
@@ -108,7 +108,7 @@ export async function PATCH(req: Request) {
     if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     if (!isOwnerOrAdmin(ctx.membership.role)) {
-      return NextResponse.json({ error: 'Only parents or the household owner can change reward settings.' }, { status: 403 })
+      return NextResponse.json({ error: 'Only parents can change reward settings.' }, { status: 403 })
     }
 
     const body = await req.json() as { reward_period_type?: RewardPeriodType }

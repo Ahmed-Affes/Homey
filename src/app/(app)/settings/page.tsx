@@ -16,6 +16,7 @@ import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm'
 import { useRouter } from 'next/navigation'
 import { LogOut } from 'lucide-react'
 import { canManageHousehold, canSelfUpgradeToAdult } from '@/lib/roles'
+import type { ProfileGender } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import {
@@ -37,6 +38,7 @@ export default function SettingsPage() {
 
   const [fullName, setFullName] = useState(userProfile?.full_name || '')
   const [avatarUrl, setAvatarUrl] = useState(userProfile?.avatar_url || '')
+  const [gender, setGender] = useState<ProfileGender | ''>(userProfile?.gender || '')
   const [updatingProfile, setUpdatingProfile] = useState(false)
 
   const [householdName, setHouseholdName] = useState(currentHousehold?.name || '')
@@ -48,6 +50,13 @@ export default function SettingsPage() {
   const [pushSyncing, setPushSyncing] = useState(true)
   const [pushSupport, setPushSupport] = useState<Awaited<ReturnType<typeof getPushSupportDetailed>>>({ supported: false })
   const [pushPermission, setPushPermission] = useState<NotificationPermission>('default')
+
+  useEffect(() => {
+    if (!userProfile) return
+    setFullName(userProfile.full_name || '')
+    setAvatarUrl(userProfile.avatar_url || '')
+    setGender(userProfile.gender || '')
+  }, [userProfile?.user_id, userProfile?.full_name, userProfile?.avatar_url, userProfile?.gender])
 
   useEffect(() => {
     void (async () => {
@@ -98,10 +107,19 @@ export default function SettingsPage() {
     try {
       const { error } = await supabase
         .from('profiles')
-        .update({ full_name: fullName.trim(), avatar_url: avatarUrl.trim() || null })
+        .update({
+          full_name: fullName.trim(),
+          avatar_url: avatarUrl.trim() || null,
+          gender: gender || null,
+        })
         .eq('user_id', userProfile.user_id)
       if (error) throw error
-      setUserProfile({ ...userProfile, full_name: fullName.trim(), avatar_url: avatarUrl.trim() || null })
+      setUserProfile({
+        ...userProfile,
+        full_name: fullName.trim(),
+        avatar_url: avatarUrl.trim() || null,
+        gender: gender || null,
+      })
       toast.success(t('settings.profileUpdated'))
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('settings.failedProfile'))
@@ -209,6 +227,19 @@ export default function SettingsPage() {
                       <div className="space-y-2">
                         <Label className="text-xs font-medium">{t('settings.avatarUrl')}</Label>
                         <Input placeholder="https://..." value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} className="h-10" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-xs font-medium">{t('settings.gender')}</Label>
+                        <select
+                          value={gender}
+                          onChange={(e) => setGender(e.target.value as ProfileGender | '')}
+                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        >
+                          <option value="">{t('settings.genderPreferNot')}</option>
+                          <option value="female">{t('settings.genderFemale')}</option>
+                          <option value="male">{t('settings.genderMale')}</option>
+                          <option value="other">{t('settings.genderOther')}</option>
+                        </select>
                       </div>
                       <Button type="submit" disabled={updatingProfile} className="teal-btn-primary gap-2 rounded-lg">
                         <Save className="h-4 w-4" /> {updatingProfile ? t('common.saving') : t('settings.saveProfile')}

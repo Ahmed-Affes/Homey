@@ -48,7 +48,7 @@ export async function POST(request: Request) {
 
     if (mode === 'promote') {
       if (!isOwnerOrAdmin(actorProfile?.role)) {
-        return NextResponse.json({ error: 'Only owners or parents/admins can upgrade a child.' }, { status: 403 })
+        return NextResponse.json({ error: 'Only parents can upgrade a child.' }, { status: 403 })
       }
       if (targetProfile.household_id !== actorProfile?.household_id) {
         return NextResponse.json({ error: 'Member is not in your household.' }, { status: 403 })

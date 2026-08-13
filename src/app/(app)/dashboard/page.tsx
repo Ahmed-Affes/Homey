@@ -144,7 +144,7 @@ export default function DashboardPage() {
         const { data: prof } = await supabase.from('profiles').select('*').eq('user_id', user.id).single()
         if (prof) { profile = prof; setUserProfile(prof) }
         else {
-          const { data: newProf } = await supabase.from('profiles').upsert({ user_id: user.id, full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Owner', role: 'owner' }, { onConflict: 'user_id' }).select().single()
+          const { data: newProf } = await supabase.from('profiles').upsert({ user_id: user.id, full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Parent', role: 'owner' }, { onConflict: 'user_id' }).select().single()
           if (newProf) { profile = newProf; setUserProfile(newProf) }
         }
       }

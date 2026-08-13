@@ -122,7 +122,7 @@ export function RoleSetupForm() {
           <p className="text-[10px] text-muted-foreground leading-relaxed flex items-start gap-1.5">
             <Crown className="h-3 w-3 text-amber-500 shrink-0 mt-0.5" />
             <span>
-              <strong className="text-foreground font-medium">Owner</strong> is assigned automatically when you create a new household on the dashboard.
+              <strong className="text-foreground font-medium">Parent</strong> (household lead) is assigned automatically when you create a new household on the dashboard.
             </span>
           </p>
         </div>

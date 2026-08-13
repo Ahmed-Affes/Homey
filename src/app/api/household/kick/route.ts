@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     const actorRole = (actorMembership?.role ?? 'member') as UserRole
 
     if (!canRemoveMembers(actorRole)) {
-      return NextResponse.json({ error: 'Only owners or parents/admins can remove members.' }, { status: 403 })
+      return NextResponse.json({ error: 'Only parents can remove members.' }, { status: 403 })
     }
 
     const { data: targetMembership } = await admin
@@ -59,9 +59,9 @@ export async function POST(request: Request) {
 
     if (!canRemoveTargetMember(actorRole, targetRole)) {
       if (targetRole === 'owner') {
-        return NextResponse.json({ error: 'Cannot remove the household owner.' }, { status: 400 })
+        return NextResponse.json({ error: 'Cannot remove the lead parent.' }, { status: 400 })
       }
-      return NextResponse.json({ error: 'Only the owner can remove parents/admins.' }, { status: 403 })
+      return NextResponse.json({ error: 'Only the lead parent can remove other parents.' }, { status: 403 })
     }
 
     const { data: targetProfile } = await admin

@@ -1,9 +1,9 @@
 import type { UserRole } from '@/types/database'
 
-/** Human-readable labels for household roles */
+/** Human-readable labels — `owner` is a parent (household lead) in the database only */
 export const ROLE_LABELS: Record<UserRole, string> = {
-  owner: 'Owner',
-  admin: 'Parent / Admin',
+  owner: 'Parent',
+  admin: 'Parent',
   member: 'Adult',
   child: 'Child / Teen',
   guest: 'Guest',
@@ -11,10 +11,10 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 
 /** Short description of what each role can do */
 export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
-  owner: 'Created the household. Full control — invite codes, member management, and settings.',
-  admin: 'Parent or guardian. Can manage members, tasks, and household settings.',
-  member: 'Adult family member. Can use calendar, tasks, chat, and lists.',
-  child: 'Child or teen. Same access as adults; shown separately on the family roster.',
+  owner: 'Household lead — created the home. Full control over invites, members, and settings.',
+  admin: 'Parent — can manage chores, members, lists, and household settings.',
+  member: 'Adult family member. Calendar, tasks, chat, and lists.',
+  child: 'Child or teen in the family.',
   guest: 'Limited visitor access to the household.',
 }
 
@@ -34,30 +34,39 @@ export function getRoleLabelI18n(
   return translated === key ? getRoleLabel(role) : translated
 }
 
-export function isOwnerOrAdmin(role: UserRole | string | null | undefined): boolean {
+/** Parent roles (household lead + other parents) */
+export function isParent(role: UserRole | string | null | undefined): boolean {
   return role === 'owner' || role === 'admin'
 }
 
-export function isOwner(role: UserRole | string | null | undefined): boolean {
+/** @deprecated use isParent — kept for existing call sites */
+export function isOwnerOrAdmin(role: UserRole | string | null | undefined): boolean {
+  return isParent(role)
+}
+
+/** Household lead parent (created the household) — internal role `owner` */
+export function isLeadParent(role: UserRole | string | null | undefined): boolean {
   return role === 'owner'
 }
 
-/** Parent/admin or owner — manage household name, etc. */
-export function canManageHousehold(role: UserRole | string | null | undefined): boolean {
-  return isOwnerOrAdmin(role)
+/** @deprecated use isLeadParent */
+export function isOwner(role: UserRole | string | null | undefined): boolean {
+  return isLeadParent(role)
 }
 
-/** Only the household creator */
+export function canManageHousehold(role: UserRole | string | null | undefined): boolean {
+  return isParent(role)
+}
+
+/** Only the household lead parent can regenerate invite codes */
 export function canRegenerateInvite(role: UserRole | string | null | undefined): boolean {
   return role === 'owner'
 }
 
-/** Owner or parent/admin may remove other members */
 export function canRemoveMembers(role: UserRole | string | null | undefined): boolean {
-  return isOwnerOrAdmin(role)
+  return isParent(role)
 }
 
-/** Whether actor may remove a specific member */
 export function canRemoveTargetMember(
   actorRole: UserRole | string | null | undefined,
   targetRole: UserRole | string | null | undefined
@@ -68,12 +77,10 @@ export function canRemoveTargetMember(
   return true
 }
 
-/** Owner/admin can delete tasks & events created by others */
 export function canDeleteOthersContent(role: UserRole | string | null | undefined): boolean {
-  return isOwnerOrAdmin(role)
+  return isParent(role)
 }
 
-/** Roles selectable at signup (owner is assigned when you create a household) */
 export type SignupRole = 'admin' | 'member' | 'child'
 
 export const SIGNUP_ROLE_OPTIONS: {
@@ -83,7 +90,7 @@ export const SIGNUP_ROLE_OPTIONS: {
 }[] = [
   {
     value: 'admin',
-    label: 'Parent / Admin',
+    label: 'Parent',
     hint: 'Manage chores, members, and household settings',
   },
   {
@@ -104,14 +111,12 @@ export function isSignupRole(value: string | null | undefined): value is SignupR
   return !!value && SIGNUP_ROLES.includes(value as SignupRole)
 }
 
-/** Map profile role → household member role when joining via invite */
 export function resolveJoinRole(profileRole: UserRole | string | null | undefined): UserRole {
   if (profileRole === 'child') return 'child'
   if (profileRole === 'admin') return 'admin'
   return 'member'
 }
 
-/** Role after leaving a household (preserve parent/child, downgrade owner) */
 export function resolveRoleAfterLeave(membershipRole: UserRole | string | null | undefined): UserRole {
   if (membershipRole === 'owner') return 'member'
   if (membershipRole === 'child') return 'child'
@@ -141,5 +146,5 @@ export function canSelfUpgradeToAdult(role: UserRole | string | null | undefined
 }
 
 export function canPromoteChildToAdult(actorRole: UserRole | string | null | undefined): boolean {
-  return isOwnerOrAdmin(actorRole)
+  return isParent(actorRole)
 }

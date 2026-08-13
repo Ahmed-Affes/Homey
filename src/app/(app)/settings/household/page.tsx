@@ -9,9 +9,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { Home, Save, Copy, RefreshCw, Key, Share2, Loader2 } from 'lucide-react'
+import { useTranslation } from '@/components/providers/I18nProvider'
+import { isLeadParent } from '@/lib/roles'
 
 export default function HouseholdSettingsPage() {
   const supabase = createClient()
+  const { t } = useTranslation()
   const { currentHousehold, setCurrentHousehold, userProfile } = useHouseholdStore()
 
   const [name, setName] = useState(currentHousehold?.name || '')
@@ -57,9 +60,8 @@ export default function HouseholdSettingsPage() {
 
   const handleRegenerateCode = async () => {
     if (!currentHousehold) return
-    const isOwner = userProfile?.role === 'owner'
-    if (!isOwner) {
-      toast.error('Only the household owner can regenerate the invite code.')
+    if (!isLeadParent(userProfile?.role)) {
+      toast.error(t('family.onlyLeadParentRegenerate'))
       return
     }
 
@@ -104,7 +106,7 @@ export default function HouseholdSettingsPage() {
             />
           </div>
 
-          {(userProfile?.role === 'owner') && (
+          {isLeadParent(userProfile?.role) && (
             <Button type="submit" disabled={loading} className="teal-btn-primary font-extrabold rounded-2xl gap-2 h-10 px-5 text-xs shadow-md">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Save className="h-4 w-4" /> Save Household Name</>}
             </Button>
@@ -137,7 +139,7 @@ export default function HouseholdSettingsPage() {
             </div>
           </div>
 
-          {(userProfile?.role === 'owner') && (
+          {isLeadParent(userProfile?.role) && (
             <div className="pt-2">
               <Button
                 variant="ghost"

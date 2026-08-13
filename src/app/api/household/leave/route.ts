@@ -37,7 +37,7 @@ export async function POST() {
 
       if ((count ?? 0) > 1) {
         return NextResponse.json({
-          error: 'Transfer ownership or remove other members before leaving as the household owner.',
+          error: 'Transfer household leadership or remove other members before leaving as the lead parent.',
         }, { status: 400 })
       }
     }
