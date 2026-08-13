@@ -6,6 +6,7 @@ import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import type { Notification } from '@/types/database'
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 import { formatNotificationText } from '@/lib/notifications/types'
+import { fetchNotificationsPage } from '@/lib/notifications/fetchNotifications'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { toast } from 'sonner'
 
@@ -19,16 +20,21 @@ export function useNotificationsInternal() {
 
   const refresh = useCallback(async () => {
     if (!userProfile?.user_id) return
-    try {
-      const res = await fetch('/api/notifications')
-      if (!res.ok) return
-      const json = await res.json()
-      setUnreadCount(json.unread ?? 0)
-      return json.notifications as Notification[]
-    } catch {
-      return undefined
-    }
+    const page = await fetchNotificationsPage({ limit: 25 })
+    if (!page) return
+    setUnreadCount(page.unread)
+    return page.notifications
   }, [userProfile?.user_id, setUnreadCount])
+
+  const fetchPage = useCallback(
+    async (opts?: Parameters<typeof fetchNotificationsPage>[0]) => {
+      if (!userProfile?.user_id) return null
+      const page = await fetchNotificationsPage(opts)
+      if (page) setUnreadCount(page.unread)
+      return page
+    },
+    [userProfile?.user_id, setUnreadCount]
+  )
 
   useEffect(() => {
     if (!userProfile?.user_id) return
@@ -107,5 +113,5 @@ export function useNotificationsInternal() {
     [refresh, setUnreadCount]
   )
 
-  return { refresh, markAllRead, markRead, t }
+  return { refresh, fetchPage, markAllRead, markRead, t }
 }

@@ -29,11 +29,11 @@ function useIsMobile() {
 export function Header({
   notifications,
 }: {
-  notifications: Pick<ReturnType<typeof useNotifications>, 'refresh' | 'markAllRead' | 'markRead'>
+  notifications: Pick<ReturnType<typeof useNotifications>, 'fetchPage' | 'markAllRead' | 'markRead'>
 }) {
   const { currentHousehold, userProfile } = useHouseholdStore()
   const { t } = useTranslation()
-  const { refresh, markAllRead, markRead } = notifications
+  const { fetchPage, markAllRead, markRead } = notifications
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const isMobile = useIsMobile()
 
@@ -89,7 +89,7 @@ export function Header({
           </Link>
 
           <LanguageSwitcher compact />
-          <NotificationBell refresh={refresh} markAllRead={markAllRead} markRead={markRead} />
+          <NotificationBell fetchPage={fetchPage} markAllRead={markAllRead} markRead={markRead} />
 
           {isMobile ? (
             <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open account menu">

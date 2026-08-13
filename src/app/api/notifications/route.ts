@@ -1,22 +1,60 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 
-export async function GET() {
+const DEFAULT_LIMIT = 25
+const MAX_LIMIT = 50
+
+export async function GET(request: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
 
-  const { data, error } = await supabase
+  const { searchParams } = new URL(request.url)
+  const limit = Math.min(
+    Math.max(parseInt(searchParams.get('limit') || String(DEFAULT_LIMIT), 10) || DEFAULT_LIMIT, 1),
+    MAX_LIMIT
+  )
+  const cursor = searchParams.get('cursor')
+  const filter = searchParams.get('filter') === 'unread' ? 'unread' : 'all'
+
+  let query = supabase
     .from('notifications')
     .select('*')
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
-    .limit(50)
+    .limit(limit + 1)
+
+  if (filter === 'unread') {
+    query = query.eq('is_read', false)
+  }
+
+  if (cursor) {
+    query = query.lt('created_at', cursor)
+  }
+
+  const [{ data, error }, { count: unreadTotal, error: countErr }] = await Promise.all([
+    query,
+    supabase
+      .from('notifications')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('is_read', false),
+  ])
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (countErr) return NextResponse.json({ error: countErr.message }, { status: 500 })
 
-  const unread = data?.filter((n) => !n.is_read).length ?? 0
-  return NextResponse.json({ notifications: data || [], unread })
+  const rows = data ?? []
+  const hasMore = rows.length > limit
+  const notifications = hasMore ? rows.slice(0, limit) : rows
+  const nextCursor = hasMore ? notifications[notifications.length - 1]?.created_at ?? null : null
+
+  return NextResponse.json({
+    notifications,
+    unread: unreadTotal ?? 0,
+    hasMore,
+    nextCursor,
+  })
 }
 
 export async function PATCH(request: Request) {
