@@ -15,6 +15,7 @@ import {
   Activity,
   ChefHat,
   AlertTriangle,
+  ShoppingBag,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -28,10 +29,12 @@ import { PresenceLabel } from '@/components/ui/PresenceIndicator'
 import { usePresence } from '@/components/providers/PresenceProvider'
 import { MealTonightWidget } from '@/components/meals/MealTonightWidget'
 
-interface ActivityItem {
+export interface DashboardActivityItem {
   id: string
   title: string
   time: string
+  type: 'task' | 'event' | 'list' | 'list_item'
+  href: string
 }
 
 interface DashboardBentoProps {
@@ -46,7 +49,7 @@ interface DashboardBentoProps {
   userPoints: number | null
   tasksDueToday: number | null
   upcomingEvents: number | null
-  activities: ActivityItem[]
+  activities: DashboardActivityItem[]
   completionPercent: number
 }
 
@@ -57,6 +60,23 @@ const QUICK_LINKS = [
   { href: '/lists', key: 'dashboard.lists', icon: ListTodo, color: 'from-emerald-500/20 to-emerald-500/5', iconColor: 'text-emerald-500' },
   { href: '/chat', key: 'dashboard.chat', icon: MessageSquare, color: 'from-rose-500/20 to-rose-500/5', iconColor: 'text-rose-500' },
 ] as const
+
+const ACTIVITY_META = {
+  task: { icon: CheckSquare, chip: 'dashboard.activityTask', color: 'text-indigo-500', bg: 'bg-indigo-500/10' },
+  event: { icon: CalendarDays, chip: 'dashboard.activityEvent', color: 'text-violet-500', bg: 'bg-violet-500/10' },
+  list: { icon: ListTodo, chip: 'dashboard.activityList', color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+  list_item: { icon: ShoppingBag, chip: 'dashboard.activityListItem', color: 'text-sky-500', bg: 'bg-sky-500/10' },
+} as const
+
+function formatActivityWhen(iso: string) {
+  const d = new Date(iso)
+  const now = new Date()
+  const sameDay = d.toDateString() === now.toDateString()
+  if (sameDay) {
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  }
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
 
 export function DashboardBento({
   greeting,
@@ -263,18 +283,32 @@ export function DashboardBento({
           )}
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="lg:col-span-8 studio-panel p-4 flex flex-col min-h-0">
-          <p className="text-sm font-semibold flex items-center gap-1.5 mb-2.5 shrink-0"><Activity className="h-4 w-4 text-indigo-500" /> {t('dashboard.recentActivity')}</p>
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="lg:col-span-8 studio-panel p-4">
+          <p className="text-sm font-semibold flex items-center gap-1.5 mb-2.5"><Activity className="h-4 w-4 text-indigo-500" /> {t('dashboard.recentActivity')}</p>
           {activities.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-4 flex-1 flex items-center justify-center">{t('dashboard.activityHint')}</p>
+            <p className="text-xs text-muted-foreground text-center py-6">{t('dashboard.activityHint')}</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 content-start">
-              {activities.slice(0, 6).map((a) => (
-                <div key={a.id} className="interactive-row p-2.5 text-[11px]">
-                  <p className="font-medium truncate">{a.title}</p>
-                  <p className="text-muted-foreground font-mono mt-0.5">{new Date(a.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
-                </div>
-              ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {activities.slice(0, 6).map((a) => {
+                const meta = ACTIVITY_META[a.type]
+                const Icon = meta.icon
+                return (
+                  <Link key={a.id} href={a.href}>
+                    <div className="interactive-row p-2.5 flex gap-2.5 h-full">
+                      <div className={cn('h-8 w-8 rounded-lg flex items-center justify-center shrink-0', meta.bg)}>
+                        <Icon className={cn('h-4 w-4', meta.color)} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <Badge variant="outline" className="text-[8px] h-4 px-1.5 mb-1 font-normal border-border/60">
+                          {t(meta.chip)}
+                        </Badge>
+                        <p className="font-medium text-[11px] leading-snug line-clamp-2">{a.title}</p>
+                        <p className="text-muted-foreground text-[10px] mt-0.5 font-mono">{formatActivityWhen(a.time)}</p>
+                      </div>
+                    </div>
+                  </Link>
+                )
+              })}
             </div>
           )}
         </motion.div>

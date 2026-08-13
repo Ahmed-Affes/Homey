@@ -110,7 +110,7 @@ export function MemoryAlbumSidebar({
   return (
     <nav
       className={cn(
-        'studio-panel p-2.5 space-y-1.5 h-fit w-full lg:sticky lg:top-4 lg:self-start shrink-0',
+        'studio-panel p-3 space-y-2 h-fit w-full xl:sticky xl:top-4 xl:self-start shrink-0 border-indigo-500/10',
         className
       )}
       aria-label={t('memories.albums')}

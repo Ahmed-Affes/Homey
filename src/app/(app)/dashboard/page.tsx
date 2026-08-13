@@ -31,8 +31,8 @@ interface ActivityItem {
   id: string
   title: string
   time: string
-  type: 'task' | 'event' | 'point'
-  actorName: string
+  type: 'task' | 'event' | 'list' | 'list_item'
+  href: string
 }
 
 export default function DashboardPage() {
@@ -73,13 +73,22 @@ export default function DashboardPage() {
         const [
           { data: taskData },
           { data: eventData },
+          { data: recentEventData },
           { data: listData },
+          { data: listItemData },
           { count: dueTodayCount },
           { count: futureEvtCount },
         ] = await Promise.all([
-          supabase.from('tasks').select('*').eq('household_id', currentHousehold!.id).order('created_at', { ascending: false }).limit(10),
+          supabase.from('tasks').select('*').eq('household_id', currentHousehold!.id).order('created_at', { ascending: false }).limit(15),
           supabase.from('events').select('*').eq('household_id', currentHousehold!.id).gte('start_time', new Date().toISOString()).order('start_time', { ascending: true }).limit(10),
-          supabase.from('lists').select('*').eq('household_id', currentHousehold!.id).limit(10),
+          supabase.from('events').select('*').eq('household_id', currentHousehold!.id).order('created_at', { ascending: false }).limit(10),
+          supabase.from('lists').select('*').eq('household_id', currentHousehold!.id).order('created_at', { ascending: false }).limit(10),
+          supabase
+            .from('list_items')
+            .select('id, title, created_at, list_id, lists!inner(title, household_id)')
+            .eq('lists.household_id', currentHousehold!.id)
+            .order('created_at', { ascending: false })
+            .limit(12),
           supabase.from('tasks').select('*', { count: 'exact', head: true }).eq('household_id', currentHousehold!.id).gte('due_date', todayStart.toISOString()).lte('due_date', todayEnd.toISOString()),
           supabase.from('events').select('*', { count: 'exact', head: true }).eq('household_id', currentHousehold!.id).gte('start_time', new Date().toISOString()),
         ])
@@ -112,18 +121,35 @@ export default function DashboardPage() {
           id: `t_${task.id}`,
           title: t('dashboard.taskActivity', { title: task.title, status: taskStatusLabel(task.status, t) }),
           time: task.created_at,
-              type: 'task',
-          actorName: t('common.familyMember'),
+          type: 'task',
+          href: '/tasks',
         }))
-        eventData?.forEach((e: Event) => activities.push({
-              id: `e_${e.id}`,
+        recentEventData?.forEach((e: Event) => activities.push({
+          id: `e_${e.id}`,
           title: t('dashboard.eventActivity', { title: e.title }),
-              time: e.created_at,
-              type: 'event',
-          actorName: t('common.familyMember'),
+          time: e.created_at,
+          type: 'event',
+          href: '/calendar',
         }))
+        listData?.forEach((l: List) => activities.push({
+          id: `l_${l.id}`,
+          title: t('dashboard.listActivity', { title: l.title }),
+          time: l.created_at,
+          type: 'list',
+          href: `/lists/${l.id}`,
+        }))
+        listItemData?.forEach((item: { id: string; title: string; created_at: string; list_id: string; lists: { title: string } | { title: string }[] }) => {
+          const listMeta = Array.isArray(item.lists) ? item.lists[0] : item.lists
+          activities.push({
+            id: `li_${item.id}`,
+            title: t('dashboard.listItemActivity', { item: item.title, list: listMeta?.title ?? t('lists.title') }),
+            time: item.created_at,
+            type: 'list_item',
+            href: `/lists/${item.list_id}`,
+          })
+        })
         activities.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
-        setRecentActivities(activities.slice(0, 10))
+        setRecentActivities(activities.slice(0, 12))
       } catch (err) {
         console.error(err)
       } finally {

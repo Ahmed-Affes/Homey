@@ -4,15 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   BookHeart,
   CalendarClock,
-  Grid3X3,
-  LayoutGrid,
   Loader2,
-  MapPin,
-  MessageCircle,
   Plus,
-  Search,
   Shuffle,
-  Star,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageTransition } from '@/components/design/motion'
@@ -33,11 +27,10 @@ import { MemoryEditDialog } from '@/components/memories/MemoryEditDialog'
 import { MemoryAlbumSidebar } from '@/components/memories/MemoryAlbumSidebar'
 import { MemoryCreateAlbumDialog } from '@/components/memories/MemoryCreateAlbumDialog'
 import { MemoryEditAlbumDialog } from '@/components/memories/MemoryEditAlbumDialog'
+import { MemoryFeedToolbar } from '@/components/memories/MemoryFeedToolbar'
 import { MemoryAlbumUnlockDialog, getAlbumPassword } from '@/components/memories/MemoryAlbumUnlockDialog'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 import type { MemoryAlbum, MemoryMediaType } from '@/types/database'
 import { cn } from '@/lib/utils'
@@ -243,13 +236,6 @@ export default function MemoriesPage() {
     setFilterYear(null)
   }
 
-  const mediaFilters: { id: MediaFilter; label: string }[] = [
-    { id: 'all', label: t('memories.filterAll') },
-    { id: 'photo', label: t('memories.typePhoto') },
-    { id: 'video', label: t('memories.typeVideo') },
-    { id: 'audio', label: t('memories.typeAudio') },
-  ]
-
   const PhotoGrid = layoutMode === 'mosaic' ? MemoryMosaicGrid : MemoryGrid
 
   return (
@@ -276,7 +262,7 @@ export default function MemoriesPage() {
         }
       />
 
-      <div className="flex flex-col lg:flex-row gap-4 items-start">
+      <div className="flex flex-col xl:flex-row gap-4 items-start">
         <MemoryAlbumSidebar
           refreshKey={albumRefresh}
           selectedId={selectedAlbumId}
@@ -291,198 +277,82 @@ export default function MemoriesPage() {
             setUnlockAlbumTarget(album)
             setUnlockAlbumOpen(true)
           }}
-          className="w-full lg:w-[200px]"
+          className="w-full xl:w-[220px] xl:sticky xl:top-4"
         />
 
         <div className="space-y-4 min-w-0 flex-1 w-full">
-          <div className="flex justify-end">
-            <div className="flex gap-1 p-0.5 rounded-lg bg-secondary/40 border border-border/40">
-              <button
-                type="button"
-                onClick={() => setLayoutMode('mosaic')}
-                className={cn(
-                  'p-1.5 rounded-md transition-colors',
-                  layoutMode === 'mosaic' ? 'bg-indigo-500/15 text-indigo-500' : 'text-muted-foreground'
-                )}
-                title={t('memories.layoutMosaic')}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setLayoutMode('grid')}
-                className={cn(
-                  'p-1.5 rounded-md transition-colors',
-                  layoutMode === 'grid' ? 'bg-indigo-500/15 text-indigo-500' : 'text-muted-foreground'
-                )}
-                title={t('memories.layoutGrid')}
-              >
-                <Grid3X3 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
           {!loading && (total > 0 || isFiltered) && (
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      value={searchInput}
-                      onChange={(e) => setSearchInput(e.target.value)}
-                      placeholder={t('memories.searchPlaceholder')}
-                      className="pl-9 h-9 rounded-lg"
-                    />
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {mediaFilters.map(({ id, label }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setMediaFilter(id)}
-                        className={cn(
-                          'px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors',
-                          mediaFilter === id
-                            ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
-                            : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
-                        )}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setFavoritesOnly((v) => !v)}
-                      className={cn(
-                        'px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors inline-flex items-center gap-1',
-                        favoritesOnly
-                          ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
-                          : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
-                      )}
-                    >
-                      <Star className={cn('h-3 w-3', favoritesOnly && 'fill-current')} />
-                      {t('memories.favoritesOnly')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setHasLocationFilter((v) => !v)}
-                      className={cn(
-                        'px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors inline-flex items-center gap-1',
-                        hasLocationFilter
-                          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
-                          : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
-                      )}
-                    >
-                      <MapPin className="h-3 w-3" />
-                      {t('memories.filterHasLocation')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setHasCommentsFilter((v) => !v)}
-                      className={cn(
-                        'px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors inline-flex items-center gap-1',
-                        hasCommentsFilter
-                          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
-                          : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
-                      )}
-                    >
-                      <MessageCircle className="h-3 w-3" />
-                      {t('memories.filterHasComments')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSortOrder((s) => (s === 'newest' ? 'oldest' : 'newest'))}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground"
-                    >
-                      {sortOrder === 'newest' ? t('memories.sortNewest') : t('memories.sortOldest')}
-                    </button>
-                  </div>
-                </div>
-              )}
+            <MemoryFeedToolbar
+              searchInput={searchInput}
+              onSearchChange={setSearchInput}
+              mediaFilter={mediaFilter}
+              onMediaFilterChange={setMediaFilter}
+              favoritesOnly={favoritesOnly}
+              onFavoritesOnlyChange={setFavoritesOnly}
+              hasLocationFilter={hasLocationFilter}
+              onHasLocationFilterChange={setHasLocationFilter}
+              hasCommentsFilter={hasCommentsFilter}
+              onHasCommentsFilterChange={setHasCommentsFilter}
+              sortOrder={sortOrder}
+              onSortOrderChange={setSortOrder}
+              layoutMode={layoutMode}
+              onLayoutModeChange={setLayoutMode}
+              taggedUserId={taggedUserId}
+              onTaggedUserIdChange={setTaggedUserId}
+              members={members}
+              total={total}
+              isFiltered={isFiltered}
+              onClearFilters={clearFilters}
+            />
+          )}
 
-              {members.length > 0 && !loading && (
-                <div className="flex flex-wrap gap-2 items-center">
-                  <span className="text-xs text-muted-foreground">{t('memories.filterByPerson')}</span>
-                  <button
-                    type="button"
-                    onClick={() => setTaggedUserId(null)}
-                    className={cn(
-                      'px-2.5 py-1 rounded-full text-xs border',
-                      !taggedUserId ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-600 dark:text-indigo-400' : 'border-border/60 text-muted-foreground'
-                    )}
-                  >
-                    {t('memories.filterAll')}
-                  </button>
-                  {members.map((m) => (
-                    <button
-                      key={m.user_id}
-                      type="button"
-                      onClick={() => setTaggedUserId(m.user_id)}
-                      className={cn(
-                        'px-2.5 py-1 rounded-full text-xs border',
-                        taggedUserId === m.user_id
-                          ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-600 dark:text-indigo-400'
-                          : 'border-border/60 text-muted-foreground'
-                      )}
-                    >
-                      {m.full_name || m.user_id.slice(0, 6)}
-                    </button>
-                  ))}
-                </div>
-              )}
+          {!loading && !isFiltered && favorites.length > 0 && (
+            <MemoryFavoritesStrip memories={favorites} onSelect={(i) => openViewer(favorites, i)} />
+          )}
 
-              {!loading && total > 0 && (
-                <Badge variant="secondary" className="text-xs font-normal">
-                  {t('memories.totalCount', { n: total })}
-                </Badge>
-              )}
+          {!loading && onThisDay.length > 0 && !isFiltered && !selectedAlbumId && (
+            <SectionCard
+              title={t('memories.onThisDay')}
+              description={t('memories.onThisDayDesc', { date: todayLabel })}
+              icon={CalendarClock}
+            >
+              <MemoryGrid memories={onThisDay} onSelect={(i) => openViewer(onThisDay, i)} />
+            </SectionCard>
+          )}
 
-              {!loading && !isFiltered && favorites.length > 0 && (
-                <MemoryFavoritesStrip memories={favorites} onSelect={(i) => openViewer(favorites, i)} />
-              )}
-
-              {!loading && onThisDay.length > 0 && !isFiltered && !selectedAlbumId && (
-                <SectionCard
-                  title={t('memories.onThisDay')}
-                  description={t('memories.onThisDayDesc', { date: todayLabel })}
-                  icon={CalendarClock}
+          {years.length > 1 && !searchQuery && !loading && (
+            <div className="flex flex-wrap gap-1.5 p-2 rounded-xl bg-secondary/30 border border-border/50">
+              <button
+                type="button"
+                onClick={() => setFilterYear(null)}
+                className={cn(
+                  'px-3 py-1 rounded-lg text-[11px] font-medium transition-colors border',
+                  filterYear === null
+                    ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {t('memories.allYears')}
+              </button>
+              {years.map(({ year }) => (
+                <button
+                  key={year}
+                  type="button"
+                  onClick={() => setFilterYear(year)}
+                  className={cn(
+                    'px-3 py-1 rounded-lg text-[11px] font-medium transition-colors border',
+                    filterYear === year
+                      ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
+                  )}
                 >
-                  <MemoryGrid memories={onThisDay} onSelect={(i) => openViewer(onThisDay, i)} />
-                </SectionCard>
-              )}
+                  {year}
+                </button>
+              ))}
+            </div>
+          )}
 
-              {years.length > 1 && !searchQuery && (
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFilterYear(null)}
-                    className={cn(
-                      'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors border',
-                      filterYear === null
-                        ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
-                        : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
-                    )}
-                  >
-                    {t('memories.allYears')}
-                  </button>
-                  {years.map(({ year }) => (
-                    <button
-                      key={year}
-                      type="button"
-                      onClick={() => setFilterYear(year)}
-                      className={cn(
-                        'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors border',
-                        filterYear === year
-                          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
-                          : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
-                      )}
-                    >
-                      {year}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {loading ? (
+          {loading ? (
                 <div className="studio-panel rounded-2xl py-20 flex justify-center">
                   <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
                 </div>
@@ -498,7 +368,7 @@ export default function MemoriesPage() {
                   />
                 </div>
               ) : (
-                <div className="space-y-6">
+                <div className="studio-panel rounded-2xl p-3 sm:p-4 space-y-6">
                   {(filterYear ? [{ year: filterYear, items: memories }] : years).map(({ year, items }) => (
                     <section key={year} className="space-y-3">
                       <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
