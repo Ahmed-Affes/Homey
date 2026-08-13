@@ -385,6 +385,7 @@ create index if not exists profiles_presence_mode_idx on profiles (household_id,
 -- Message soft-delete (20260812300000)
 alter table messages add column if not exists deleted_at timestamptz;
 
+drop policy if exists "Senders can soft-delete own messages" on messages;
 create policy "Senders can soft-delete own messages"
   on messages for update
   using (

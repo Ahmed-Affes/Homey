@@ -28,27 +28,33 @@ create table if not exists meal_wishes (
 alter table meal_plans enable row level security;
 alter table meal_wishes enable row level security;
 
+drop policy if exists "Household members can view meal plans" on meal_plans;
 create policy "Household members can view meal plans"
   on meal_plans for select
   using (is_household_member(household_id));
 
+drop policy if exists "Household members can manage meal plans" on meal_plans;
 create policy "Household members can manage meal plans"
   on meal_plans for all
   using (is_household_member(household_id))
   with check (is_household_member(household_id));
 
+drop policy if exists "Household members can view meal wishes" on meal_wishes;
 create policy "Household members can view meal wishes"
   on meal_wishes for select
   using (is_household_member(household_id));
 
+drop policy if exists "Household members can manage own wishes" on meal_wishes;
 create policy "Household members can manage own wishes"
   on meal_wishes for insert
   with check (is_household_member(household_id) and user_id = auth.uid());
 
+drop policy if exists "Household members can update own wishes" on meal_wishes;
 create policy "Household members can update own wishes"
   on meal_wishes for update
   using (user_id = auth.uid());
 
+drop policy if exists "Household members can delete wishes" on meal_wishes;
 create policy "Household members can delete wishes"
   on meal_wishes for delete
   using (is_household_member(household_id));

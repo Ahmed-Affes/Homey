@@ -1,6 +1,7 @@
 -- Soft-delete for chat messages
 alter table messages add column if not exists deleted_at timestamptz;
 
+drop policy if exists "Senders can soft-delete own messages" on messages;
 create policy "Senders can soft-delete own messages"
   on messages for update
   using (

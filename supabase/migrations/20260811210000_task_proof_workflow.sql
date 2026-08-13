@@ -15,6 +15,7 @@ insert into storage.buckets (id, name, public)
 values ('task-proofs', 'task-proofs', true)
 on conflict (id) do nothing;
 
+drop policy if exists "Household members can upload task proofs" on storage.objects;
 create policy "Household members can upload task proofs"
   on storage.objects for insert
   with check (
@@ -22,6 +23,7 @@ create policy "Household members can upload task proofs"
     and auth.uid() is not null
   );
 
+drop policy if exists "Anyone can view task proofs" on storage.objects;
 create policy "Anyone can view task proofs"
   on storage.objects for select
   using (bucket_id = 'task-proofs');

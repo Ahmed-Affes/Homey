@@ -11,6 +11,7 @@ create index if not exists message_hides_user_idx on message_hides (user_id);
 
 alter table message_hides enable row level security;
 
+drop policy if exists "Users manage own message hides" on message_hides;
 create policy "Users manage own message hides"
   on message_hides for all
   using (user_id = auth.uid())

@@ -9,6 +9,7 @@ create table if not exists meal_wish_votes (
 
 alter table meal_wish_votes enable row level security;
 
+drop policy if exists "Household members can view wish votes" on meal_wish_votes;
 create policy "Household members can view wish votes"
   on meal_wish_votes for select
   using (
@@ -18,6 +19,7 @@ create policy "Household members can view wish votes"
     )
   );
 
+drop policy if exists "Members can vote on wishes" on meal_wish_votes;
 create policy "Members can vote on wishes"
   on meal_wish_votes for insert
   with check (
@@ -28,6 +30,7 @@ create policy "Members can vote on wishes"
     )
   );
 
+drop policy if exists "Members can remove own vote" on meal_wish_votes;
 create policy "Members can remove own vote"
   on meal_wish_votes for delete
   using (user_id = auth.uid());
