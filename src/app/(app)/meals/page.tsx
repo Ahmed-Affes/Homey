@@ -14,7 +14,6 @@ export default function MealsPage() {
         <PageHeader
           badge={t('meals.badge')}
           title={t('meals.title')}
-          description={t('meals.description')}
         />
         <MealPlannerView />
       </div>
