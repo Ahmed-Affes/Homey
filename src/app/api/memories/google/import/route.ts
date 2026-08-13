@@ -32,6 +32,8 @@ type ImportMeta = {
   story?: string
   memoryDate?: string
   locationName?: string
+  latitude?: number | null
+  longitude?: number | null
   tags?: string
   taggedUserIds?: string[]
 }
@@ -122,6 +124,8 @@ export async function POST(request: Request) {
           caption: meta?.caption?.trim() || undefined,
           story: meta?.story?.trim() || undefined,
           locationName: meta?.locationName?.trim() || undefined,
+          latitude: meta?.latitude ?? undefined,
+          longitude: meta?.longitude ?? undefined,
           searchTags: parseTags(meta?.tags),
           skipNotification: i < toImport.length - 1,
         })

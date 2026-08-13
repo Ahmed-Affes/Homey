@@ -319,6 +319,10 @@ export const fr: MessageTree = {
       sleeping: 'Activé auto quand vous êtes absent',
     },
   },
+  location: {
+    searchPlaceholder: 'Ville, adresse, lieu…',
+    nearMe: 'Utiliser ma position',
+  },
   calendar: {
     badge: 'Planning en direct',
     title: 'Calendrier partagé',

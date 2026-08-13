@@ -11,6 +11,8 @@ import { useTranslation } from '@/components/providers/I18nProvider'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 import type { Profile } from '@/types/database'
 import { toast } from 'sonner'
+import { LocationPicker } from '@/components/location/LocationPicker'
+import type { LocationPickerValue } from '@/components/location/LocationPicker'
 import { cn } from '@/lib/utils'
 
 interface MemoryEditDialogProps {
@@ -28,6 +30,7 @@ export function MemoryEditDialog({ memory, open, onOpenChange, members, onSaved 
   const [story, setStory] = useState('')
   const [searchTags, setSearchTags] = useState('')
   const [memoryDate, setMemoryDate] = useState('')
+  const [location, setLocation] = useState<LocationPickerValue>({ label: '' })
   const [taggedIds, setTaggedIds] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
 
@@ -38,6 +41,11 @@ export function MemoryEditDialog({ memory, open, onOpenChange, members, onSaved 
     setStory(memory.story || '')
     setSearchTags((memory.search_tags ?? []).join(', '))
     setMemoryDate(memory.memory_date.slice(0, 10))
+    setLocation({
+      label: memory.location_name || '',
+      lat: memory.latitude,
+      lng: memory.longitude,
+    })
     setTaggedIds(memory.tagged_people?.map((p) => p.user_id) ?? [])
   }, [memory, open])
 
@@ -49,7 +57,16 @@ export function MemoryEditDialog({ memory, open, onOpenChange, members, onSaved 
         fetch(`/api/memories/${memory.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, caption, story, memoryDate, searchTags }),
+          body: JSON.stringify({
+            title,
+            caption,
+            story,
+            memoryDate,
+            searchTags,
+            locationName: location.label,
+            latitude: location.lat ?? null,
+            longitude: location.lng ?? null,
+          }),
         }),
         fetch(`/api/memories/${memory.id}/tags`, {
           method: 'PUT',
@@ -93,6 +110,14 @@ export function MemoryEditDialog({ memory, open, onOpenChange, members, onSaved 
           <div className="space-y-1.5">
             <Label className="text-xs">{t('memories.memoryDate')}</Label>
             <Input type="date" value={memoryDate} onChange={(e) => setMemoryDate(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">{t('memories.locationPlaceholder')}</Label>
+            <LocationPicker
+              value={location}
+              onChange={setLocation}
+              placeholder={t('memories.locationPlaceholder')}
+            />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs">{t('memories.captionOptional')}</Label>

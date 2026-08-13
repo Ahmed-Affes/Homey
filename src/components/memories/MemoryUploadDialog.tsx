@@ -78,8 +78,19 @@ export function MemoryUploadDialog({
   }, [])
 
   useEffect(() => {
-    if (!open) reset()
-  }, [open, reset])
+    if (!open && !reviewOpen) {
+      reset()
+    } else if (!open && reviewOpen) {
+      setDragOver(false)
+      setGoogleImporting(false)
+      setGooglePhase('idle')
+      setGooglePickerUri(null)
+      googleAbortRef.current?.abort()
+      googleAbortRef.current = null
+      if (fileRef.current) fileRef.current.value = ''
+      if (folderRef.current) folderRef.current.value = ''
+    }
+  }, [open, reviewOpen, reset])
 
   const addFiles = async (list: FileList | File[]) => {
     const files = [...list].filter((f) => inferMediaTypeFromFile(f))
@@ -120,6 +131,8 @@ export function MemoryUploadDialog({
         caption: '',
         story: '',
         locationName: '',
+        latitude: null,
+        longitude: null,
         tags: '',
         taggedUserIds: [],
         hasLocation,
@@ -170,6 +183,8 @@ export function MemoryUploadDialog({
           if (item.caption) form.append(`caption_${i}`, item.caption)
           if (item.story) form.append(`story_${i}`, item.story)
           if (item.locationName) form.append(`locationName_${i}`, item.locationName)
+          if (item.latitude != null) form.append(`latitude_${i}`, String(item.latitude))
+          if (item.longitude != null) form.append(`longitude_${i}`, String(item.longitude))
           if (item.tags) form.append(`tags_${i}`, item.tags)
           if (item.taggedUserIds.length) form.append(`taggedUserIds_${i}`, JSON.stringify(item.taggedUserIds))
           if (item.thumbFile) form.append(`thumb_${i}`, item.thumbFile)
@@ -200,6 +215,8 @@ export function MemoryUploadDialog({
               story: q.story,
               memoryDate: q.memoryDate,
               locationName: q.locationName,
+              latitude: q.latitude,
+              longitude: q.longitude,
               tags: q.tags,
               taggedUserIds: q.taggedUserIds,
             })),
@@ -288,13 +305,22 @@ export function MemoryUploadDialog({
         let preview: string | null = null
         if (item.mediaType === 'photo' && item.previewUrl) {
           try {
-            const imgRes = await fetch(item.previewUrl, {
-              headers: { Authorization: `Bearer ${accessToken}` },
-              signal: abort.signal,
-            })
-            if (imgRes.ok) {
-              const blob = await imgRes.blob()
-              preview = URL.createObjectURL(blob)
+            const previewController = new AbortController()
+            const onParentAbort = () => previewController.abort()
+            abort.signal.addEventListener('abort', onParentAbort)
+            const previewTimeout = setTimeout(() => previewController.abort(), 12000)
+            try {
+              const imgRes = await fetch(item.previewUrl, {
+                headers: { Authorization: `Bearer ${accessToken}` },
+                signal: previewController.signal,
+              })
+              if (imgRes.ok) {
+                const blob = await imgRes.blob()
+                preview = URL.createObjectURL(blob)
+              }
+            } finally {
+              clearTimeout(previewTimeout)
+              abort.signal.removeEventListener('abort', onParentAbort)
             }
           } catch {
             preview = item.previewUrl
@@ -317,6 +343,8 @@ export function MemoryUploadDialog({
           caption: '',
           story: '',
           locationName: '',
+          latitude: null,
+          longitude: null,
           tags: '',
           taggedUserIds: [],
           hasLocation: false,

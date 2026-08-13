@@ -317,6 +317,10 @@ export const en = {
       sleeping: 'Auto-enabled when you\'re away',
     },
   },
+  location: {
+    searchPlaceholder: 'City, address, landmark…',
+    nearMe: 'Use my location',
+  },
   calendar: {
     badge: 'Live schedule',
     title: 'Shared Calendar',

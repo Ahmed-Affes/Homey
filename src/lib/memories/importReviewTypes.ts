@@ -18,6 +18,8 @@ export type ImportReviewItem = {
   caption: string
   story: string
   locationName: string
+  latitude?: number | null
+  longitude?: number | null
   tags: string
   taggedUserIds: string[]
   hasLocation: boolean

@@ -319,6 +319,10 @@ export const ar: MessageTree = {
       sleeping: 'يُفعّل تلقائياً عند الغياب',
     },
   },
+  location: {
+    searchPlaceholder: 'مدينة، عنوان، معلم…',
+    nearMe: 'استخدام موقعي',
+  },
   calendar: {
     badge: 'جدول مباشر',
     title: 'التقويم المشترك',

@@ -76,7 +76,10 @@ export async function PATCH(request: Request, context: RouteContext) {
       typeof body.story === 'string' ||
       typeof body.searchTags === 'string' ||
       Array.isArray(body.searchTags) ||
-      !!body.memoryDate
+      !!body.memoryDate ||
+      typeof body.locationName === 'string' ||
+      body.latitude !== undefined ||
+      body.longitude !== undefined
     const hasFavorite = typeof body.is_favorite === 'boolean'
 
     if (hasTextFields && !canManageMemory(existing, user.id, profile.role as UserRole)) {
@@ -97,6 +100,21 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (body.memoryDate) {
       const d = new Date(body.memoryDate)
       if (!Number.isNaN(d.getTime())) updates.memory_date = d.toISOString().slice(0, 10)
+    }
+    if (typeof body.locationName === 'string') {
+      updates.location_name = body.locationName.trim() || null
+    }
+    if (body.latitude === null || body.latitude === '') {
+      updates.latitude = null
+    } else if (body.latitude !== undefined) {
+      const lat = Number(body.latitude)
+      if (Number.isFinite(lat)) updates.latitude = lat
+    }
+    if (body.longitude === null || body.longitude === '') {
+      updates.longitude = null
+    } else if (body.longitude !== undefined) {
+      const lng = Number(body.longitude)
+      if (Number.isFinite(lng)) updates.longitude = lng
     }
     if (typeof body.is_favorite === 'boolean') updates.is_favorite = body.is_favorite
 

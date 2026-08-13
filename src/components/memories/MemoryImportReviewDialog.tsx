@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import type { ImportReviewItem } from '@/lib/memories/importReviewTypes'
+import { LocationPicker } from '@/components/location/LocationPicker'
 import { cn } from '@/lib/utils'
 
 interface MemoryImportReviewDialogProps {
@@ -138,14 +139,27 @@ export function MemoryImportReviewDialog({
                 className="h-8 text-sm"
               />
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="space-y-1 sm:col-span-1">
                 <Label className="text-[11px] text-muted-foreground">{t('memories.locationPlaceholder')}</Label>
-                <Input
-                  value={current.locationName}
-                  onChange={(e) => patchCurrent({ locationName: e.target.value })}
+                <LocationPicker
+                  compact
+                  value={{
+                    label: current.locationName,
+                    lat: current.latitude,
+                    lng: current.longitude,
+                  }}
+                  onChange={(loc) =>
+                    patchCurrent({
+                      locationName: loc.label,
+                      latitude: loc.lat ?? null,
+                      longitude: loc.lng ?? null,
+                      hasLocation:
+                        (loc.lat != null && loc.lng != null) ||
+                        current.hasLocation,
+                    })
+                  }
                   placeholder={t('memories.locationPlaceholder')}
-                  className="h-8 text-sm"
                 />
               </div>
               <div className="space-y-1">
