@@ -77,7 +77,7 @@ export function MemoryImportReviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="rounded-2xl w-[min(calc(100vw-1rem),92rem)] max-w-none sm:max-w-[min(calc(100vw-1rem),92rem)] h-[min(92dvh,860px)] p-0 gap-0 flex flex-col overflow-hidden border-border/60"
+        className="rounded-2xl w-[min(calc(100vw-1rem),92rem)] max-w-none sm:max-w-[min(calc(100vw-1rem),92rem)] h-[min(94dvh,900px)] p-0 gap-0 flex flex-col overflow-hidden border-border/60"
       >
         <header className="shrink-0 flex items-center justify-between gap-4 px-5 sm:px-6 py-3.5 border-b border-border/60">
           <div className="flex items-baseline gap-3 min-w-0">
@@ -101,97 +101,101 @@ export function MemoryImportReviewDialog({
           </div>
         </header>
 
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          {/* Preview pane — image fills available space */}
-          <div className="relative min-h-[240px] lg:min-h-0 bg-secondary/40 border-b lg:border-b-0 lg:border-r border-border/60">
-            <div className="absolute inset-0 flex items-center justify-center p-6 sm:p-10 lg:p-12">
-              {current.mediaType === 'photo' && current.preview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={current.preview}
-                  alt=""
-                  className="max-h-full max-w-full w-full h-full object-contain rounded-lg shadow-lg ring-1 ring-border/40"
-                />
-              ) : current.mediaType === 'video' && current.preview ? (
-                <video
-                  src={current.preview}
-                  controls
-                  playsInline
-                  className="max-h-full max-w-full rounded-lg shadow-lg ring-1 ring-border/40"
-                />
-              ) : (
-                <div className="flex flex-col items-center gap-3 text-muted-foreground">
-                  <Film className="h-14 w-14 opacity-50" />
-                  <p className="text-sm px-4 text-center truncate max-w-full">{fileLabel}</p>
-                </div>
-              )}
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          {/* Preview + map (map lives here so form stays short) */}
+          <div className="min-h-[220px] lg:min-h-0 flex flex-col bg-secondary/40 border-b lg:border-b-0 lg:border-r border-border/60">
+            <div className="flex-1 min-h-0 relative">
+              <div className="absolute inset-0 flex items-center justify-center p-5 sm:p-8 lg:p-10">
+                {current.mediaType === 'photo' && current.preview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={current.preview}
+                    alt=""
+                    className="max-h-full max-w-full object-contain rounded-lg shadow-lg ring-1 ring-border/40"
+                  />
+                ) : current.mediaType === 'video' && current.preview ? (
+                  <video
+                    src={current.preview}
+                    controls
+                    playsInline
+                    className="max-h-full max-w-full rounded-lg shadow-lg ring-1 ring-border/40"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                    <Film className="h-14 w-14 opacity-50" />
+                    <p className="text-sm px-4 text-center truncate max-w-full">{fileLabel}</p>
+                  </div>
+                )}
+              </div>
             </div>
+            {showMap && (
+              <div className="shrink-0 p-3 pt-0 lg:p-4 lg:pt-0 border-t lg:border-t-0 border-border/40">
+                <LocationMapPreview
+                  label={current.locationName}
+                  lat={current.latitude}
+                  lng={current.longitude}
+                  height={100}
+                  showHeader
+                />
+              </div>
+            )}
           </div>
 
-          {/* Form pane — compact grid, no scroll on desktop */}
-          <div className="min-h-0 flex flex-col overflow-y-auto lg:overflow-hidden">
-            <div className="p-5 sm:p-6 lg:p-8 flex-1 min-h-0">
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-6 gap-y-4 h-full content-start">
-                <div className="xl:col-span-2 space-y-1.5">
-                  <Label className="text-xs font-medium">{t('memories.titleOptional')}</Label>
-                  <Input
-                    value={current.title}
-                    onChange={(e) => patchCurrent({ title: e.target.value })}
-                    placeholder={t('memories.titlePlaceholder')}
-                    className="h-10 w-full"
-                  />
-                </div>
+          {/* Form — scrollable fallback, all fields including tag people */}
+          <div className="min-h-0 overflow-y-auto">
+            <div className="p-5 sm:p-6 lg:p-7 space-y-3.5">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">{t('memories.titleOptional')}</Label>
+                <Input
+                  value={current.title}
+                  onChange={(e) => patchCurrent({ title: e.target.value })}
+                  placeholder={t('memories.titlePlaceholder')}
+                  className="h-10 w-full"
+                />
+              </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium">{t('memories.captionOptional')}</Label>
                   <Textarea
                     value={current.caption}
                     onChange={(e) => patchCurrent({ caption: e.target.value })}
                     placeholder={t('memories.captionPlaceholder')}
-                    className="min-h-[4.5rem] resize-none w-full"
+                    className="min-h-[3.5rem] resize-none w-full"
                   />
                 </div>
-
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium">{t('memories.storyOptional')}</Label>
                   <Textarea
                     value={current.story}
                     onChange={(e) => patchCurrent({ story: e.target.value })}
                     placeholder={t('memories.storyPlaceholder')}
-                    className="min-h-[4.5rem] resize-none w-full"
+                    className="min-h-[3.5rem] resize-none w-full"
                   />
                 </div>
+              </div>
 
-                <div className="xl:col-span-2 space-y-1.5">
-                  <Label className="text-xs font-medium">{t('memories.locationLabel')}</Label>
-                  <LocationPicker
-                    value={{
-                      label: current.locationName,
-                      lat: current.latitude,
-                      lng: current.longitude,
-                    }}
-                    onChange={(loc) =>
-                      patchCurrent({
-                        locationName: loc.label,
-                        latitude: loc.lat ?? null,
-                        longitude: loc.lng ?? null,
-                        hasLocation: (loc.lat != null && loc.lng != null) || current.hasLocation,
-                      })
-                    }
-                    placeholder={t('memories.locationPlaceholder')}
-                  />
-                  {showMap && (
-                    <LocationMapPreview
-                      label={current.locationName}
-                      lat={current.latitude}
-                      lng={current.longitude}
-                      height={120}
-                      showHeader={false}
-                      className="mt-2"
-                    />
-                  )}
-                </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">{t('memories.locationLabel')}</Label>
+                <LocationPicker
+                  value={{
+                    label: current.locationName,
+                    lat: current.latitude,
+                    lng: current.longitude,
+                  }}
+                  onChange={(loc) =>
+                    patchCurrent({
+                      locationName: loc.label,
+                      latitude: loc.lat ?? null,
+                      longitude: loc.lng ?? null,
+                      hasLocation: (loc.lat != null && loc.lng != null) || current.hasLocation,
+                    })
+                  }
+                  placeholder={t('memories.locationPlaceholder')}
+                />
+              </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium">{t('memories.memoryDate')}</Label>
                   <Input
@@ -201,7 +205,6 @@ export function MemoryImportReviewDialog({
                     className="h-10 w-full"
                   />
                 </div>
-
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium">{t('memories.tagsLabel')}</Label>
                   <Input
@@ -211,30 +214,30 @@ export function MemoryImportReviewDialog({
                     className="h-10 w-full"
                   />
                 </div>
-
-                {members.length > 0 && (
-                  <div className="xl:col-span-2 space-y-2">
-                    <Label className="text-xs font-medium">{t('memories.tagPeople')}</Label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {members.map((m) => (
-                        <button
-                          key={m.user_id}
-                          type="button"
-                          onClick={() => togglePerson(m.user_id)}
-                          className={cn(
-                            'px-3 py-1 rounded-full text-xs border transition-colors',
-                            current.taggedUserIds.includes(m.user_id)
-                              ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-600 dark:text-indigo-400'
-                              : 'border-border/60 text-muted-foreground hover:text-foreground hover:border-border'
-                          )}
-                        >
-                          {m.full_name || m.user_id.slice(0, 6)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
+
+              {members.length > 0 && (
+                <div className="space-y-2 pt-1 pb-1">
+                  <Label className="text-xs font-medium">{t('memories.tagPeople')}</Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {members.map((m) => (
+                      <button
+                        key={m.user_id}
+                        type="button"
+                        onClick={() => togglePerson(m.user_id)}
+                        className={cn(
+                          'px-3 py-1.5 rounded-full text-xs border transition-colors',
+                          current.taggedUserIds.includes(m.user_id)
+                            ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-600 dark:text-indigo-400'
+                            : 'border-border/60 text-muted-foreground hover:text-foreground hover:border-border'
+                        )}
+                      >
+                        {m.full_name || m.user_id.slice(0, 6)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

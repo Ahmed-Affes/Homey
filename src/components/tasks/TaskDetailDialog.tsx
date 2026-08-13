@@ -126,14 +126,21 @@ export function TaskDetailDialog({
   const pubSummary = publisherSummary(task)
   const publisherPartial = isPublisherPartialComplete(task, currentUserId, currentUserRole)
   const publisherDone = isPublisherFullyRewarded(task, currentUserId, currentUserRole)
+  const hasAssignees = (task.assignees?.length ?? 0) > 0
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="p-0 gap-0 max-w-[min(100%-2rem,28rem)] overflow-hidden max-h-[90dvh] flex flex-col [&_[data-slot=dialog-close]]:top-5 [&_[data-slot=dialog-close]]:right-5"
+        className={cn(
+          'p-0 gap-0 overflow-hidden flex flex-col',
+          'w-[min(calc(100vw-2rem),72rem)] max-w-none sm:max-w-[min(calc(100vw-2rem),72rem)]',
+          'h-[min(88dvh,720px)]',
+          '[&_[data-slot=dialog-close]]:top-4 [&_[data-slot=dialog-close]]:right-4 [&_[data-slot=dialog-close]]:z-10'
+        )}
         showCloseButton
       >
-        <div className="px-6 pt-6 pb-5 border-b border-border/60 shrink-0">
+        {/* Header */}
+        <div className="shrink-0 px-5 sm:px-6 pt-5 pb-4 border-b border-border/60">
           <div className="flex items-start gap-4 pr-10">
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
@@ -142,7 +149,7 @@ export function TaskDetailDialog({
                 </Badge>
                 <Badge className={cn('text-[10px] border capitalize', priority.className)}>{priority.label}</Badge>
               </div>
-              <h2 className="text-xl font-semibold leading-snug">{task.title}</h2>
+              <h2 className="text-xl sm:text-2xl font-semibold leading-snug">{task.title}</h2>
               {publisher && (
                 <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                   <UserPen className="h-3.5 w-3.5" />
@@ -158,14 +165,14 @@ export function TaskDetailDialog({
             </div>
           </div>
 
-          <div className="mt-5 flex items-center px-1">
+          <div className="mt-4 flex items-center px-1 max-w-xl">
             {STATUS_STEPS.map((step, i) => {
               const StepIcon = step.icon
               const isActive = i === currentStep
               const isDone = i < currentStep
               return (
                 <div key={step.id} className="flex items-center flex-1 min-w-0 last:flex-none">
-                  <div className="flex flex-col items-center gap-1.5 min-w-0">
+                  <div className="flex flex-col items-center gap-1 min-w-0">
                     <div
                       className={cn(
                         'h-8 w-8 rounded-full flex items-center justify-center border-2 transition-colors',
@@ -192,109 +199,123 @@ export function TaskDetailDialog({
           </div>
         </div>
 
-        <div className="px-6 py-5 space-y-4 overflow-y-auto flex-1 min-h-0">
-          {task.description && (
-            <div className="rounded-xl border border-border/60 bg-secondary/30 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">{t('tasks.instructions')}</p>
-              <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words">{task.description}</p>
-            </div>
+        {/* Body — two columns on lg to avoid scroll */}
+        <div
+          className={cn(
+            'flex-1 min-h-0 grid gap-0',
+            hasAssignees ? 'lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]' : 'grid-cols-1'
           )}
-
-          <div className="grid grid-cols-2 gap-3">
-            {task.due_date && (
-              <div className={cn('rounded-xl border border-border/60 bg-secondary/30 p-4', isOverdue && 'border-rose-500/30 bg-rose-500/5')}>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1">
-                  {isOverdue ? <AlertTriangle className="h-3 w-3 text-rose-500" /> : <CalendarDays className="h-3 w-3" />}
-                  {t('tasks.due')}
-                </p>
-                <p className={cn('text-sm font-medium', isOverdue && 'text-rose-600 dark:text-rose-400')}>
-                  {new Date(task.due_date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
-                </p>
+        >
+          {/* Left: instructions + meta */}
+          <div className="min-h-0 overflow-y-auto lg:overflow-visible p-4 sm:p-5 space-y-3 border-b lg:border-b-0 lg:border-r border-border/60">
+            {task.description && (
+              <div className="studio-panel p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">{t('tasks.instructions')}</p>
+                <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words">{task.description}</p>
               </div>
             )}
-            <div className="rounded-xl border border-border/60 bg-secondary/30 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1">
-                <Clock className="h-3 w-3" /> {t('tasks.created')}
-              </p>
-              <p className="text-sm font-medium">
-                {new Date(task.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-              </p>
+
+            <div className="grid grid-cols-2 gap-3">
+              {task.due_date && (
+                <div className={cn('studio-panel p-3.5', isOverdue && 'border-rose-500/30 bg-rose-500/5')}>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1 flex items-center gap-1">
+                    {isOverdue ? <AlertTriangle className="h-3 w-3 text-rose-500" /> : <CalendarDays className="h-3 w-3" />}
+                    {t('tasks.due')}
+                  </p>
+                  <p className={cn('text-sm font-medium', isOverdue && 'text-rose-600 dark:text-rose-400')}>
+                    {new Date(task.due_date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                  </p>
+                </div>
+              )}
+              <div className="studio-panel p-3.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1 flex items-center gap-1">
+                  <Clock className="h-3 w-3" /> {t('tasks.created')}
+                </p>
+                <p className="text-sm font-medium">
+                  {new Date(task.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                </p>
+              </div>
             </div>
           </div>
 
-          {(task.assignees?.length ?? 0) > 0 && (
-            <div className="rounded-xl border border-border/60 bg-secondary/30 p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Users className="h-3 w-3" /> {t('tasks.assignedTo')}
-                </p>
-                {progress.total > 1 && (
-                  <Badge variant="secondary" className="text-[9px] h-5">
-                    {t('tasks.assigneeProgress', { done: progress.approved, total: progress.total })}
-                  </Badge>
-                )}
-              </div>
-              <div className="space-y-3">
-                {task.assignees!.map((a) => {
-                  const m = members.find((mem) => mem.user_id === a.user_id)
-                  if (!m) return null
-                  const statusKey = ASSIGNEE_STATUS_LABEL[a.status] ?? 'tasks.assigneePending'
-                  return (
-                    <div key={a.user_id} className="rounded-lg border border-border/50 bg-background/40 p-3 space-y-2">
-                      <div className="flex items-center gap-3">
-                        <UserAvatar userId={m.user_id} name={m.full_name} src={m.avatar_url} className="h-8 w-8" fallbackClassName="bg-indigo-600 text-white text-[10px]" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium truncate">{m.full_name}</p>
-                          <p className="text-[10px] text-muted-foreground">{getRoleLabelI18n(m.role, t)} · {t(statusKey)}</p>
-                        </div>
-                        {canReview && a.status === 'completed' && (
-                          <Button
-                            size="sm"
-                            className="h-8 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white shrink-0"
-                            disabled={approving}
-                            onClick={() => onApproveAssignee(task, a.user_id)}
-                          >
-                            <ShieldCheck className="h-3 w-3 mr-1" />
-                            {t('tasks.approveButton', { n: task.points })}
-                          </Button>
-                        )}
-                      </div>
-                      {(a.proof_items?.length ? a.proof_items : [
-                        ...(a.photo_proof_url ? [{ kind: 'photo' as const, content: a.photo_proof_url, created_at: a.completed_at || '' }] : []),
-                        ...(a.completion_note ? [{ kind: 'note' as const, content: a.completion_note, created_at: a.completed_at || '' }] : []),
-                      ]).map((proof, idx) => (
-                        <div key={`${proof.kind}-${idx}`} className="rounded-lg border border-border/50 bg-secondary/30 p-2">
-                          {proof.kind === 'photo' ? (
-                            <a href={proof.content} target="_blank" rel="noopener noreferrer" className="block">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={proof.content} alt="" className="rounded-md max-h-36 w-full object-cover" />
-                            </a>
-                          ) : proof.kind === 'file' ? (
-                            <a href={proof.content} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-500 hover:underline flex items-center gap-1.5">
-                              <Paperclip className="h-3.5 w-3.5" />
-                              {'file_name' in proof && proof.file_name ? proof.file_name : t('tasks.proofFileLink')}
-                            </a>
-                          ) : proof.kind === 'audio' ? (
-                            <div className="space-y-1">
-                              <audio controls src={proof.content} className="w-full h-9" />
-                              {'file_name' in proof && proof.file_name && (
-                                <p className="text-[10px] text-muted-foreground">{proof.file_name}</p>
-                              )}
-                            </div>
-                          ) : (
-                            <p className="text-xs text-muted-foreground whitespace-pre-wrap">{proof.content}</p>
+          {/* Right: assignees + proof */}
+          {hasAssignees && (
+            <div className="min-h-0 overflow-y-auto p-4 sm:p-5">
+              <div className="studio-panel p-4 space-y-3 h-full">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                    <Users className="h-3 w-3" /> {t('tasks.assignedTo')}
+                  </p>
+                  {progress.total > 1 && (
+                    <Badge variant="secondary" className="text-[9px] h-5">
+                      {t('tasks.assigneeProgress', { done: progress.approved, total: progress.total })}
+                    </Badge>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                  {task.assignees!.map((a) => {
+                    const m = members.find((mem) => mem.user_id === a.user_id)
+                    if (!m) return null
+                    const statusKey = ASSIGNEE_STATUS_LABEL[a.status] ?? 'tasks.assigneePending'
+                    const proofs = a.proof_items?.length ? a.proof_items : [
+                      ...(a.photo_proof_url ? [{ kind: 'photo' as const, content: a.photo_proof_url, created_at: a.completed_at || '' }] : []),
+                      ...(a.completion_note ? [{ kind: 'note' as const, content: a.completion_note, created_at: a.completed_at || '' }] : []),
+                    ]
+                    return (
+                      <div key={a.user_id} className="rounded-lg border border-border/50 bg-background/40 p-3 space-y-2">
+                        <div className="flex items-center gap-2.5">
+                          <UserAvatar userId={m.user_id} name={m.full_name} src={m.avatar_url} className="h-8 w-8" fallbackClassName="bg-indigo-600 text-white text-[10px]" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium truncate">{m.full_name}</p>
+                            <p className="text-[10px] text-muted-foreground">{getRoleLabelI18n(m.role, t)} · {t(statusKey)}</p>
+                          </div>
+                          {canReview && a.status === 'completed' && (
+                            <Button
+                              size="sm"
+                              className="h-8 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white shrink-0"
+                              disabled={approving}
+                              onClick={() => onApproveAssignee(task, a.user_id)}
+                            >
+                              <ShieldCheck className="h-3 w-3 mr-1" />
+                              {t('tasks.approveButton', { n: task.points })}
+                            </Button>
                           )}
                         </div>
-                      ))}
-                    </div>
-                  )
-                })}
+                        {proofs.map((proof, idx) => (
+                          <div key={`${proof.kind}-${idx}`} className="rounded-lg border border-border/50 bg-secondary/30 p-2">
+                            {proof.kind === 'photo' ? (
+                              <a href={proof.content} target="_blank" rel="noopener noreferrer" className="block">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={proof.content} alt="" className="rounded-md max-h-28 w-full object-cover" />
+                              </a>
+                            ) : proof.kind === 'file' ? (
+                              <a href={proof.content} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-500 hover:underline flex items-center gap-1.5">
+                                <Paperclip className="h-3.5 w-3.5" />
+                                {'file_name' in proof && proof.file_name ? proof.file_name : t('tasks.proofFileLink')}
+                              </a>
+                            ) : proof.kind === 'audio' ? (
+                              <div className="space-y-1">
+                                <audio controls src={proof.content} className="w-full h-9" />
+                                {'file_name' in proof && proof.file_name && (
+                                  <p className="text-[10px] text-muted-foreground">{proof.file_name}</p>
+                                )}
+                              </div>
+                            ) : (
+                              <p className="text-xs text-muted-foreground whitespace-pre-wrap">{proof.content}</p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             </div>
           )}
         </div>
 
-        <div className="px-6 py-4 border-t border-border/60 bg-secondary/20 shrink-0 space-y-3">
+        {/* Footer actions */}
+        <div className="shrink-0 px-5 sm:px-6 py-3.5 border-t border-border/60 bg-secondary/20 space-y-2.5">
           {(canEdit || canDelete) && (onEdit || onDelete) && (
             <div className="flex gap-2">
               {canEdit && onEdit && (
@@ -355,7 +376,7 @@ export function TaskDetailDialog({
             </div>
           )}
           {!myAssignee && canReview && derivedStatus === 'completed' && (
-            <p className="text-xs text-center text-muted-foreground py-2">{t('tasks.reviewAssigneeProof')}</p>
+            <p className="text-xs text-center text-muted-foreground py-1">{t('tasks.reviewAssigneeProof')}</p>
           )}
         </div>
       </DialogContent>
