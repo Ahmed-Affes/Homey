@@ -20,14 +20,14 @@ import { useMemoriesFeed } from '@/lib/memories/useMemoriesFeed'
 import { useMemoriesEntriesRealtime } from '@/lib/memories/useMemoriesRealtime'
 import { MemoryGrid } from '@/components/memories/MemoryGrid'
 import { MemoryMosaicGrid } from '@/components/memories/MemoryMosaicGrid'
-import { MemoryFavoritesStrip } from '@/components/memories/MemoryFavoritesStrip'
+import { MemoryFavoritesHero } from '@/components/memories/MemoryFavoritesHero'
+import { MemoryAlbumRail } from '@/components/memories/MemoryAlbumRail'
+import { MemoryFeedToolbar } from '@/components/memories/MemoryFeedToolbar'
 import { MemoryViewer } from '@/components/memories/MemoryViewer'
 import { MemoryUploadDialog } from '@/components/memories/MemoryUploadDialog'
 import { MemoryEditDialog } from '@/components/memories/MemoryEditDialog'
-import { MemoryAlbumSidebar } from '@/components/memories/MemoryAlbumSidebar'
 import { MemoryCreateAlbumDialog } from '@/components/memories/MemoryCreateAlbumDialog'
 import { MemoryEditAlbumDialog } from '@/components/memories/MemoryEditAlbumDialog'
-import { MemoryFeedToolbar } from '@/components/memories/MemoryFeedToolbar'
 import { MemoryAlbumUnlockDialog, getAlbumPassword } from '@/components/memories/MemoryAlbumUnlockDialog'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Button } from '@/components/ui/button'
@@ -262,25 +262,27 @@ export default function MemoriesPage() {
         }
       />
 
-      <div className="flex flex-col xl:flex-row gap-4 items-start">
-        <MemoryAlbumSidebar
-          refreshKey={albumRefresh}
-          selectedId={selectedAlbumId}
-          onSelect={setSelectedAlbumId}
-          onCreate={() => setCreateAlbumOpen(true)}
-          onEdit={(album) => {
-            setEditAlbumTarget(album)
-            setEditAlbumOpen(true)
-          }}
-          onDelete={(album) => setDeleteAlbumTarget(album)}
-          onRequestUnlock={(album) => {
-            setUnlockAlbumTarget(album)
-            setUnlockAlbumOpen(true)
-          }}
-          className="w-full xl:w-[220px] xl:sticky xl:top-4"
-        />
+      {!loading && !isFiltered && favorites.length > 0 && (
+        <MemoryFavoritesHero memories={favorites} onSelect={(i) => openViewer(favorites, i)} />
+      )}
 
-        <div className="space-y-4 min-w-0 flex-1 w-full">
+      <MemoryAlbumRail
+        refreshKey={albumRefresh}
+        selectedId={selectedAlbumId}
+        onSelect={setSelectedAlbumId}
+        onCreate={() => setCreateAlbumOpen(true)}
+        onEdit={(album) => {
+          setEditAlbumTarget(album)
+          setEditAlbumOpen(true)
+        }}
+        onDelete={(album) => setDeleteAlbumTarget(album)}
+        onRequestUnlock={(album) => {
+          setUnlockAlbumTarget(album)
+          setUnlockAlbumOpen(true)
+        }}
+      />
+
+      <div className="space-y-4 min-w-0 w-full">
           {!loading && (total > 0 || isFiltered) && (
             <MemoryFeedToolbar
               searchInput={searchInput}
@@ -304,10 +306,6 @@ export default function MemoriesPage() {
               isFiltered={isFiltered}
               onClearFilters={clearFilters}
             />
-          )}
-
-          {!loading && !isFiltered && favorites.length > 0 && (
-            <MemoryFavoritesStrip memories={favorites} onSelect={(i) => openViewer(favorites, i)} />
           )}
 
           {!loading && onThisDay.length > 0 && !isFiltered && !selectedAlbumId && (
@@ -388,7 +386,6 @@ export default function MemoriesPage() {
                 </div>
               )}
         </div>
-      </div>
 
       <MemoryUploadDialog
         open={uploadOpen}
