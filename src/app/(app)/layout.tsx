@@ -16,6 +16,9 @@ import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { motion } from 'framer-motion'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { AmbientBackground } from '@/components/design/AmbientBackground'
+import { ProfileCompletionDialog } from '@/components/profile/ProfileCompletionDialog'
+import { needsProfileSetup } from '@/lib/profileSetup'
+import type { Profile } from '@/types/database'
 
 function LoadingScreen() {
   const { t } = useTranslation()
@@ -75,6 +78,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = createClient()
   const { setUserProfile, setCurrentHousehold, setMembers } = useHouseholdStore()
   const [loading, setLoading] = useState(true)
+  const [profileForSetup, setProfileForSetup] = useState<Profile | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     async function loadUserData() {
@@ -102,6 +107,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         setUserProfile(profile)
 
+        if (needsProfileSetup(profile)) {
+          setProfileForSetup(profile)
+          return
+        }
+
         if (profile.household_id) {
           const { data: household } = await supabase
             .from('households')
@@ -127,9 +137,22 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
 
     loadUserData()
-  }, [])
+  }, [reloadKey])
 
   if (loading) return <LoadingScreen />
+
+  if (profileForSetup) {
+    return (
+      <ProfileCompletionDialog
+        profile={profileForSetup}
+        onComplete={() => {
+          setProfileForSetup(null)
+          setLoading(true)
+          setReloadKey((k) => k + 1)
+        }}
+      />
+    )
+  }
 
   return (
     <NotificationsProvider>

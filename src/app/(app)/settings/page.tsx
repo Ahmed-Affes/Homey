@@ -19,6 +19,7 @@ import { canManageHousehold, canSelfUpgradeToAdult } from '@/lib/roles'
 import type { ProfileGender } from '@/types/database'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
+import { AppRatingPanel } from '@/components/settings/AppRatingPanel'
 import {
   subscribeToPush,
   unsubscribeFromPush,
@@ -39,6 +40,7 @@ export default function SettingsPage() {
   const [fullName, setFullName] = useState(userProfile?.full_name || '')
   const [avatarUrl, setAvatarUrl] = useState(userProfile?.avatar_url || '')
   const [gender, setGender] = useState<ProfileGender | ''>(userProfile?.gender || '')
+  const [birthday, setBirthday] = useState(userProfile?.birthday ?? '')
   const [updatingProfile, setUpdatingProfile] = useState(false)
 
   const [householdName, setHouseholdName] = useState(currentHousehold?.name || '')
@@ -56,7 +58,8 @@ export default function SettingsPage() {
     setFullName(userProfile.full_name || '')
     setAvatarUrl(userProfile.avatar_url || '')
     setGender(userProfile.gender || '')
-  }, [userProfile?.user_id, userProfile?.full_name, userProfile?.avatar_url, userProfile?.gender])
+    setBirthday(userProfile.birthday ?? '')
+  }, [userProfile?.user_id, userProfile?.full_name, userProfile?.avatar_url, userProfile?.gender, userProfile?.birthday])
 
   useEffect(() => {
     void (async () => {
@@ -111,6 +114,7 @@ export default function SettingsPage() {
           full_name: fullName.trim(),
           avatar_url: avatarUrl.trim() || null,
           gender: gender || null,
+          birthday: birthday || null,
         })
         .eq('user_id', userProfile.user_id)
       if (error) throw error
@@ -119,6 +123,7 @@ export default function SettingsPage() {
         full_name: fullName.trim(),
         avatar_url: avatarUrl.trim() || null,
         gender: gender || null,
+        birthday: birthday || null,
       })
       toast.success(t('settings.profileUpdated'))
     } catch (err: unknown) {
@@ -229,6 +234,16 @@ export default function SettingsPage() {
                         <Input placeholder="https://..." value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} className="h-10" />
                       </div>
                       <div className="space-y-2">
+                        <Label className="text-xs font-medium">{t('settings.birthday')}</Label>
+                        <Input
+                          type="date"
+                          value={birthday}
+                          max={new Date().toISOString().slice(0, 10)}
+                          onChange={(e) => setBirthday(e.target.value)}
+                          className="h-10"
+                        />
+                      </div>
+                      <div className="space-y-2">
                         <Label className="text-xs font-medium">{t('settings.gender')}</Label>
                         <select
                           value={gender}
@@ -271,6 +286,8 @@ export default function SettingsPage() {
                       </div>
                     </div>
                   </div>
+
+                  <AppRatingPanel />
 
                   <div className="pt-4 border-t border-border/60">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 p-3 rounded-xl bg-secondary/30 border border-border/50">

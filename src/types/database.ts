@@ -18,6 +18,7 @@ export interface Profile {
   role: UserRole
   household_id: string | null
   role_setup_complete?: boolean
+  profile_setup_complete?: boolean
   push_enabled?: boolean
   email_notifications?: boolean
   last_seen_at?: string | null

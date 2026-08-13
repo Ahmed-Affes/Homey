@@ -989,3 +989,31 @@ do $$ begin alter publication supabase_realtime add table memory_album_items; ex
 do $$ begin alter publication supabase_realtime add table memory_comments; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table memory_reactions; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table memory_person_tags; exception when duplicate_object then null; end $$;
+
+-- 17) Profile setup + app ratings
+alter table profiles add column if not exists profile_setup_complete boolean not null default false;
+
+update profiles
+set profile_setup_complete = true
+where profile_setup_complete = false
+  and birthday is not null
+  and gender is not null;
+
+create table if not exists app_ratings (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade unique,
+  rating smallint not null check (rating >= 1 and rating <= 5),
+  comment text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists app_ratings_user_id_idx on app_ratings(user_id);
+
+alter table app_ratings enable row level security;
+
+drop policy if exists "Users manage own app rating" on app_ratings;
+create policy "Users manage own app rating"
+  on app_ratings for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);

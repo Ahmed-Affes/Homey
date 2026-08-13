@@ -17,7 +17,7 @@ export function memberListProgress(items: ListItem[], userId: string) {
   return { total: mine.length, done, open: mine.length - done }
 }
 
-export function filterListItems(
+export function filterListItems(  
   items: ListItem[],
   userId: string | undefined,
   filter: ListItemFilter,

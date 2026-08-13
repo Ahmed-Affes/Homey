@@ -6,7 +6,6 @@ import { Home, Sparkles, Check, Star, Shield } from 'lucide-react'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { useTranslation } from '@/components/providers/I18nProvider'
-import { createClient } from '@/lib/supabase/client'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { AmbientBackground } from '@/components/design/AmbientBackground'
@@ -27,21 +26,27 @@ const features = [
 ]
 
 export function AuthLayout({ children, title, subtitle, scrollForm }: AuthLayoutProps) {
-  const supabase = createClient()
   const { t } = useTranslation()
   const [householdCount, setHouseholdCount] = useState<number | null>(null)
+  const [avgRating, setAvgRating] = useState<number | null>(null)
 
   useEffect(() => {
     async function loadStats() {
       try {
-        const { count } = await supabase.from('households').select('*', { count: 'exact', head: true })
-        if (count !== null) setHouseholdCount(count)
+        const res = await fetch('/api/stats/public')
+        const json = await res.json()
+        if (res.ok) {
+          if (typeof json.households === 'number') setHouseholdCount(json.households)
+          if (typeof json.avgRating === 'number') setAvgRating(json.avgRating)
+        }
       } catch (err) {
         console.error(err)
       }
     }
     loadStats()
   }, [])
+
+  const starFill = avgRating ? Math.round(avgRating) : 0
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col lg:flex-row relative overflow-x-hidden">
@@ -129,12 +134,18 @@ export function AuthLayout({ children, title, subtitle, scrollForm }: AuthLayout
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xs font-medium">{householdCount ?? '—'} families</span>
-              <span className="text-amber-400 text-xs flex shrink-0">
-                {[1, 2, 3, 4, 5].map((i) => <Star key={i} className="h-3 w-3 fill-current" />)}
+              <span className="text-xs font-medium">
+                {householdCount ?? '—'} {t('auth.familiesUsing')}
               </span>
+              {avgRating ? (
+                <span className="text-amber-400 text-xs flex shrink-0" title={t('auth.avgRating', { rating: avgRating })}>
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <Star key={i} className={cn('h-3 w-3', i <= starFill ? 'fill-current' : 'opacity-30')} />
+                  ))}
+                </span>
+              ) : null}
             </div>
-            <p className="text-[11px] text-zinc-500">already using Homey daily</p>
+            <p className="text-[11px] text-zinc-500">{t('auth.familiesDaily')}</p>
           </div>
         </div>
       </div>

@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
-import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { AmbientBackground } from '@/components/design/AmbientBackground'
@@ -232,7 +231,6 @@ function PreviewPanel({ tab }: { tab: PreviewTab }) {
 }
 
 export function LandingView() {
-  const supabase = createClient()
   const [previewTab, setPreviewTab] = useState<PreviewTab>('dashboard')
   const [stats, setStats] = useState({
     families: null as number | null,
@@ -258,19 +256,16 @@ export function LandingView() {
   useEffect(() => {
     async function fetchRealStats() {
       try {
-        const [{ count: familiesCount }, { count: membersCount }, { count: choresCount }, { count: listsCount }] =
-          await Promise.all([
-            supabase.from('households').select('*', { count: 'exact', head: true }),
-            supabase.from('profiles').select('*', { count: 'exact', head: true }),
-            supabase.from('tasks').select('*', { count: 'exact', head: true }).in('status', ['completed', 'approved']),
-            supabase.from('lists').select('*', { count: 'exact', head: true }),
-          ])
-        setStats({
-          families: familiesCount ?? 0,
-          members: membersCount ?? 0,
-          choresCompleted: choresCount ?? 0,
-          listsCount: listsCount ?? 0,
-        })
+        const res = await fetch('/api/stats/public')
+        const json = await res.json()
+        if (res.ok) {
+          setStats({
+            families: json.households ?? 0,
+            members: json.members ?? 0,
+            choresCompleted: json.choresCompleted ?? 0,
+            listsCount: json.listsCount ?? 0,
+          })
+        }
       } catch (err) {
         console.error(err)
       } finally {
@@ -278,7 +273,7 @@ export function LandingView() {
       }
     }
     void fetchRealStats()
-  }, [supabase])
+  }, [])
 
   const fmt = (n: number | null) => {
     if (n === null) return '—'

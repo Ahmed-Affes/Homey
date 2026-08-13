@@ -667,24 +667,22 @@ export function MealPlannerView() {
               )}
 
               <div className="studio-panel p-4 space-y-3">
-                <form onSubmit={handleAddWish} className="flex flex-col sm:flex-row gap-2">
-                  <Input placeholder={t('meals.wishPlaceholder')} value={wishText} onChange={(e) => setWishText(e.target.value)} className="h-9 text-sm flex-1 min-w-0" required />
-                  <div className="flex flex-wrap sm:flex-nowrap gap-2">
-                    <Select value={wishMealType} onValueChange={(v) => setWishMealType(v as MealType)}>
-                      <SelectTrigger className="h-9 w-full sm:w-[7.5rem]"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {MEAL_TYPES.map((mt) => (
-                          <SelectItem key={mt} value={mt}>{t(`meals.type.${mt}`)}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Button type="submit" size="sm" className="h-9 teal-btn-primary shrink-0 px-4">{t('meals.postWish')}</Button>
-                  </div>
+                <form onSubmit={handleAddWish} className="flex flex-col sm:flex-row sm:flex-wrap gap-2 sm:items-center">
+                  <Input placeholder={t('meals.wishPlaceholder')} value={wishText} onChange={(e) => setWishText(e.target.value)} className="h-9 text-sm flex-1 min-w-[10rem]" required />
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer shrink-0 px-1">
+                    <input type="checkbox" checked={offeringToCook} onChange={(e) => setOfferingToCook(e.target.checked)} className="rounded border-border" />
+                    {t('meals.offeringToCook')}
+                  </label>
+                  <Select value={wishMealType} onValueChange={(v) => setWishMealType(v as MealType)}>
+                    <SelectTrigger className="h-9 w-full sm:w-[7.5rem]"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {MEAL_TYPES.map((mt) => (
+                        <SelectItem key={mt} value={mt}>{t(`meals.type.${mt}`)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button type="submit" size="sm" className="h-9 teal-btn-primary shrink-0 px-4 w-full sm:w-auto">{t('meals.postWish')}</Button>
                 </form>
-                <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer -mt-1">
-                  <input type="checkbox" checked={offeringToCook} onChange={(e) => setOfferingToCook(e.target.checked)} className="rounded border-border" />
-                  {t('meals.offeringToCook')}
-                </label>
 
                 {dayWishes.length === 0 ? (
                   <p className="text-xs text-muted-foreground text-center py-8">{t('meals.noWishes')}</p>
