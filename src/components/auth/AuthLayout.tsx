@@ -45,7 +45,7 @@ export function AuthLayout({ children, title, subtitle, scrollForm }: AuthLayout
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col lg:flex-row relative overflow-x-hidden">
-      <AmbientBackground className="opacity-50" />
+      <AmbientBackground />
 
       {/* Mobile hero strip */}
       <div className="lg:hidden relative z-10 px-5 pt-5 pb-6 bg-zinc-950 text-white overflow-hidden">
