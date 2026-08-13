@@ -77,7 +77,7 @@ export function MemoryUploadDialog({ open, onOpenChange, onUploaded }: MemoryUpl
         if (e.data.size > 0) audioChunksRef.current.push(e.data)
       }
       recorder.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop())
+        stream.getTracks().forEach((tr) => tr.stop())
         const mime = recorder.mimeType || 'audio/webm'
         const blob = new Blob(audioChunksRef.current, { type: mime })
         const ext = mime.includes('mp4') ? 'm4a' : 'webm'
@@ -134,12 +134,12 @@ export function MemoryUploadDialog({ open, onOpenChange, onUploaded }: MemoryUpl
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="memory-album-panel rounded-2xl max-w-lg max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="rounded-xl max-w-lg max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-serif text-xl">{t('memories.addMemory')}</DialogTitle>
+          <DialogTitle>{t('memories.addMemory')}</DialogTitle>
         </DialogHeader>
 
-        <div className="flex gap-2 p-1 rounded-xl bg-amber-100/60 border border-amber-900/10">
+        <div className="flex gap-2 p-1 rounded-xl bg-secondary/50 border border-border/60">
           {(['photo', 'video', 'audio'] as MemoryMediaType[]).map((type) => (
             <button
               key={type}
@@ -147,7 +147,9 @@ export function MemoryUploadDialog({ open, onOpenChange, onUploaded }: MemoryUpl
               onClick={() => { setMediaType(type); setFile(null); setPreview(null) }}
               className={cn(
                 'flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium transition-colors',
-                mediaType === type ? 'bg-amber-50 shadow-sm text-amber-950' : 'text-amber-900/60 hover:text-amber-950'
+                mediaType === type
+                  ? 'bg-background shadow-sm text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
               )}
             >
               {type === 'photo' && <Camera className="h-3.5 w-3.5" />}
@@ -164,21 +166,21 @@ export function MemoryUploadDialog({ open, onOpenChange, onUploaded }: MemoryUpl
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="memory-upload-zone w-full rounded-xl border-2 border-dashed border-amber-900/20 p-6 flex flex-col items-center gap-2 hover:border-amber-800/40 transition-colors"
+              className="w-full rounded-xl border-2 border-dashed border-border/80 bg-secondary/30 hover:bg-secondary/50 hover:border-indigo-500/40 transition-colors p-6 flex flex-col items-center gap-2"
             >
-              <Upload className="h-8 w-8 text-amber-800/50" />
-              <span className="text-sm font-medium text-amber-950">{t('memories.chooseFile')}</span>
+              <Upload className="h-8 w-8 text-indigo-500" />
+              <span className="text-sm font-medium">{t('memories.chooseFile')}</span>
             </button>
             {preview && mediaType === 'photo' && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="" className="w-full max-h-48 object-cover rounded-lg memory-frame" />
+              <img src={preview} alt="" className="w-full max-h-48 object-cover rounded-lg border border-border/60" />
             )}
             {preview && mediaType === 'video' && (
-              <video src={preview} controls className="w-full max-h-48 rounded-lg bg-black" />
+              <video src={preview} controls className="w-full max-h-48 rounded-lg bg-black border border-border/60" />
             )}
           </>
         ) : (
-          <div className="flex flex-col items-center gap-3 py-4">
+          <div className="flex flex-col items-center gap-3 py-4 rounded-xl border border-border/60 bg-secondary/20">
             {!recording ? (
               <Button type="button" variant="outline" className="gap-2" onClick={() => void startRecording()}>
                 <Mic className="h-4 w-4" /> {t('memories.recordVoice')}
@@ -188,7 +190,7 @@ export function MemoryUploadDialog({ open, onOpenChange, onUploaded }: MemoryUpl
                 <Square className="h-4 w-4 fill-current" /> {t('memories.stopRecording')}
               </Button>
             )}
-            {file && <p className="text-xs text-amber-900/60">{file.name}</p>}
+            {file && <p className="text-xs text-muted-foreground">{file.name}</p>}
           </div>
         )}
 
@@ -207,7 +209,7 @@ export function MemoryUploadDialog({ open, onOpenChange, onUploaded }: MemoryUpl
           </div>
         </div>
 
-        <Button className="w-full gap-2" disabled={submitting || !file} onClick={() => void handleSubmit()}>
+        <Button className="w-full teal-btn-primary gap-2 h-10 rounded-lg" disabled={submitting || !file} onClick={() => void handleSubmit()}>
           {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {submitting ? t('common.saving') : t('memories.saveMemory')}
         </Button>

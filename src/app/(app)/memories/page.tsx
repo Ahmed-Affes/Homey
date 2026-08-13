@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookHeart, CalendarClock, Loader2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageTransition } from '@/components/design/motion'
+import { PageHeader, SectionCard } from '@/components/design/cards'
 import { EmptyState } from '@/components/design/EmptyState'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
@@ -15,6 +16,7 @@ import { MemoryViewer } from '@/components/memories/MemoryViewer'
 import { MemoryUploadDialog } from '@/components/memories/MemoryUploadDialog'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 import { cn } from '@/lib/utils'
 
@@ -88,45 +90,33 @@ export default function MemoriesPage() {
   const todayLabel = new Date().toLocaleDateString(locale, { month: 'long', day: 'numeric' })
 
   return (
-    <PageTransition className="memory-album space-y-6 max-w-6xl mx-auto">
-      <header className="memory-album-header rounded-2xl p-6 md:p-8 border border-amber-900/15 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.25em] text-amber-800/60 font-serif mb-2">
-              {t('memories.badge')}
-            </p>
-            <h1 className="font-serif text-3xl md:text-4xl text-amber-950 tracking-tight">
-              {t('memories.title')}
-            </h1>
-            <p className="text-sm text-amber-900/65 mt-2 max-w-xl leading-relaxed">
-              {t('memories.description')}
-            </p>
-          </div>
-          <Button className="memory-album-btn gap-2 shrink-0" onClick={() => setUploadOpen(true)}>
+    <PageTransition className="space-y-5 max-w-6xl mx-auto">
+      <PageHeader
+        badge={t('memories.badge')}
+        title={t('memories.title')}
+        description={t('memories.description')}
+        actions={
+          <Button className="teal-btn-primary h-9 px-4 rounded-lg gap-2" onClick={() => setUploadOpen(true)}>
             <Plus className="h-4 w-4" /> {t('memories.addMemory')}
           </Button>
-        </div>
-        {!loading && total > 0 && (
-          <p className="text-xs text-amber-900/50 mt-4 font-serif">
-            {t('memories.totalCount', { n: total })}
-          </p>
-        )}
-      </header>
+        }
+      />
+
+      {!loading && total > 0 && (
+        <Badge variant="secondary" className="text-xs font-normal">
+          {t('memories.totalCount', { n: total })}
+        </Badge>
+      )}
 
       {!loading && onThisDay.length > 0 && (
-        <section className="memory-on-this-day rounded-2xl p-5 md:p-6 border border-amber-800/20">
-          <div className="flex items-center gap-2 mb-4">
-            <CalendarClock className="h-5 w-5 text-amber-800" />
-            <div>
-              <h2 className="font-serif text-xl text-amber-950">{t('memories.onThisDay')}</h2>
-              <p className="text-xs text-amber-900/55">{t('memories.onThisDayDesc', { date: todayLabel })}</p>
-            </div>
-          </div>
-          <MemoryGrid
-            memories={onThisDay}
-            onSelect={(i) => openViewer(onThisDay, i)}
-          />
-        </section>
+        <SectionCard
+          title={t('memories.onThisDay')}
+          description={t('memories.onThisDayDesc', { date: todayLabel })}
+          icon={CalendarClock}
+          className="border-indigo-500/20 bg-gradient-to-br from-indigo-500/5 via-transparent to-violet-500/5"
+        >
+          <MemoryGrid memories={onThisDay} onSelect={(i) => openViewer(onThisDay, i)} />
+        </SectionCard>
       )}
 
       {years.length > 1 && (
@@ -135,10 +125,10 @@ export default function MemoriesPage() {
             type="button"
             onClick={() => setFilterYear(null)}
             className={cn(
-              'px-3 py-1.5 rounded-full text-xs font-serif border transition-colors',
+              'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors border',
               filterYear === null
-                ? 'bg-amber-900 text-amber-50 border-amber-900'
-                : 'bg-transparent text-amber-900/70 border-amber-900/20 hover:border-amber-900/40'
+                ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
+                : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
             )}
           >
             {t('memories.allYears')}
@@ -149,10 +139,10 @@ export default function MemoriesPage() {
               type="button"
               onClick={() => setFilterYear(year)}
               className={cn(
-                'px-3 py-1.5 rounded-full text-xs font-serif border transition-colors',
+                'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors border',
                 filterYear === year
-                  ? 'bg-amber-900 text-amber-50 border-amber-900'
-                  : 'bg-transparent text-amber-900/70 border-amber-900/20 hover:border-amber-900/40'
+                  ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
+                  : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
               )}
             >
               {year}
@@ -162,11 +152,11 @@ export default function MemoriesPage() {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-amber-800/50" />
+        <div className="studio-panel rounded-2xl py-20 flex justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
         </div>
       ) : memories.length === 0 ? (
-        <div className="memory-album-panel rounded-2xl">
+        <div className="studio-panel rounded-2xl">
           <EmptyState
             icon={BookHeart}
             title={t('memories.emptyTitle')}
@@ -177,22 +167,21 @@ export default function MemoriesPage() {
           />
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-6">
           {(filterYear ? [{ year: filterYear, items: memories }] : years).map(({ year, items }) => (
-            <section key={year}>
-              <h2 className="font-serif text-2xl text-amber-950 mb-4 pb-2 border-b border-amber-900/15">
-                {year}
+            <section key={year} className="space-y-3">
+              <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <span className="h-px flex-1 bg-border" />
+                <span className="shrink-0 px-2">{year}</span>
+                <span className="h-px flex-1 bg-border" />
               </h2>
-              <MemoryGrid
-                memories={items}
-                onSelect={(i) => openViewer(items, i)}
-              />
+              <MemoryGrid memories={items} onSelect={(i) => openViewer(items, i)} />
             </section>
           ))}
           <div ref={sentinelRef} className="py-4 flex justify-center min-h-[2rem]">
-            {loadingMore && <Loader2 className="h-5 w-5 animate-spin text-amber-800/50" />}
+            {loadingMore && <Loader2 className="h-5 w-5 animate-spin text-indigo-500" />}
             {!hasMore && memories.length > 0 && (
-              <p className="text-xs text-amber-900/45 font-serif">{t('memories.endOfAlbum')}</p>
+              <p className="text-xs text-muted-foreground">{t('memories.endOfAlbum')}</p>
             )}
           </div>
         </div>

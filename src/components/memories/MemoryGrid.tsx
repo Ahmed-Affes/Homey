@@ -1,10 +1,10 @@
 'use client'
 
-import { Film, Mic, ImageIcon } from 'lucide-react'
+import { Film, Mic } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
-import { formatMemoryDate } from '@/lib/memories/memoryHelpers'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import { Badge } from '@/components/ui/badge'
 
 interface MemoryGridProps {
   memories: MemoryWithUrl[]
@@ -12,49 +12,68 @@ interface MemoryGridProps {
   className?: string
 }
 
+const TYPE_LABEL: Record<string, string> = {
+  photo: 'memories.typePhoto',
+  video: 'memories.typeVideo',
+  audio: 'memories.typeAudio',
+}
+
 export function MemoryGrid({ memories, onSelect, className }: MemoryGridProps) {
-  const { locale } = useTranslation()
+  const { locale, t } = useTranslation()
 
   if (memories.length === 0) return null
 
   return (
-    <div className={cn('grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4', className)}>
+    <div className={cn('grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3', className)}>
       {memories.map((memory, index) => (
         <button
           key={memory.id}
           type="button"
           onClick={() => onSelect(index)}
-          className="memory-polaroid group text-left"
+          className="group studio-panel p-2 text-left overflow-hidden hover:border-indigo-500/30 hover:shadow-md transition-all"
         >
-          <div className="memory-polaroid-photo aspect-[4/5] overflow-hidden bg-amber-100/80 flex items-center justify-center relative">
+          <div className="relative aspect-[4/5] rounded-lg overflow-hidden bg-secondary/50 flex items-center justify-center">
             {memory.media_type === 'photo' ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={memory.media_url}
                 alt={memory.title || ''}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                 loading="lazy"
               />
             ) : memory.media_type === 'video' ? (
               <>
                 <video src={memory.media_url} className="h-full w-full object-cover" muted playsInline />
-                <div className="absolute inset-0 flex items-center justify-center bg-black/25">
-                  <Film className="h-8 w-8 text-white/90 drop-shadow" />
+                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                  <Film className="h-8 w-8 text-white drop-shadow" />
                 </div>
               </>
             ) : (
-              <div className="flex flex-col items-center gap-2 text-amber-900/50">
+              <div className="flex flex-col items-center gap-2 text-indigo-500/70">
                 <Mic className="h-10 w-10" />
-                <ImageIcon className="h-4 w-4 opacity-0" />
               </div>
             )}
+            <Badge
+              variant="secondary"
+              className="absolute top-2 left-2 text-[9px] h-5 px-1.5 bg-background/80 backdrop-blur-sm"
+            >
+              {t(TYPE_LABEL[memory.media_type] ?? 'memories.typePhoto')}
+            </Badge>
           </div>
-          <div className="memory-polaroid-caption px-2 py-2.5">
-            <p className="font-serif text-sm text-amber-950 line-clamp-1 leading-snug">
-              {memory.title || formatMemoryDate(memory.memory_date, locale)}
+          <div className="px-1 pt-2.5 pb-1 min-h-[3rem]">
+            <p className="text-sm font-medium text-foreground line-clamp-1 leading-snug">
+              {memory.title || new Date(memory.memory_date).toLocaleDateString(locale, {
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+              })}
             </p>
-            <p className="text-[10px] text-amber-900/50 mt-0.5 uppercase tracking-wider">
-              {new Date(memory.memory_date).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })}
+            <p className="text-[10px] text-muted-foreground mt-0.5">
+              {new Date(memory.memory_date).toLocaleDateString(locale, {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}
             </p>
           </div>
         </button>
