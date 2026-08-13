@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import type { ImportReviewItem } from '@/lib/memories/importReviewTypes'
 import { LocationPicker } from '@/components/location/LocationPicker'
+import { LocationMapPreview, hasLocationData } from '@/components/location/LocationMapPreview'
 import { cn } from '@/lib/utils'
 
 interface MemoryImportReviewDialogProps {
@@ -70,94 +71,98 @@ export function MemoryImportReviewDialog({
   const isLast = step === items.length - 1
   const fileLabel = current.file?.name ?? current.googleSource?.fileName ?? ''
   const missingLocation = !current.hasLocation && !current.locationName
+  const showMap = hasLocationData(current.locationName, current.latitude, current.longitude)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="rounded-2xl max-w-[min(100vw-1rem,72rem)] w-full h-[min(94dvh,880px)] p-0 gap-0 flex flex-col overflow-hidden border-border/60"
+        className="rounded-2xl max-w-[min(100vw-1rem,80rem)] w-full h-[min(92dvh,820px)] p-0 gap-0 flex flex-col overflow-hidden border-border/60"
       >
-        <header className="shrink-0 flex items-center justify-between gap-4 px-5 sm:px-6 py-4 border-b border-border/60 bg-background/80">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-indigo-500">
+        <header className="shrink-0 flex items-center justify-between gap-4 px-5 sm:px-6 py-3.5 border-b border-border/60">
+          <div className="flex items-baseline gap-3 min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-indigo-500 shrink-0">
               {t('memories.importReviewTitle')}
             </p>
-            <h2 className="text-lg font-semibold text-foreground mt-0.5">
+            <h2 className="text-base sm:text-lg font-semibold text-foreground truncate">
               {t('memories.importReviewProgress', { current: step + 1, total: items.length })}
             </h2>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {missingLocation && (
               <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full">
                 <MapPin className="h-3 w-3" />
                 {t('memories.missingLocation')}
               </span>
             )}
-            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => onOpenChange(false)}>
+            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => onOpenChange(false)}>
               <X className="h-4 w-4" />
             </Button>
           </div>
         </header>
 
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="relative min-h-[240px] lg:min-h-0 bg-gradient-to-br from-secondary/60 via-background to-indigo-500/5 flex items-center justify-center p-4 sm:p-6 lg:p-8 border-b lg:border-b-0 lg:border-r border-border/60">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(99,102,241,0.08),transparent_65%)] pointer-events-none" />
-            {current.mediaType === 'photo' && current.preview ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={current.preview}
-                alt=""
-                className="relative max-h-[min(52dvh,520px)] lg:max-h-full max-w-full w-auto object-contain rounded-xl shadow-2xl shadow-black/30 ring-1 ring-white/10"
-              />
-            ) : current.mediaType === 'video' && current.preview ? (
-              <video
-                src={current.preview}
-                controls
-                playsInline
-                className="relative max-h-[min(52dvh,520px)] lg:max-h-full max-w-full rounded-xl shadow-2xl ring-1 ring-white/10"
-              />
-            ) : (
-              <div className="relative flex flex-col items-center gap-3 text-muted-foreground">
-                <Film className="h-14 w-14 opacity-50" />
-                <p className="text-sm px-4 text-center truncate max-w-full">{fileLabel}</p>
-              </div>
-            )}
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          {/* Preview pane — image fills available space */}
+          <div className="relative min-h-[200px] lg:min-h-0 bg-secondary/40 border-b lg:border-b-0 lg:border-r border-border/60">
+            <div className="absolute inset-0 flex items-center justify-center p-5 sm:p-8 lg:p-10">
+              {current.mediaType === 'photo' && current.preview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={current.preview}
+                  alt=""
+                  className="max-h-full max-w-full w-auto h-auto object-contain rounded-lg shadow-lg ring-1 ring-border/40"
+                />
+              ) : current.mediaType === 'video' && current.preview ? (
+                <video
+                  src={current.preview}
+                  controls
+                  playsInline
+                  className="max-h-full max-w-full rounded-lg shadow-lg ring-1 ring-border/40"
+                />
+              ) : (
+                <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                  <Film className="h-14 w-14 opacity-50" />
+                  <p className="text-sm px-4 text-center truncate max-w-full">{fileLabel}</p>
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="min-h-0 flex flex-col overflow-y-auto">
-            <div className="p-5 sm:p-6 space-y-4 flex-1">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">{t('memories.titleOptional')}</Label>
-                <Input
-                  value={current.title}
-                  onChange={(e) => patchCurrent({ title: e.target.value })}
-                  placeholder={t('memories.titlePlaceholder')}
-                  className="h-10"
-                />
-              </div>
+          {/* Form pane — compact grid, no scroll on desktop */}
+          <div className="min-h-0 flex flex-col overflow-y-auto lg:overflow-hidden">
+            <div className="p-4 sm:p-5 lg:p-6 flex-1 min-h-0">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 h-full content-start">
+                <div className="sm:col-span-2 space-y-1.5">
+                  <Label className="text-xs font-medium">{t('memories.titleOptional')}</Label>
+                  <Input
+                    value={current.title}
+                    onChange={(e) => patchCurrent({ title: e.target.value })}
+                    placeholder={t('memories.titlePlaceholder')}
+                    className="h-10 w-full"
+                  />
+                </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">{t('memories.captionOptional')}</Label>
-                <Textarea
-                  value={current.caption}
-                  onChange={(e) => patchCurrent({ caption: e.target.value })}
-                  placeholder={t('memories.captionPlaceholder')}
-                  className="min-h-[72px] resize-none"
-                />
-              </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">{t('memories.captionOptional')}</Label>
+                  <Textarea
+                    value={current.caption}
+                    onChange={(e) => patchCurrent({ caption: e.target.value })}
+                    placeholder={t('memories.captionPlaceholder')}
+                    className="min-h-[4.5rem] resize-none w-full"
+                  />
+                </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">{t('memories.storyOptional')}</Label>
-                <Textarea
-                  value={current.story}
-                  onChange={(e) => patchCurrent({ story: e.target.value })}
-                  placeholder={t('memories.storyPlaceholder')}
-                  className="min-h-[80px] resize-none"
-                />
-              </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">{t('memories.storyOptional')}</Label>
+                  <Textarea
+                    value={current.story}
+                    onChange={(e) => patchCurrent({ story: e.target.value })}
+                    placeholder={t('memories.storyPlaceholder')}
+                    className="min-h-[4.5rem] resize-none w-full"
+                  />
+                </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-[1fr_10.5rem] gap-3 sm:items-end">
-                <div className="space-y-1.5 min-w-0">
+                <div className="sm:col-span-2 space-y-1.5">
                   <Label className="text-xs font-medium">{t('memories.locationLabel')}</Label>
                   <LocationPicker
                     value={{
@@ -175,64 +180,75 @@ export function MemoryImportReviewDialog({
                     }
                     placeholder={t('memories.locationPlaceholder')}
                   />
+                  {showMap && (
+                    <LocationMapPreview
+                      label={current.locationName}
+                      lat={current.latitude}
+                      lng={current.longitude}
+                      height={120}
+                      showHeader={false}
+                      className="mt-2"
+                    />
+                  )}
                 </div>
+
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium">{t('memories.memoryDate')}</Label>
                   <Input
                     type="date"
                     value={current.memoryDate}
                     onChange={(e) => patchCurrent({ memoryDate: e.target.value })}
-                    className="h-10"
+                    className="h-10 w-full"
                   />
                 </div>
-              </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">{t('memories.tagsLabel')}</Label>
-                <Input
-                  value={current.tags}
-                  onChange={(e) => patchCurrent({ tags: e.target.value })}
-                  placeholder={t('memories.tagsPlaceholder')}
-                  className="h-10"
-                />
-              </div>
-
-              {members.length > 0 && (
-                <div className="space-y-2 pt-1">
-                  <Label className="text-xs font-medium">{t('memories.tagPeople')}</Label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {members.map((m) => (
-                      <button
-                        key={m.user_id}
-                        type="button"
-                        onClick={() => togglePerson(m.user_id)}
-                        className={cn(
-                          'px-3 py-1 rounded-full text-xs border transition-colors',
-                          current.taggedUserIds.includes(m.user_id)
-                            ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-600 dark:text-indigo-400'
-                            : 'border-border/60 text-muted-foreground hover:text-foreground hover:border-border'
-                        )}
-                      >
-                        {m.full_name || m.user_id.slice(0, 6)}
-                      </button>
-                    ))}
-                  </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">{t('memories.tagsLabel')}</Label>
+                  <Input
+                    value={current.tags}
+                    onChange={(e) => patchCurrent({ tags: e.target.value })}
+                    placeholder={t('memories.tagsPlaceholder')}
+                    className="h-10 w-full"
+                  />
                 </div>
-              )}
+
+                {members.length > 0 && (
+                  <div className="sm:col-span-2 space-y-2">
+                    <Label className="text-xs font-medium">{t('memories.tagPeople')}</Label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {members.map((m) => (
+                        <button
+                          key={m.user_id}
+                          type="button"
+                          onClick={() => togglePerson(m.user_id)}
+                          className={cn(
+                            'px-3 py-1 rounded-full text-xs border transition-colors',
+                            current.taggedUserIds.includes(m.user_id)
+                              ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-600 dark:text-indigo-400'
+                              : 'border-border/60 text-muted-foreground hover:text-foreground hover:border-border'
+                          )}
+                        >
+                          {m.full_name || m.user_id.slice(0, 6)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
 
         {items.length > 1 && (
-          <div className="shrink-0 flex gap-2 px-5 sm:px-6 py-2.5 border-t border-border/60 bg-secondary/20 overflow-x-auto">
+          <div className="shrink-0 flex gap-2 px-5 sm:px-6 py-2 border-t border-border/60 bg-secondary/20 overflow-x-auto">
             {items.map((item, i) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setStep(i)}
                 className={cn(
-                  'h-12 w-12 shrink-0 rounded-lg overflow-hidden border-2 transition-all',
-                  i === step ? 'border-indigo-500 ring-2 ring-indigo-500/25 scale-105' : 'border-transparent opacity-60 hover:opacity-100'
+                  'h-11 w-11 shrink-0 rounded-lg overflow-hidden border-2 transition-all',
+                  i === step ? 'border-indigo-500 ring-2 ring-indigo-500/25' : 'border-transparent opacity-60 hover:opacity-100'
                 )}
               >
                 {item.preview && item.mediaType === 'photo' ? (
@@ -248,7 +264,7 @@ export function MemoryImportReviewDialog({
           </div>
         )}
 
-        <footer className="shrink-0 flex items-center gap-3 px-5 sm:px-6 py-4 border-t border-border/60 bg-background">
+        <footer className="shrink-0 flex items-center gap-3 px-5 sm:px-6 py-3.5 border-t border-border/60">
           <Button
             type="button"
             variant="ghost"

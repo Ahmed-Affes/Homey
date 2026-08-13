@@ -17,14 +17,15 @@ import {
   Loader2,
   Pause,
   Share2,
-  MapPin,
   Tag,
   User,
+  Clock,
 } from 'lucide-react'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 import { formatMemoryDate, yearsAgo } from '@/lib/memories/memoryHelpers'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { MemorySocialPanel } from '@/components/memories/MemorySocialPanel'
+import { LocationMapPreview, hasLocationData } from '@/components/location/LocationMapPreview'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
@@ -204,6 +205,7 @@ export function MemoryViewer({
     month: 'short',
     day: 'numeric',
   })
+  const showLocationMap = hasLocationData(current.location_name, current.latitude, current.longitude)
 
   return (
     <AnimatePresence>
@@ -295,7 +297,7 @@ export function MemoryViewer({
             )}
 
             <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-              <div className="flex-1 min-h-0 flex items-center justify-center bg-secondary/20 p-4 relative">
+              <div className="flex-1 min-h-0 flex items-center justify-center bg-secondary/30 p-4 lg:p-6 relative">
                 {current.media_type === 'photo' && (
                   <>
                     {(current.thumb_url ?? current.media_url) && !photoLoaded && (
@@ -343,14 +345,15 @@ export function MemoryViewer({
                 )}
               </div>
 
-              <div className="w-full lg:w-[340px] shrink-0 border-t lg:border-t-0 lg:border-l border-border/60 flex flex-col min-h-0 bg-background/80">
-                <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
+              <div className="w-full lg:w-[420px] xl:w-[460px] shrink-0 border-t lg:border-t-0 lg:border-l border-border/60 flex flex-col min-h-0 bg-background">
+                <div className="flex-1 min-h-0 overflow-y-auto p-4 lg:p-5 space-y-4">
                   {detailLoading && (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Loader2 className="h-3 w-3 animate-spin" />
                       {t('common.loading')}
                     </div>
                   )}
+
                   <div className="flex items-center gap-2 flex-wrap">
                     <Badge variant="outline" className="text-[10px] h-5 gap-1">
                       {current.media_type === 'photo' && <ImageIcon className="h-3 w-3" />}
@@ -371,18 +374,18 @@ export function MemoryViewer({
                   )}
 
                   {current.story && (
-                    <div className="rounded-lg bg-indigo-500/5 border border-indigo-500/10 p-3">
-                      <p className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 uppercase tracking-wide mb-1">
+                    <div className="studio-panel p-3.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
                         {t('memories.storyLabel')}
                       </p>
-                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">{current.story}</p>
+                      <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">{current.story}</p>
                     </div>
                   )}
 
-                  <div className="space-y-2 text-xs text-muted-foreground">
+                  <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                     {current.author_name && (
-                      <p className="flex items-center gap-1.5">
-                        <User className="h-3 w-3 shrink-0" />
+                      <p className="flex items-center gap-1.5 col-span-2">
+                        <User className="h-3 w-3 shrink-0 text-indigo-500" />
                         {t('memories.addedBy', { name: current.author_name })}
                       </p>
                     )}
@@ -390,27 +393,39 @@ export function MemoryViewer({
                       <Tag className="h-3 w-3 shrink-0" />
                       {t('memories.uploadedOn', { date: addedLabel })}
                     </p>
-                    {current.location_name && (
+                    {ago > 0 && (
                       <p className="flex items-center gap-1.5">
-                        <MapPin className="h-3 w-3 shrink-0" />
-                        {current.location_name}
+                        <Clock className="h-3 w-3 shrink-0" />
+                        {t('memories.yearsAgo', { n: ago })}
                       </p>
                     )}
                   </div>
 
-                  {current.tagged_people && current.tagged_people.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {current.tagged_people.map((p) => (
-                        <Badge key={p.user_id} variant="secondary" className="text-[10px]">
-                          {p.user_name || t('memories.someone')}
-                        </Badge>
-                      ))}
+                  {showLocationMap && (
+                    <LocationMapPreview
+                      label={current.location_name}
+                      lat={current.latitude}
+                      lng={current.longitude}
+                      height={140}
+                    />
+                  )}
+
+                  {(current.tagged_people?.length ?? 0) > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t('memories.tagPeople')}</p>
+                      <div className="flex flex-wrap gap-1">
+                        {current.tagged_people!.map((p) => (
+                          <Badge key={p.user_id} variant="secondary" className="text-[10px]">
+                            {p.user_name || t('memories.someone')}
+                          </Badge>
+                        ))}
+                      </div>
                     </div>
                   )}
 
-                  {current.search_tags && current.search_tags.length > 0 && (
+                  {(current.search_tags?.length ?? 0) > 0 && (
                     <div className="flex flex-wrap gap-1">
-                      {current.search_tags.map((tag) => (
+                      {current.search_tags!.map((tag) => (
                         <Badge key={tag} variant="outline" className="text-[10px]">
                           #{tag}
                         </Badge>
@@ -418,7 +433,7 @@ export function MemoryViewer({
                     </div>
                   )}
                 </div>
-                <div className="shrink-0 border-t border-border/60 p-4">
+                <div className="shrink-0 border-t border-border/60 p-4 lg:p-5 bg-secondary/20">
                   <MemorySocialPanel memoryId={current.id} />
                 </div>
               </div>
