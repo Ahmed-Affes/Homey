@@ -8,6 +8,7 @@ type FeedOpts = {
   mediaType?: string | null
   search?: string
   favoritesOnly?: boolean
+  favoritedBy?: string | null
   albumId?: string | null
   albumPassword?: string | null
   taggedUserId?: string | null
@@ -20,7 +21,6 @@ type FeedOpts = {
 export function useMemoriesFeed(opts?: FeedOpts) {
   const [memories, setMemories] = useState<MemoryWithUrl[]>([])
   const [onThisDay, setOnThisDay] = useState<MemoryWithUrl[]>([])
-  const [favorites, setFavorites] = useState<MemoryWithUrl[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -34,6 +34,7 @@ export function useMemoriesFeed(opts?: FeedOpts) {
     if (opts?.mediaType) params.set('mediaType', opts.mediaType)
     if (opts?.search) params.set('search', opts.search)
     if (opts?.favoritesOnly) params.set('favorites', 'true')
+    if (opts?.favoritedBy) params.set('favoritedBy', opts.favoritedBy)
     if (opts?.albumId) params.set('albumId', opts.albumId)
     if (opts?.albumPassword) params.set('albumPassword', opts.albumPassword)
     if (opts?.taggedUserId) params.set('taggedUserId', opts.taggedUserId)
@@ -65,23 +66,16 @@ export function useMemoriesFeed(opts?: FeedOpts) {
       }
       return merged
     })
-  }, [opts?.year, opts?.mediaType, opts?.search, opts?.favoritesOnly, opts?.albumId, opts?.albumPassword, opts?.taggedUserId, opts?.hasLocation, opts?.hasComments, opts?.sort, opts?.onAlbumLocked])
+  }, [opts?.year, opts?.mediaType, opts?.search, opts?.favoritesOnly, opts?.favoritedBy, opts?.albumId, opts?.albumPassword, opts?.taggedUserId, opts?.hasLocation, opts?.hasComments, opts?.sort, opts?.onAlbumLocked])
 
   const refresh = useCallback(async () => {
     setLoading(true)
     try {
-      const [_, onDayRes, favRes] = await Promise.all([
-        fetchPage(false),
-        fetch('/api/memories?onThisDay=true'),
-        fetch('/api/memories?favorites=true&limit=12'),
-      ])
+      await fetchPage(false)
+      const onDayRes = await fetch('/api/memories?onThisDay=true')
       if (onDayRes.ok) {
         const json = await onDayRes.json()
         setOnThisDay(json.memories ?? [])
-      }
-      if (favRes.ok) {
-        const json = await favRes.json()
-        setFavorites(json.memories ?? [])
       }
     } finally {
       setLoading(false)
@@ -91,17 +85,10 @@ export function useMemoriesFeed(opts?: FeedOpts) {
   const silentRefresh = useCallback(async () => {
     try {
       await fetchPage(false)
-      const [onDayRes, favRes] = await Promise.all([
-        fetch('/api/memories?onThisDay=true'),
-        fetch('/api/memories?favorites=true&limit=12'),
-      ])
+      const onDayRes = await fetch('/api/memories?onThisDay=true')
       if (onDayRes.ok) {
         const json = await onDayRes.json()
         setOnThisDay(json.memories ?? [])
-      }
-      if (favRes.ok) {
-        const json = await favRes.json()
-        setFavorites(json.memories ?? [])
       }
     } catch {
       // background sync — ignore
@@ -147,28 +134,25 @@ export function useMemoriesFeed(opts?: FeedOpts) {
   const removeMemory = (id: string) => {
     setMemories((prev) => prev.filter((m) => m.id !== id))
     setOnThisDay((prev) => prev.filter((m) => m.id !== id))
-    setFavorites((prev) => prev.filter((m) => m.id !== id))
     setTotal((t) => Math.max(0, t - 1))
   }
 
   const updateMemory = (memory: MemoryWithUrl) => {
     const patch = (list: MemoryWithUrl[]) => list.map((m) => (m.id === memory.id ? memory : m))
-    setMemories(patch)
-    setOnThisDay(patch)
-    setFavorites((prev) => {
-      const next = patch(prev.filter((m) => m.id === memory.id))
-      if (memory.is_favorite && !next.some((m) => m.id === memory.id)) {
-        return [memory, ...prev.filter((m) => m.id !== memory.id)]
+    setMemories((prev) => {
+      const next = patch(prev)
+      if (opts?.favoritesOnly && !memory.is_favorite) {
+        setTotal((t) => Math.max(0, t - 1))
+        return next.filter((m) => m.id !== memory.id)
       }
-      if (!memory.is_favorite) return prev.filter((m) => m.id !== memory.id)
       return next
     })
+    setOnThisDay(patch)
   }
 
   return {
     memories,
     onThisDay,
-    favorites,
     total,
     loading,
     loadingMore,

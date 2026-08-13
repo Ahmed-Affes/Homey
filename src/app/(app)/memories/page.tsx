@@ -20,8 +20,8 @@ import { useMemoriesFeed } from '@/lib/memories/useMemoriesFeed'
 import { useMemoriesEntriesRealtime } from '@/lib/memories/useMemoriesRealtime'
 import { MemoryGrid } from '@/components/memories/MemoryGrid'
 import { MemoryMosaicGrid } from '@/components/memories/MemoryMosaicGrid'
-import { MemoryFavoritesShowcase } from '@/components/memories/MemoryFavoritesShowcase'
-import { MemoryAlbumRail } from '@/components/memories/MemoryAlbumRail'
+import { MemoryLibraryRail, type LibraryView } from '@/components/memories/MemoryLibraryRail'
+import { MemoryFeedContext } from '@/components/memories/MemoryFeedContext'
 import { MemoryFeedToolbar } from '@/components/memories/MemoryFeedToolbar'
 import { MemoryViewer } from '@/components/memories/MemoryViewer'
 import { MemoryUploadDialog } from '@/components/memories/MemoryUploadDialog'
@@ -52,7 +52,7 @@ export default function MemoriesPage() {
   const [unlockAlbumOpen, setUnlockAlbumOpen] = useState(false)
   const [unlockAlbumTarget, setUnlockAlbumTarget] = useState<AlbumListItem | null>(null)
   const [albumRefresh, setAlbumRefresh] = useState(0)
-  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null)
+  const [libraryView, setLibraryView] = useState<LibraryView>({ type: 'all' })
   const [viewerOpen, setViewerOpen] = useState(false)
   const [viewerList, setViewerList] = useState<MemoryWithUrl[]>([])
   const [viewerIndex, setViewerIndex] = useState(0)
@@ -61,7 +61,6 @@ export default function MemoriesPage() {
   const [deleting, setDeleting] = useState(false)
   const [filterYear, setFilterYear] = useState<number | null>(null)
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>('all')
-  const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [hasLocationFilter, setHasLocationFilter] = useState(false)
   const [hasCommentsFilter, setHasCommentsFilter] = useState(false)
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest')
@@ -72,6 +71,9 @@ export default function MemoriesPage() {
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('mosaic')
   const sentinelRef = useRef<HTMLDivElement>(null)
 
+  const selectedAlbumId = libraryView.type === 'album' ? libraryView.id : null
+  const favoritedBy = libraryView.type === 'favorites' ? libraryView.userId : null
+  const inFavoritesView = libraryView.type === 'favorites'
   const albumPassword = selectedAlbumId ? getAlbumPassword(selectedAlbumId) : null
 
   useEffect(() => {
@@ -86,7 +88,6 @@ export default function MemoriesPage() {
   const {
     memories,
     onThisDay,
-    favorites,
     total,
     loading,
     loadingMore,
@@ -102,7 +103,8 @@ export default function MemoriesPage() {
     year: filterYear,
     mediaType: mediaFilter === 'all' ? null : mediaFilter,
     search: searchQuery || undefined,
-    favoritesOnly,
+    favoritesOnly: inFavoritesView,
+    favoritedBy: favoritedBy ?? undefined,
     albumId: selectedAlbumId,
     albumPassword,
     taggedUserId,
@@ -179,7 +181,9 @@ export default function MemoriesPage() {
       const res = await fetch(`/api/memories/albums/${deleteAlbumTarget.id}`, { method: 'DELETE' })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || t('memories.albumDeleteFailed'))
-      if (selectedAlbumId === deleteAlbumTarget.id) setSelectedAlbumId(null)
+      if (libraryView.type === 'album' && libraryView.id === deleteAlbumTarget.id) {
+        setLibraryView({ type: 'all' })
+      }
       setAlbumRefresh((n) => n + 1)
       void refresh()
       toast.success(t('memories.albumDeleted'))
@@ -223,13 +227,15 @@ export default function MemoriesPage() {
 
   const years = groupMemoriesByYear(memories)
   const todayLabel = new Date().toLocaleDateString(locale, { month: 'long', day: 'numeric' })
-  const isFiltered = !!searchQuery || favoritesOnly || mediaFilter !== 'all' || !!taggedUserId || hasLocationFilter || hasCommentsFilter
+  const isSecondaryFiltered = !!searchQuery || mediaFilter !== 'all' || !!taggedUserId || hasLocationFilter || hasCommentsFilter
+  const showEmptyFiltered = isSecondaryFiltered || libraryView.type !== 'all'
+
+  const isBrowsingAll = libraryView.type === 'all' && !isSecondaryFiltered
 
   const clearFilters = () => {
     setSearchInput('')
     setSearchQuery('')
     setMediaFilter('all')
-    setFavoritesOnly(false)
     setHasLocationFilter(false)
     setHasCommentsFilter(false)
     setTaggedUserId(null)
@@ -262,20 +268,16 @@ export default function MemoriesPage() {
         }
       />
 
-      {!loading && !isFiltered && !selectedAlbumId && (
-        <MemoryFavoritesShowcase onSelect={(list, i) => openViewer(list, i)} />
-      )}
-
-      <MemoryAlbumRail
+      <MemoryLibraryRail
+        view={libraryView}
+        onViewChange={setLibraryView}
         refreshKey={albumRefresh}
-        selectedId={selectedAlbumId}
-        onSelect={setSelectedAlbumId}
-        onCreate={() => setCreateAlbumOpen(true)}
-        onEdit={(album) => {
+        onCreateAlbum={() => setCreateAlbumOpen(true)}
+        onEditAlbum={(album) => {
           setEditAlbumTarget(album)
           setEditAlbumOpen(true)
         }}
-        onDelete={(album) => setDeleteAlbumTarget(album)}
+        onDeleteAlbum={(album) => setDeleteAlbumTarget(album)}
         onRequestUnlock={(album) => {
           setUnlockAlbumTarget(album)
           setUnlockAlbumOpen(true)
@@ -283,14 +285,21 @@ export default function MemoriesPage() {
       />
 
       <div className="space-y-4 min-w-0 w-full">
-          {!loading && (total > 0 || isFiltered) && (
+          {!loading && (total > 0 || isSecondaryFiltered || libraryView.type !== 'all') && (
+            <>
+            <MemoryFeedContext
+              view={libraryView}
+              total={total}
+              members={members}
+              currentUserId={userProfile?.user_id}
+            />
             <MemoryFeedToolbar
               searchInput={searchInput}
               onSearchChange={setSearchInput}
               mediaFilter={mediaFilter}
               onMediaFilterChange={setMediaFilter}
-              favoritesOnly={favoritesOnly}
-              onFavoritesOnlyChange={setFavoritesOnly}
+              favoritesOnly={false}
+              onFavoritesOnlyChange={() => {}}
               hasLocationFilter={hasLocationFilter}
               onHasLocationFilterChange={setHasLocationFilter}
               hasCommentsFilter={hasCommentsFilter}
@@ -303,12 +312,14 @@ export default function MemoriesPage() {
               onTaggedUserIdChange={setTaggedUserId}
               members={members}
               total={total}
-              isFiltered={isFiltered}
+              isFiltered={isSecondaryFiltered}
               onClearFilters={clearFilters}
+              showFavoritesFilter={false}
             />
+            </>
           )}
 
-          {!loading && onThisDay.length > 0 && !isFiltered && !selectedAlbumId && (
+          {!loading && onThisDay.length > 0 && isBrowsingAll && (
             <SectionCard
               title={t('memories.onThisDay')}
               description={t('memories.onThisDayDesc', { date: todayLabel })}
@@ -358,10 +369,16 @@ export default function MemoriesPage() {
                 <div className="studio-panel rounded-2xl">
                   <EmptyState
                     icon={BookHeart}
-                    title={isFiltered ? t('memories.noResultsTitle') : t('memories.emptyTitle')}
-                    description={isFiltered ? t('memories.noResultsDesc') : t('memories.emptyDesc')}
-                    actionLabel={isFiltered ? t('memories.clearFilters') : t('memories.addMemory')}
-                    onAction={() => (isFiltered ? clearFilters() : setUploadOpen(true))}
+                    title={showEmptyFiltered ? t('memories.noResultsTitle') : t('memories.emptyTitle')}
+                    description={
+                      libraryView.type === 'favorites'
+                        ? t('memories.emptyFavoritesDesc')
+                        : showEmptyFiltered
+                          ? t('memories.noResultsDesc')
+                          : t('memories.emptyDesc')
+                    }
+                    actionLabel={showEmptyFiltered && libraryView.type === 'all' ? t('memories.clearFilters') : t('memories.addMemory')}
+                    onAction={() => (showEmptyFiltered && libraryView.type === 'all' ? clearFilters() : setUploadOpen(true))}
                     variant="compact"
                   />
                 </div>
@@ -407,7 +424,7 @@ export default function MemoriesPage() {
         onOpenChange={setEditAlbumOpen}
         onSaved={() => setAlbumRefresh((n) => n + 1)}
         onDeleted={() => {
-          setSelectedAlbumId(null)
+          setLibraryView({ type: 'all' })
           setAlbumRefresh((n) => n + 1)
           void refresh()
         }}
@@ -419,7 +436,7 @@ export default function MemoriesPage() {
         open={unlockAlbumOpen}
         onOpenChange={setUnlockAlbumOpen}
         onUnlocked={(id) => {
-          setSelectedAlbumId(id)
+          setLibraryView({ type: 'album', id })
           void refresh()
         }}
       />
@@ -435,6 +452,7 @@ export default function MemoriesPage() {
         onEdit={(m) => setEditTarget(m)}
         onFavoriteChange={(m) => {
           updateMemory(m)
+          setAlbumRefresh((n) => n + 1)
           setViewerList((list) => list.map((item) => (item.id === m.id ? m : item)))
         }}
         onShare={(m) => void shareMemory(m)}

@@ -42,6 +42,7 @@ interface MemoryFeedToolbarProps {
   isFiltered: boolean
   onClearFilters: () => void
   showFilters?: boolean
+  showFavoritesFilter?: boolean
 }
 
 export function MemoryFeedToolbar({
@@ -66,6 +67,7 @@ export function MemoryFeedToolbar({
   isFiltered,
   onClearFilters,
   showFilters = true,
+  showFavoritesFilter = true,
 }: MemoryFeedToolbarProps) {
   const { t } = useTranslation()
 
@@ -139,6 +141,7 @@ export function MemoryFeedToolbar({
             {label}
           </button>
         ))}
+        {showFavoritesFilter && (
         <button
           type="button"
           onClick={() => onFavoritesOnlyChange(!favoritesOnly)}
@@ -152,6 +155,7 @@ export function MemoryFeedToolbar({
           <Star className={cn('h-3 w-3', favoritesOnly && 'fill-current')} />
           {t('memories.favoritesOnly')}
         </button>
+        )}
         <button
           type="button"
           onClick={() => onHasLocationFilterChange(!hasLocationFilter)}
