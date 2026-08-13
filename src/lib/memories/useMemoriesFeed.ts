@@ -9,7 +9,9 @@ type FeedOpts = {
   search?: string
   favoritesOnly?: boolean
   albumId?: string | null
+  albumPassword?: string | null
   taggedUserId?: string | null
+  onAlbumLocked?: () => void
 }
 
 export function useMemoriesFeed(opts?: FeedOpts) {
@@ -30,11 +32,21 @@ export function useMemoriesFeed(opts?: FeedOpts) {
     if (opts?.search) params.set('search', opts.search)
     if (opts?.favoritesOnly) params.set('favorites', 'true')
     if (opts?.albumId) params.set('albumId', opts.albumId)
+    if (opts?.albumPassword) params.set('albumPassword', opts.albumPassword)
     if (opts?.taggedUserId) params.set('taggedUserId', opts.taggedUserId)
 
     const res = await fetch(`/api/memories?${params}`)
-    if (!res.ok) throw new Error('Failed to load memories')
     const json = await res.json()
+    if (!res.ok) {
+      if (json.locked) {
+        opts?.onAlbumLocked?.()
+        setMemories([])
+        setTotal(0)
+        setHasMore(false)
+        return
+      }
+      throw new Error(json.error || 'Failed to load memories')
+    }
     setTotal(json.total ?? 0)
     setHasMore(json.hasMore ?? false)
     setCursor(json.nextCursor ?? null)
@@ -47,7 +59,7 @@ export function useMemoriesFeed(opts?: FeedOpts) {
       }
       return merged
     })
-  }, [opts?.year, opts?.mediaType, opts?.search, opts?.favoritesOnly, opts?.albumId, opts?.taggedUserId])
+  }, [opts?.year, opts?.mediaType, opts?.search, opts?.favoritesOnly, opts?.albumId, opts?.albumPassword, opts?.taggedUserId, opts?.onAlbumLocked])
 
   const refresh = useCallback(async () => {
     setLoading(true)

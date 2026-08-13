@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { inferMemoryMediaType, validateMemoryFile } from '@/lib/memories/memoryHelpers'
+import { assertAlbumAccess } from '@/lib/memories/albumAccess'
 import { enrichMemories } from '@/lib/memories/memoryEnrich'
 import { getMemoryAuthContext, attachSignedUrls } from '@/lib/memories/memoryServer'
 import { saveMemoryFromBuffer } from '@/lib/memories/saveMemory'
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
     const ctx = await getMemoryAuthContext()
     if (!ctx) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
 
-    const { supabase, profile } = ctx
+    const { supabase, profile, user } = ctx
     const { searchParams } = new URL(request.url)
     const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '24', 10) || 24, 1), 60)
     const cursor = searchParams.get('cursor')
@@ -21,6 +22,7 @@ export async function GET(request: Request) {
     const favoritesOnly = searchParams.get('favorites') === 'true'
     const search = searchParams.get('search')?.trim()
     const albumId = searchParams.get('albumId')
+    const albumPassword = searchParams.get('albumPassword')
     const taggedUserId = searchParams.get('taggedUserId')
 
     let query = supabase
@@ -63,6 +65,14 @@ export async function GET(request: Request) {
       query = query.in('id', ids)
     }
     if (albumId) {
+      const access = await assertAlbumAccess(supabase, albumId, user.id, profile.role, albumPassword)
+      if (!access.ok) {
+        return NextResponse.json(
+          { error: access.error, locked: access.locked, forbidden: access.forbidden },
+          { status: access.locked ? 403 : 403 }
+        )
+      }
+
       const { data: albumItems } = await supabase
         .from('memory_album_items')
         .select('memory_id')

@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   BookHeart,
   CalendarClock,
+  Grid3X3,
   Image,
+  LayoutGrid,
   Loader2,
   Map,
   Plus,
@@ -22,28 +24,38 @@ import { canDeleteContent } from '@/lib/contentPermissions'
 import { groupMemoriesByYear } from '@/lib/memories/memoryHelpers'
 import { useMemoriesFeed } from '@/lib/memories/useMemoriesFeed'
 import { MemoryGrid } from '@/components/memories/MemoryGrid'
+import { MemoryMosaicGrid } from '@/components/memories/MemoryMosaicGrid'
 import { MemoryViewer } from '@/components/memories/MemoryViewer'
 import { MemoryUploadDialog } from '@/components/memories/MemoryUploadDialog'
 import { MemoryEditDialog } from '@/components/memories/MemoryEditDialog'
 import { MemoryAlbumSidebar } from '@/components/memories/MemoryAlbumSidebar'
 import { MemoryCreateAlbumDialog } from '@/components/memories/MemoryCreateAlbumDialog'
+import { MemoryEditAlbumDialog } from '@/components/memories/MemoryEditAlbumDialog'
+import { MemoryAlbumUnlockDialog, getAlbumPassword } from '@/components/memories/MemoryAlbumUnlockDialog'
 import { MemoryMapView } from '@/components/memories/MemoryMapView'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
-import type { MemoryMediaType } from '@/types/database'
+import type { MemoryAlbum, MemoryMediaType } from '@/types/database'
 import { cn } from '@/lib/utils'
 
 type MediaFilter = MemoryMediaType | 'all'
-type TabView = 'photos' | 'map' | 'events'
+type TabView = 'photos' | 'map'
+type LayoutMode = 'mosaic' | 'grid'
+
+type AlbumListItem = MemoryAlbum & { requires_password?: boolean }
 
 export default function MemoriesPage() {
   const { t, locale } = useTranslation()
   const { userProfile, members } = useHouseholdStore()
   const [uploadOpen, setUploadOpen] = useState(false)
   const [createAlbumOpen, setCreateAlbumOpen] = useState(false)
+  const [editAlbumOpen, setEditAlbumOpen] = useState(false)
+  const [editAlbumTarget, setEditAlbumTarget] = useState<AlbumListItem | null>(null)
+  const [unlockAlbumOpen, setUnlockAlbumOpen] = useState(false)
+  const [unlockAlbumTarget, setUnlockAlbumTarget] = useState<AlbumListItem | null>(null)
   const [albumRefresh, setAlbumRefresh] = useState(0)
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null)
   const [viewerOpen, setViewerOpen] = useState(false)
@@ -60,20 +72,19 @@ export default function MemoriesPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [surpriseLoading, setSurpriseLoading] = useState(false)
   const [tab, setTab] = useState<TabView>('photos')
-  const [clusters, setClusters] = useState<{ cluster_start: string; cluster_end: string; memory_count: number }[]>([])
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>('mosaic')
   const sentinelRef = useRef<HTMLDivElement>(null)
+
+  const albumPassword = selectedAlbumId ? getAlbumPassword(selectedAlbumId) : null
 
   useEffect(() => {
     const timer = setTimeout(() => setSearchQuery(searchInput.trim()), 300)
     return () => clearTimeout(timer)
   }, [searchInput])
 
-  useEffect(() => {
-    void fetch('/api/memories/clusters')
-      .then((r) => r.json())
-      .then((json) => setClusters(json.clusters ?? []))
-      .catch(() => {})
-  }, [albumRefresh])
+  const handleAlbumLocked = useCallback(() => {
+    setUnlockAlbumOpen(true)
+  }, [])
 
   const {
     memories,
@@ -95,7 +106,9 @@ export default function MemoriesPage() {
     search: searchQuery || undefined,
     favoritesOnly,
     albumId: selectedAlbumId,
+    albumPassword,
     taggedUserId,
+    onAlbumLocked: handleAlbumLocked,
   })
 
   useEffect(() => {
@@ -188,8 +201,9 @@ export default function MemoriesPage() {
   const tabs: { id: TabView; label: string; icon: typeof Image }[] = [
     { id: 'photos', label: t('memories.tabPhotos'), icon: Image },
     { id: 'map', label: t('memories.tabMap'), icon: Map },
-    { id: 'events', label: t('memories.tabEvents'), icon: CalendarClock },
   ]
+
+  const PhotoGrid = layoutMode === 'mosaic' ? MemoryMosaicGrid : MemoryGrid
 
   return (
     <PageTransition className="space-y-5 max-w-6xl mx-auto">
@@ -215,32 +229,69 @@ export default function MemoriesPage() {
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-4">
+      <div className="flex flex-col lg:flex-row gap-4 items-start">
         <MemoryAlbumSidebar
-          key={albumRefresh}
+          refreshKey={albumRefresh}
           selectedId={selectedAlbumId}
           onSelect={setSelectedAlbumId}
           onCreate={() => setCreateAlbumOpen(true)}
+          onEdit={(album) => {
+            setEditAlbumTarget(album)
+            setEditAlbumOpen(true)
+          }}
+          onRequestUnlock={(album) => {
+            setUnlockAlbumTarget(album)
+            setUnlockAlbumOpen(true)
+          }}
+          className="w-full lg:w-[200px]"
         />
 
-        <div className="space-y-4 min-w-0">
-          <div className="flex flex-wrap gap-2">
-            {tabs.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                className={cn(
-                  'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors',
-                  tab === id
-                    ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
-                    : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
-              </button>
-            ))}
+        <div className="space-y-4 min-w-0 flex-1 w-full">
+          <div className="flex flex-wrap gap-2 items-center justify-between">
+            <div className="flex flex-wrap gap-2">
+              {tabs.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTab(id)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors',
+                    tab === id
+                      ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
+                      : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                </button>
+              ))}
+            </div>
+            {tab === 'photos' && (
+              <div className="flex gap-1 p-0.5 rounded-lg bg-secondary/40 border border-border/40">
+                <button
+                  type="button"
+                  onClick={() => setLayoutMode('mosaic')}
+                  className={cn(
+                    'p-1.5 rounded-md transition-colors',
+                    layoutMode === 'mosaic' ? 'bg-indigo-500/15 text-indigo-500' : 'text-muted-foreground'
+                  )}
+                  title={t('memories.layoutMosaic')}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLayoutMode('grid')}
+                  className={cn(
+                    'p-1.5 rounded-md transition-colors',
+                    layoutMode === 'grid' ? 'bg-indigo-500/15 text-indigo-500' : 'text-muted-foreground'
+                  )}
+                  title={t('memories.layoutGrid')}
+                >
+                  <Grid3X3 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
           </div>
 
           {tab === 'photos' && (
@@ -398,7 +449,7 @@ export default function MemoriesPage() {
                         <span className="shrink-0 px-2">{year}</span>
                         <span className="h-px flex-1 bg-border" />
                       </h2>
-                      <MemoryGrid memories={items} onSelect={(i) => openViewer(items, i)} />
+                      <PhotoGrid memories={items} onSelect={(i) => openViewer(items, i)} />
                     </section>
                   ))}
                   <div ref={sentinelRef} className="py-4 flex justify-center min-h-[2rem]">
@@ -413,29 +464,6 @@ export default function MemoriesPage() {
           )}
 
           {tab === 'map' && <MemoryMapView onSelect={openById} />}
-
-          {tab === 'events' && (
-            <SectionCard title={t('memories.autoEvents')} description={t('memories.autoEventsDesc')} icon={CalendarClock}>
-              {clusters.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t('memories.noEventsYet')}</p>
-              ) : (
-                <div className="space-y-2">
-                  {clusters.map((c) => (
-                    <div key={`${c.cluster_start}-${c.cluster_end}`} className="studio-panel p-3 flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium">
-                          {new Date(c.cluster_start).toLocaleDateString(locale, { month: 'short', day: 'numeric' })}
-                          {' — '}
-                          {new Date(c.cluster_end).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })}
-                        </p>
-                        <p className="text-xs text-muted-foreground">{t('memories.eventPhotoCount', { n: c.memory_count })}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </SectionCard>
-          )}
         </div>
       </div>
 
@@ -451,6 +479,29 @@ export default function MemoriesPage() {
         open={createAlbumOpen}
         onOpenChange={setCreateAlbumOpen}
         onCreated={() => setAlbumRefresh((n) => n + 1)}
+      />
+
+      <MemoryEditAlbumDialog
+        album={editAlbumTarget}
+        open={editAlbumOpen}
+        onOpenChange={setEditAlbumOpen}
+        onSaved={() => setAlbumRefresh((n) => n + 1)}
+        onDeleted={() => {
+          setSelectedAlbumId(null)
+          setAlbumRefresh((n) => n + 1)
+          void refresh()
+        }}
+      />
+
+      <MemoryAlbumUnlockDialog
+        albumId={unlockAlbumTarget?.id ?? selectedAlbumId}
+        albumName={unlockAlbumTarget?.name}
+        open={unlockAlbumOpen}
+        onOpenChange={setUnlockAlbumOpen}
+        onUnlocked={(id) => {
+          setSelectedAlbumId(id)
+          void refresh()
+        }}
       />
 
       <MemoryViewer

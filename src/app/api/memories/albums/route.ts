@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { filterVisibleAlbums, stripAlbumSecrets } from '@/lib/memories/albumAccess'
 import { hashAlbumPassword } from '@/lib/memories/albumAuth'
 import { getMemoryAuthContext } from '@/lib/memories/memoryServer'
 import type { MemoryAlbumType, MemoryAlbumVisibility } from '@/types/database'
@@ -10,7 +11,7 @@ export async function GET() {
     const ctx = await getMemoryAuthContext()
     if (!ctx) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
 
-    const { supabase, profile } = ctx
+    const { supabase, profile, user } = ctx
     const { data: albums, error } = await supabase
       .from('memory_albums')
       .select('*')
@@ -19,7 +20,9 @@ export async function GET() {
 
     if (error) throw error
 
-    const albumIds = (albums ?? []).map((a) => a.id)
+    const visible = await filterVisibleAlbums(supabase, albums ?? [], user.id, profile.role)
+
+    const albumIds = visible.map((a) => a.id)
     const counts = new Map<string, number>()
     if (albumIds.length) {
       const { data: items } = await supabase
@@ -32,8 +35,8 @@ export async function GET() {
     }
 
     return NextResponse.json({
-      albums: (albums ?? []).map((a) => ({
-        ...a,
+      albums: visible.map((a) => ({
+        ...stripAlbumSecrets(a),
         item_count: counts.get(a.id) ?? 0,
       })),
     })
@@ -97,7 +100,7 @@ export async function POST(request: Request) {
       )
     }
 
-    return NextResponse.json({ album: { ...album, item_count: 0 } })
+    return NextResponse.json({ album: { ...stripAlbumSecrets(album), item_count: 0 } })
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to create album' },

@@ -122,6 +122,25 @@ export function MemoryViewer({
   const ago = yearsAgo(current.memory_date)
   const downloadName = current.title || `memory-${current.memory_date}`
 
+  const downloadMemory = async () => {
+    try {
+      const res = await fetch(`/api/memories/${current.id}/download`)
+      if (!res.ok) throw new Error('Download failed')
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      const ext = current.storage_path?.split('.').pop() || 'jpg'
+      a.download = `${downloadName}.${ext}`.replace(/\.\./g, '.')
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch {
+      // ignore
+    }
+  }
+
   return (
     <AnimatePresence>
       {open && (
@@ -169,16 +188,15 @@ export function MemoryViewer({
                   <Share2 className="h-4 w-4" />
                 </Button>
               )}
-              <a
-                href={current.media_url}
-                download={downloadName}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9"
+                onClick={() => void downloadMemory()}
                 title={t('memories.download')}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-secondary transition-colors"
               >
                 <Download className="h-4 w-4" />
-              </a>
+              </Button>
               {canEdit?.(current) && onEdit && (
                 <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => onEdit(current)}>
                   <Pencil className="h-4 w-4" />

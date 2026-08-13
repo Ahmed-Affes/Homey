@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { hashAlbumPassword, verifyAlbumPassword } from '@/lib/memories/albumAuth'
+import { hashAlbumPassword } from '@/lib/memories/albumAuth'
+import { assertAlbumAccess, stripAlbumSecrets } from '@/lib/memories/albumAccess'
 import { enrichMemories } from '@/lib/memories/memoryEnrich'
 import { getMemoryAuthContext } from '@/lib/memories/memoryServer'
 import type { UserRole } from '@/types/database'
@@ -38,22 +39,12 @@ export async function GET(request: Request, context: RouteContext) {
     if (error) throw error
     if (!album) return NextResponse.json({ error: 'Album not found' }, { status: 404 })
 
-    if (album.visibility === 'password') {
-      if (!password || !verifyAlbumPassword(album.id, password, album.password_hash)) {
-        return NextResponse.json({ error: 'Password required', locked: true }, { status: 403 })
-      }
-    }
-
-    if (album.visibility === 'members') {
-      const { data: access } = await supabase
-        .from('memory_album_access')
-        .select('user_id')
-        .eq('album_id', id)
-      const allowed = new Set((access ?? []).map((a) => a.user_id))
-      const isManager = album.created_by === user.id || profile.role === 'owner' || profile.role === 'admin'
-      if (!isManager && !allowed.has(user.id)) {
-        return NextResponse.json({ error: 'You do not have access to this album' }, { status: 403 })
-      }
+    const access = await assertAlbumAccess(supabase, id, user.id, profile.role, password)
+    if (!access.ok) {
+      return NextResponse.json(
+        { error: access.error, locked: access.locked },
+        { status: 403 }
+      )
     }
 
     const { data: items } = await supabase
@@ -74,7 +65,7 @@ export async function GET(request: Request, context: RouteContext) {
 
     const memories = await enrichMemories(supabase, entries, authorMap)
 
-    return NextResponse.json({ album, memories })
+    return NextResponse.json({ album: stripAlbumSecrets(album), memories })
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to load album' },
@@ -101,6 +92,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (typeof body.description === 'string') updates.description = body.description.trim() || null
     if (body.visibility) updates.visibility = body.visibility
     if (body.password) updates.password_hash = hashAlbumPassword(id, String(body.password))
+    if (body.albumType) updates.album_type = body.albumType
+    if (body.year !== undefined) {
+      updates.year = body.year ? parseInt(String(body.year), 10) : null
+    }
 
     const admin = createAdminClient()
     const { data: album, error } = await admin
@@ -111,7 +106,17 @@ export async function PATCH(request: Request, context: RouteContext) {
       .single()
 
     if (error) throw error
-    return NextResponse.json({ album })
+
+    if (Array.isArray(body.memberIds) && body.visibility === 'members') {
+      await admin.from('memory_album_access').delete().eq('album_id', id)
+      if (body.memberIds.length) {
+        await admin.from('memory_album_access').insert(
+          body.memberIds.map((userId: string) => ({ album_id: id, user_id: userId }))
+        )
+      }
+    }
+
+    return NextResponse.json({ album: stripAlbumSecrets(album) })
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to update album' },
