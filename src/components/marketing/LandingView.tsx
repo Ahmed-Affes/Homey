@@ -291,8 +291,8 @@ export function LandingView() {
       <AmbientBackground />
       <div className="landing-grid-fade pointer-events-none fixed inset-0 z-0" aria-hidden />
 
-      {/* Nav */}
-      <header className="sticky top-0 z-50 border-b border-border/40 bg-background/70 backdrop-blur-xl">
+      {/* Nav — fixed so it stays with you while scrolling */}
+      <header className="fixed top-0 left-0 right-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/65">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
           <Link href="/" className="flex items-center gap-2 shrink-0 min-w-0">
             <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 shrink-0">
@@ -321,6 +321,7 @@ export function LandingView() {
         </div>
       </header>
 
+      <div className="pt-14 sm:pt-16">
       {/* Hero */}
       <section className="relative z-10 max-w-6xl mx-auto px-3 sm:px-6 pt-5 sm:pt-7 pb-10 lg:pb-14 w-full min-w-0">
         <div className="grid lg:grid-cols-[1fr_1.05fr] gap-6 sm:gap-8 lg:gap-12 items-center w-full min-w-0">
@@ -678,6 +679,7 @@ export function LandingView() {
           </div>
         </div>
       </footer>
+      </div>
     </div>
   )
 }

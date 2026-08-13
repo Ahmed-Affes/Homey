@@ -6,13 +6,13 @@ import { cn } from '@/lib/utils'
 
 type Node = { x: number; y: number; vx: number; vy: number; r: number }
 
-const LINK_DIST = 115
+const LINK_DIST = 145
 
 function particleCount(w: number, h: number) {
-  return Math.min(38, Math.max(28, Math.floor((w * h) / 22_000)))
+  return Math.min(72, Math.max(48, Math.floor((w * h) / 12_000)))
 }
 
-/** Particle mesh only — no blobs, gradients, glow, or mouse effects */
+/** SnipeShop-style particle mesh — dots + lines only, no blobs or glow */
 export function AmbientBackground({ className }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { resolvedTheme } = useTheme()
@@ -29,8 +29,8 @@ export function AmbientBackground({ className }: { className?: string }) {
     const isDark = resolvedTheme === 'dark'
 
     const palette = isDark
-      ? { node: 'rgba(165, 180, 252, 0.5)', line: 'rgba(129, 140, 248, 0.16)' }
-      : { node: 'rgba(79, 70, 229, 0.58)', line: 'rgba(99, 102, 241, 0.22)' }
+      ? { node: 'rgba(196, 181, 253, 0.82)', line: 'rgba(129, 140, 248, 0.32)' }
+      : { node: 'rgba(67, 56, 202, 0.78)', line: 'rgba(99, 102, 241, 0.38)' }
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -45,9 +45,9 @@ export function AmbientBackground({ className }: { className?: string }) {
       nodes = Array.from({ length: count }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.14,
-        vy: (Math.random() - 0.5) * 0.14,
-        r: Math.random() * 0.6 + 0.5,
+        vx: (Math.random() - 0.5) * 0.2,
+        vy: (Math.random() - 0.5) * 0.2,
+        r: Math.random() * 0.9 + 1,
       }))
     }
 
@@ -73,8 +73,8 @@ export function AmbientBackground({ className }: { className?: string }) {
           if (dist >= LINK_DIST) continue
           const t = 1 - dist / LINK_DIST
           ctx.strokeStyle = palette.line
-          ctx.globalAlpha = t * (isDark ? 0.55 : 0.65)
-          ctx.lineWidth = 0.5
+          ctx.globalAlpha = t * (isDark ? 0.75 : 0.85)
+          ctx.lineWidth = 0.65
           ctx.beginPath()
           ctx.moveTo(a.x, a.y)
           ctx.lineTo(b.x, b.y)
@@ -105,10 +105,7 @@ export function AmbientBackground({ className }: { className?: string }) {
 
   return (
     <div aria-hidden className={cn('fixed inset-0 pointer-events-none z-0 overflow-hidden', className)}>
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0 w-full h-full opacity-[0.55] dark:opacity-[0.38]"
-      />
+      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
     </div>
   )
 }
