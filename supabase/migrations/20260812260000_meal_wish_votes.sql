@@ -35,4 +35,4 @@ create policy "Members can remove own vote"
   on meal_wish_votes for delete
   using (user_id = auth.uid());
 
-alter publication supabase_realtime add table meal_wish_votes;
+do $$ begin alter publication supabase_realtime add table meal_wish_votes; exception when duplicate_object then null; end $$;

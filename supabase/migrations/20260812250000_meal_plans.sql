@@ -59,8 +59,8 @@ create policy "Household members can delete wishes"
   on meal_wishes for delete
   using (is_household_member(household_id));
 
-alter publication supabase_realtime add table meal_plans;
-alter publication supabase_realtime add table meal_wishes;
+do $$ begin alter publication supabase_realtime add table meal_plans; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table meal_wishes; exception when duplicate_object then null; end $$;
 
 -- Pantry list type for inventory (distinct from tasks)
 alter table lists drop constraint if exists lists_type_check;
