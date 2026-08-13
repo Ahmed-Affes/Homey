@@ -6,6 +6,7 @@ import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Profile, Task, PointsTransaction } from '@/types/database'
 import { PageTransition } from '@/components/design/motion'
 import { ProfileView } from '@/components/profile/ProfileView'
+import { getRewardPeriodStart } from '@/lib/rewards/rewardPeriod'
 
 interface LeaderboardMember {
   profile: Profile
@@ -64,9 +65,14 @@ export default function UserProfilePage({ params }: { params: Promise<{ userId: 
 
         if (members && members.length > 0) {
           const memberUserIds = members.map((m) => m.user_id)
-          const { data: allPts } = await supabase.from('points_transactions').select('user_id, points').in('user_id', memberUserIds)
+          const periodStart = getRewardPeriodStart(currentHousehold)
+          const { data: allPts } = await supabase.from('points_transactions').select('user_id, points, created_at').in('user_id', memberUserIds)
+          const periodMs = periodStart.getTime()
           const pointsMap: Record<string, number> = {}
-          allPts?.forEach((p: { user_id: string; points: number }) => { pointsMap[p.user_id] = (pointsMap[p.user_id] || 0) + p.points })
+          allPts?.forEach((p: { user_id: string; points: number; created_at?: string }) => {
+            if (p.created_at && new Date(p.created_at).getTime() < periodMs) return
+            pointsMap[p.user_id] = (pointsMap[p.user_id] || 0) + p.points
+          })
           const ranked: LeaderboardMember[] = members.map((m) => ({
             profile: m,
             points: pointsMap[m.user_id] || 0,

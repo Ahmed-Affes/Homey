@@ -25,6 +25,7 @@ import {
   isSameCalendarDay,
   isEventUpcoming,
   layoutDayEvents,
+  formatHourLabel,
 } from '@/lib/calendar/calendarHelpers'
 
 function getMonday(d: Date): Date {
@@ -40,15 +41,6 @@ function addDays(d: Date, n: number): Date {
   const r = new Date(d)
   r.setDate(r.getDate() + n)
   return r
-}
-
-function formatHour(h: number, locale: string) {
-  const d = new Date()
-  d.setHours(h, 0, 0, 0)
-  return d.toLocaleTimeString(locale === 'ar' ? 'ar' : locale === 'fr' ? 'fr' : 'en', {
-    hour: 'numeric',
-    minute: '2-digit',
-  })
 }
 
 function formatDuration(ms: number) {
@@ -278,7 +270,7 @@ export function WeekCalendarView({
           <div className="min-w-[640px] lg:min-w-0">
             <div
               className="grid border-b border-border/60 sticky top-0 z-20 bg-card/95 backdrop-blur-sm"
-              style={{ gridTemplateColumns: `52px repeat(${dayCount}, 1fr)` }}
+              style={{ gridTemplateColumns: `58px repeat(${dayCount}, 1fr)` }}
             >
               <div className="p-2" />
               {weekDays.map((day, i) => {
@@ -300,15 +292,15 @@ export function WeekCalendarView({
               })}
             </div>
 
-            <div className="grid relative" style={{ gridTemplateColumns: `52px repeat(${dayCount}, 1fr)` }}>
+            <div className="grid relative" style={{ gridTemplateColumns: `58px repeat(${dayCount}, 1fr)` }}>
               <div className="relative border-r border-border/40 bg-card/50" style={{ height: gridHeight }}>
                 {HOURS.map((h) => (
                   <div
                     key={h}
-                    className="absolute left-0 right-0 text-[10px] text-muted-foreground font-mono pr-1.5 text-right border-t border-border/20"
+                    className="absolute left-0 right-0 text-[10px] text-muted-foreground font-mono pr-1 text-right border-t border-border/20 whitespace-nowrap overflow-hidden"
                     style={{ top: (h - GRID_START_HOUR) * HOUR_HEIGHT_PX, height: HOUR_HEIGHT_PX, lineHeight: `${HOUR_HEIGHT_PX}px` }}
                   >
-                    {h < 24 ? formatHour(h, locale) : ''}
+                    {formatHourLabel(h, locale)}
                   </div>
                 ))}
               </div>
@@ -333,7 +325,7 @@ export function WeekCalendarView({
                           top: (h - GRID_START_HOUR) * HOUR_HEIGHT_PX,
                           height: HOUR_HEIGHT_PX,
                         }}
-                        aria-label={`${day.toLocaleDateString(loc)} ${formatHour(h, locale)}`}
+                        aria-label={`${day.toLocaleDateString(loc)} ${formatHourLabel(h, locale)}`}
                       />
                     ))}
 

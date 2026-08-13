@@ -28,6 +28,8 @@ export interface Household {
   name: string
   invite_code: string
   owner_id: string | null
+  reward_period_type?: 'manual' | 'weekly' | 'biweekly' | 'monthly'
+  reward_period_start?: string | null
   created_at: string
 }
 

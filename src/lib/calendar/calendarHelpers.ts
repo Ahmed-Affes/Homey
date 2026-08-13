@@ -227,6 +227,50 @@ export function calendarViewForUser(
   return 'household'
 }
 
+export function formatHourLabel(hour: number, locale: string): string {
+  if (hour >= 24) return ''
+  if (locale === 'fr') return `${String(hour).padStart(2, '0')}h`
+  if (locale === 'ar') {
+    const d = new Date()
+    d.setHours(hour, 0, 0, 0)
+    return d.toLocaleTimeString('ar', { hour: 'numeric', hour12: true }).replace(/\s+/g, '\u202f')
+  }
+  const period = hour < 12 ? 'AM' : 'PM'
+  const h12 = hour % 12 === 0 ? 12 : hour % 12
+  return `${h12} ${period}`
+}
+
+export function searchEvents(events: Event[], query: string, members: Profile[] = []): Event[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  return events.filter((evt) => {
+    const haystack = [
+      evt.title,
+      evt.description,
+      evt.location,
+      ...(evt.participants ?? []).map((p) => members.find((m) => m.user_id === p.user_id)?.full_name),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+    return haystack.includes(q)
+  })
+}
+
+export function weekOffsetForDate(target: Date, from = new Date()): number {
+  const getMon = (d: Date) => {
+    const date = new Date(d)
+    const day = date.getDay()
+    const diff = day === 0 ? -6 : 1 - day
+    date.setDate(date.getDate() + diff)
+    date.setHours(0, 0, 0, 0)
+    return date
+  }
+  const monTarget = getMon(target).getTime()
+  const monFrom = getMon(from).getTime()
+  return Math.round((monTarget - monFrom) / (7 * 86400000))
+}
+
 /** Participant ids excluding creator duplicates; creator should be accepted. */
 export function buildParticipantRows(
   eventId: string,

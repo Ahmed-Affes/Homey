@@ -26,6 +26,7 @@ export function notificationVisual(type: string): {
   if (type.startsWith('member.')) return { icon: UserPlus, tone: 'pink' }
   if (type === 'message.new') return { icon: MessageSquare, tone: 'indigo' }
   if (type === 'points.earned') return { icon: Trophy, tone: 'amber' }
+  if (type === 'rewards.announced') return { icon: Trophy, tone: 'amber' }
   return { icon: Bell, tone: 'slate' }
 }
 

@@ -13,6 +13,7 @@ import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { EmptyState } from '@/components/design/EmptyState'
 import { TaskKanbanView } from '@/components/tasks/TaskKanbanView'
+import { RewardPeriodPanel } from '@/components/rewards/RewardPeriodPanel'
 import { TaskDetailDialog } from '@/components/tasks/TaskDetailDialog'
 import { TaskCompleteDialog, type TaskCompletionPayload } from '@/components/tasks/TaskCompleteDialog'
 import { TaskEditDialog } from '@/components/tasks/TaskEditDialog'
@@ -433,6 +434,8 @@ export default function TasksPage() {
           </Dialog>
         }
       />
+
+      <RewardPeriodPanel />
 
       {!loading && tasks.length === 0 ? (
         <EmptyState icon={CheckSquare} title={t('tasks.boardEmpty')} description={t('tasks.boardEmptyDesc')} actionLabel={t('tasks.addChore')} onAction={() => setIsCreateOpen(true)} />

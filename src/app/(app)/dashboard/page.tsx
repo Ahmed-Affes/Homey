@@ -14,6 +14,7 @@ import { Task, Event, List } from '@/types/database'
 import { PageTransition } from '@/components/design/motion'
 import { DashboardBento } from '@/components/dashboard/DashboardBento'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import { getRewardPeriodStart } from '@/lib/rewards/rewardPeriod'
 
 function taskStatusLabel(status: string, t: (key: string) => string): string {
   const map: Record<string, string> = {
@@ -89,8 +90,20 @@ export default function DashboardPage() {
         setUpcomingEventsCount(futureEvtCount ?? 0)
 
         if (userProfile) {
-          const { data: pts } = await supabase.from('points_transactions').select('points').eq('user_id', userProfile.user_id)
-          setUserPoints(pts ? pts.reduce((acc: number, curr: { points: number }) => acc + curr.points, 0) : 0)
+          const periodStart = getRewardPeriodStart(currentHousehold)
+          const { data: pts } = await supabase
+            .from('points_transactions')
+            .select('points, created_at')
+            .eq('user_id', userProfile.user_id)
+          const periodMs = periodStart.getTime()
+          setUserPoints(
+            pts
+              ? pts.reduce((acc: number, curr: { points: number; created_at?: string }) => {
+                  if (curr.created_at && new Date(curr.created_at).getTime() < periodMs) return acc
+                  return acc + curr.points
+                }, 0)
+              : 0
+          )
         }
 
         const activities: ActivityItem[] = []

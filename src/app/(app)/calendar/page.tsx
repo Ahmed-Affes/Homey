@@ -11,6 +11,7 @@ import { Event } from '@/types/database'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { WeekCalendarView } from '@/components/calendar/WeekCalendarView'
+import { CalendarEventSearch } from '@/components/calendar/CalendarEventSearch'
 import { EventDetailDialog } from '@/components/calendar/EventDetailDialog'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { EventFormFields } from '@/components/calendar/EventFormFields'
@@ -24,6 +25,7 @@ import {
   resolveEndTimeIso,
   buildParticipantRows,
   getEventEndTime,
+  weekOffsetForDate,
   type EventFilter,
 } from '@/lib/calendar/calendarHelpers'
 import { cn } from '@/lib/utils'
@@ -384,6 +386,16 @@ export default function CalendarPage() {
         <div className="studio-panel p-16 text-center text-muted-foreground text-sm animate-pulse">{t('calendar.loading')}</div>
       ) : (
         <>
+          <CalendarEventSearch
+            events={events}
+            members={members}
+            onSelectEvent={(evt) => {
+              setWeekOffset(weekOffsetForDate(new Date(evt.start_time)))
+              setSelectedEvent(evt)
+              setIsDetailOpen(true)
+            }}
+            onJumpToDate={(date) => setWeekOffset(weekOffsetForDate(date))}
+          />
           <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {([
               ['upcoming', t('calendar.filterUpcoming'), eventCounts.upcoming],
