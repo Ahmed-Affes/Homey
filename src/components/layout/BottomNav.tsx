@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, MessageSquare, CheckSquare, Calendar, ChefHat, Users } from 'lucide-react'
+import { LayoutDashboard, MessageSquare, CheckSquare, Calendar, ChefHat, Users, BookHeart } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { motion } from 'framer-motion'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -12,6 +12,7 @@ const NAV_KEYS = [
   { key: 'navShort.tasks', href: '/tasks', icon: CheckSquare },
   { key: 'navShort.calendar', href: '/calendar', icon: Calendar },
   { key: 'navShort.meals', href: '/meals', icon: ChefHat },
+  { key: 'navShort.memories', href: '/memories', icon: BookHeart },
   { key: 'navShort.chat', href: '/chat', icon: MessageSquare },
   { key: 'navShort.family', href: '/family', icon: Users },
 ] as const
@@ -23,7 +24,7 @@ export function BottomNav() {
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none">
       <div className="glass-panel rounded-2xl border border-border/60 shadow-lg shadow-black/10 pointer-events-auto mx-auto max-w-lg w-full">
-        <div className="flex items-stretch justify-between px-0.5 py-1">
+        <div className="flex items-stretch justify-between gap-0.5 px-0.5 py-1 overflow-x-auto scrollbar-none">
           {NAV_KEYS.map((item) => {
             const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
             const label = t(item.key)
@@ -31,7 +32,7 @@ export function BottomNav() {
               <Link
                 key={item.key}
                 href={item.href}
-                className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 px-0.5 min-w-0"
+                className="relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 min-w-[3rem] flex-1 shrink-0"
               >
                 {isActive && (
                   <motion.div
@@ -48,7 +49,7 @@ export function BottomNav() {
                 />
                 <span
                   className={cn(
-                    'text-[9px] font-medium relative z-10 transition-colors truncate max-w-full',
+                    'text-[8px] font-medium relative z-10 transition-colors truncate max-w-[3.25rem] text-center leading-tight',
                     isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground'
                   )}
                 >

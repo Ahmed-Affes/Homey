@@ -67,6 +67,7 @@ export const en = {
     meals: 'Meals',
     chat: 'Chat',
     family: 'Family',
+    memories: 'Album',
   },
   menu: {
     myProfile: 'My profile',

@@ -69,6 +69,7 @@ export const fr: MessageTree = {
     lists: 'Listes',
     chat: 'Chat',
     family: 'Famille',
+    memories: 'Album',
   },
   menu: {
     myProfile: 'Mon profil',

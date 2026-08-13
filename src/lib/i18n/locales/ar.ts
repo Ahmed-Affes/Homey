@@ -69,6 +69,7 @@ export const ar: MessageTree = {
     lists: 'القوائم',
     chat: 'الدردشة',
     family: 'العائلة',
+    memories: 'الألبوم',
   },
   menu: {
     myProfile: 'ملفي',

@@ -23,7 +23,6 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         pickingConfig: {
           maxItemCount: '50',
-          mediaTypeFilter: { mediaTypes: ['PHOTO', 'VIDEO'] },
         },
       }),
     })
@@ -38,7 +37,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       sessionId: json.id,
-      pickerUri: json.pickerUri,
+      pickerUri: appendPickerAutoclose(json.pickerUri),
       pollIntervalMs: parsePollMs(json.pollingConfig?.pollInterval),
       mediaItemsSet: json.mediaItemsSet === true,
     })
@@ -77,7 +76,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       sessionId: json.id,
       mediaItemsSet: json.mediaItemsSet === true,
-      pickerUri: json.pickerUri ?? null,
+      pickerUri: json.pickerUri ? appendPickerAutoclose(json.pickerUri) : null,
     })
   } catch (err: unknown) {
     return NextResponse.json(
@@ -92,4 +91,10 @@ function parsePollMs(interval?: string): number {
   const match = interval.match(/^(\d+(?:\.\d+)?)s$/)
   if (match) return Math.max(1000, Math.round(parseFloat(match[1]) * 1000))
   return 3000
+}
+
+/** Web apps should append /autoclose so Google Photos tab closes after picking. */
+function appendPickerAutoclose(uri: string): string {
+  if (!uri || uri.includes('/autoclose')) return uri
+  return `${uri.replace(/\/$/, '')}/autoclose`
 }
