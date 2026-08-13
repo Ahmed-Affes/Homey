@@ -16,6 +16,8 @@ values ('task-proofs', 'task-proofs', true)
 on conflict (id) do nothing;
 
 drop policy if exists "Household members can upload task proofs" on storage.objects;
+drop policy if exists "Authenticated users can upload task proofs" on storage.objects;
+drop policy if exists "Anyone can view task proofs" on storage.objects;
 create policy "Household members can upload task proofs"
   on storage.objects for insert
   with check (

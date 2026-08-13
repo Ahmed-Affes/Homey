@@ -1,7 +1,5 @@
--- ============================================================
--- HOMEY — run this entire file once in Supabase SQL Editor
+-- HOMEY — run this entire file in Supabase SQL Editor (safe to re-run)
 -- Dashboard → SQL → New query → paste → Run
--- ============================================================
 
 -- 0) Profile columns required before signup trigger (Google OAuth)
 alter table profiles
@@ -422,7 +420,8 @@ alter table meal_wishes
   add column if not exists chef_pitch text,
   add column if not exists offering_to_cook boolean not null default true;
 
--- Meal plan permissions (20260812340000)
+-- Meal plan permissions (20260812340000) — drop legacy broad policies first
+drop policy if exists "Household members can view meal plans" on meal_plans;
 drop policy if exists "Household members can manage meal plans" on meal_plans;
 
 drop policy if exists "Household members can insert meal plans" on meal_plans;
@@ -525,6 +524,7 @@ alter table tasks add constraint tasks_proof_type_check
   check (proof_type in ('photo', 'text', 'none', 'file', 'media', 'audio'));
 
 drop policy if exists "Household members can create tasks" on tasks;
+drop policy if exists "Parents can create tasks" on tasks;
 create policy "Parents can create tasks"
   on tasks for insert
   with check (
@@ -552,6 +552,12 @@ create table if not exists memory_entries (
 
 create index if not exists memory_entries_household_date_idx
   on memory_entries (household_id, memory_date desc);
+
+create index if not exists memory_entries_household_created_idx
+  on memory_entries (household_id, created_at desc);
+
+create index if not exists memory_entries_on_this_day_idx
+  on memory_entries (household_id, memory_date);
 
 alter table memory_entries enable row level security;
 

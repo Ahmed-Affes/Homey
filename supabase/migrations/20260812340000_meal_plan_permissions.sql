@@ -1,5 +1,6 @@
 -- Meal plans: only creator or household manager can edit/delete; chefs can update progress
 
+drop policy if exists "Household members can view meal plans" on meal_plans;
 drop policy if exists "Household members can manage meal plans" on meal_plans;
 
 drop policy if exists "Household members can insert meal plans" on meal_plans;

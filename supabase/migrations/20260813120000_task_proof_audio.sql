@@ -4,6 +4,7 @@ alter table tasks add constraint tasks_proof_type_check
   check (proof_type in ('photo', 'text', 'none', 'file', 'media', 'audio'));
 
 drop policy if exists "Household members can create tasks" on tasks;
+drop policy if exists "Parents can create tasks" on tasks;
 create policy "Parents can create tasks"
   on tasks for insert
   with check (
