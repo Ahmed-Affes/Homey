@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { inferMemoryMediaType, validateMemoryFile } from '@/lib/memories/memoryHelpers'
 import { assertAlbumAccess } from '@/lib/memories/albumAccess'
 import { enrichMemories } from '@/lib/memories/memoryEnrich'
+import { favoriteMemoryIdsForUser, applyUserFavorites } from '@/lib/memories/memoryFavorites'
 import { getMemoryAuthContext, attachSignedUrls } from '@/lib/memories/memoryServer'
 import { saveMemoryFromBuffer } from '@/lib/memories/saveMemory'
 import { titleFromFileName } from '@/lib/memories/extractMetadata'
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
     const onThisDay = searchParams.get('onThisDay') === 'true'
     const mediaType = searchParams.get('mediaType')
     const favoritesOnly = searchParams.get('favorites') === 'true'
+    const favoritedBy = searchParams.get('favoritedBy')?.trim() || null
     const search = searchParams.get('search')?.trim()
     const albumId = searchParams.get('albumId')
     const albumPassword = searchParams.get('albumPassword')
@@ -50,7 +52,26 @@ export async function GET(request: Request) {
     if (mediaType === 'photo' || mediaType === 'video' || mediaType === 'audio') {
       query = query.eq('media_type', mediaType)
     }
-    if (favoritesOnly) query = query.eq('is_favorite', true)
+    if (favoritesOnly || favoritedBy) {
+      let targetUserId = user.id
+      if (favoritedBy) {
+        const { data: member } = await supabase
+          .from('profiles')
+          .select('user_id')
+          .eq('household_id', profile.household_id)
+          .eq('user_id', favoritedBy)
+          .maybeSingle()
+        if (!member) {
+          return NextResponse.json({ memories: [], hasMore: false, nextCursor: null, total: 0 })
+        }
+        targetUserId = favoritedBy
+      }
+      const favIds = [...(await favoriteMemoryIdsForUser(supabase, targetUserId))]
+      if (favIds.length === 0) {
+        return NextResponse.json({ memories: [], hasMore: false, nextCursor: null, total: 0 })
+      }
+      query = query.in('id', favIds)
+    }
     if (hasLocation) query = query.not('latitude', 'is', null).not('longitude', 'is', null)
     if (hasComments) {
       const { data: commented } = await supabase.from('memory_comments').select('memory_id')
@@ -113,7 +134,26 @@ export async function GET(request: Request) {
     if (mediaType === 'photo' || mediaType === 'video' || mediaType === 'audio') {
       countQuery = countQuery.eq('media_type', mediaType)
     }
-    if (favoritesOnly) countQuery = countQuery.eq('is_favorite', true)
+    if (favoritesOnly || favoritedBy) {
+      let targetUserId = user.id
+      if (favoritedBy) {
+        const { data: member } = await supabase
+          .from('profiles')
+          .select('user_id')
+          .eq('household_id', profile.household_id)
+          .eq('user_id', favoritedBy)
+          .maybeSingle()
+        if (!member) {
+          return NextResponse.json({ memories: [], hasMore: false, nextCursor: null, total: 0 })
+        }
+        targetUserId = favoritedBy
+      }
+      const favIds = [...(await favoriteMemoryIdsForUser(supabase, targetUserId))]
+      if (favIds.length === 0) {
+        return NextResponse.json({ memories: [], hasMore: false, nextCursor: null, total: 0 })
+      }
+      countQuery = countQuery.in('id', favIds)
+    }
     if (hasLocation) countQuery = countQuery.not('latitude', 'is', null).not('longitude', 'is', null)
     if (hasComments) {
       const { data: commented } = await supabase.from('memory_comments').select('memory_id')
@@ -139,7 +179,11 @@ export async function GET(request: Request) {
         ? await supabase.from('profiles').select('user_id, full_name').in('user_id', authorIds)
         : { data: [] }
       const authorMap = new Map((authors ?? []).map((a) => [a.user_id, a.full_name]))
-      const memories = await attachSignedUrls(supabase, entries, authorMap)
+      const memories = await applyUserFavorites(
+        supabase,
+        user.id,
+        await attachSignedUrls(supabase, entries, authorMap)
+      )
       return NextResponse.json({ memories, hasMore: false, nextCursor: null, total: memories.length })
     }
 
@@ -157,7 +201,8 @@ export async function GET(request: Request) {
       : { data: [] }
 
     const authorMap = new Map((authors ?? []).map((a) => [a.user_id, a.full_name]))
-    const memories = await enrichMemories(supabase, entries, authorMap)
+    const enriched = await enrichMemories(supabase, entries, authorMap)
+    const memories = await applyUserFavorites(supabase, user.id, enriched)
 
     const { count: totalCount } = await countQuery
 

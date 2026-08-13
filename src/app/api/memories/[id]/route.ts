@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { enrichMemories } from '@/lib/memories/memoryEnrich'
+import { applyUserFavorites, setUserFavorite } from '@/lib/memories/memoryFavorites'
 import {
   attachSignedUrls,
   canManageMemory,
@@ -17,7 +18,7 @@ export async function GET(_request: Request, context: RouteContext) {
     if (!ctx) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
 
     const { id } = await context.params
-    const { supabase, profile } = ctx
+    const { supabase, profile, user } = ctx
 
     const { data: row, error } = await supabase
       .from('memory_entries')
@@ -34,13 +35,14 @@ export async function GET(_request: Request, context: RouteContext) {
       .eq('user_id', row.created_by)
       .maybeSingle()
 
-    const [memory] = await enrichMemories(
+    const [enriched] = await enrichMemories(
       supabase,
       [row],
       new Map([[row.created_by, author?.full_name ?? null]])
     )
 
-    if (!memory) return NextResponse.json({ error: 'Memory not found' }, { status: 404 })
+    if (!enriched) return NextResponse.json({ error: 'Memory not found' }, { status: 404 })
+    const [memory] = await applyUserFavorites(supabase, user.id, [enriched])
     return NextResponse.json({ memory })
   } catch (err: unknown) {
     return NextResponse.json(
@@ -116,19 +118,22 @@ export async function PATCH(request: Request, context: RouteContext) {
       const lng = Number(body.longitude)
       if (Number.isFinite(lng)) updates.longitude = lng
     }
-    if (typeof body.is_favorite === 'boolean') updates.is_favorite = body.is_favorite
+    if (typeof body.is_favorite === 'boolean') {
+      await setUserFavorite(supabase, id, user.id, body.is_favorite)
+    }
+
+    const textUpdates = { ...updates }
+    delete textUpdates.is_favorite
 
     const admin = createAdminClient()
-    const { data: row, error } = await admin
-      .from('memory_entries')
-      .update(updates)
-      .eq('id', id)
-      .select('*')
-      .single()
+    const { data: row, error } = Object.keys(textUpdates).length > 1
+      ? await admin.from('memory_entries').update(textUpdates).eq('id', id).select('*').single()
+      : await admin.from('memory_entries').select('*').eq('id', id).single()
 
     if (error) throw error
-    const [memory] = await attachSignedUrls(supabase, [row], new Map([[user.id, profile.full_name]]))
-    return NextResponse.json({ memory: { ...memory, search_tags: row.search_tags ?? [] } })
+    const [withUrls] = await attachSignedUrls(supabase, [row!], new Map([[user.id, profile.full_name]]))
+    const [memory] = await applyUserFavorites(supabase, user.id, [withUrls])
+    return NextResponse.json({ memory: { ...memory, search_tags: row!.search_tags ?? [] } })
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to update memory' },

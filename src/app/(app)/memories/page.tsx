@@ -20,7 +20,7 @@ import { useMemoriesFeed } from '@/lib/memories/useMemoriesFeed'
 import { useMemoriesEntriesRealtime } from '@/lib/memories/useMemoriesRealtime'
 import { MemoryGrid } from '@/components/memories/MemoryGrid'
 import { MemoryMosaicGrid } from '@/components/memories/MemoryMosaicGrid'
-import { MemoryFavoritesHero } from '@/components/memories/MemoryFavoritesHero'
+import { MemoryFavoritesShowcase } from '@/components/memories/MemoryFavoritesShowcase'
 import { MemoryAlbumRail } from '@/components/memories/MemoryAlbumRail'
 import { MemoryFeedToolbar } from '@/components/memories/MemoryFeedToolbar'
 import { MemoryViewer } from '@/components/memories/MemoryViewer'
@@ -262,8 +262,8 @@ export default function MemoriesPage() {
         }
       />
 
-      {!loading && !isFiltered && favorites.length > 0 && (
-        <MemoryFavoritesHero memories={favorites} onSelect={(i) => openViewer(favorites, i)} />
+      {!loading && !isFiltered && !selectedAlbumId && (
+        <MemoryFavoritesShowcase onSelect={(list, i) => openViewer(list, i)} />
       )}
 
       <MemoryAlbumRail
