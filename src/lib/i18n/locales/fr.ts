@@ -1007,6 +1007,9 @@ export const fr: MessageTree = {
     filterHasComments: 'Avec commentaires',
     sortNewest: 'Plus récent',
     sortOldest: 'Plus ancien',
+    importVoiceFile: 'Importer un fichier audio',
+    voiceOrImport: 'ou importer un enregistrement existant',
+    voiceDefaultTitle: 'Mémo vocal',
   },
   rewards: {
     periodTitle: 'Période de récompenses',

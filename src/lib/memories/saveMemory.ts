@@ -12,7 +12,7 @@ import {
 } from '@/lib/memories/memoryHelpers'
 import { attachSignedUrls, thumbStoragePath } from '@/lib/memories/memoryServer'
 import { extractMetadataFromBuffer } from '@/lib/memories/extractMetadata'
-import type { MemoryMediaType } from '@/types/database'
+import type { MemoryMediaType, MemoryEntry } from '@/types/database'
 
 type SaveMemoryInput = {
   supabase: SupabaseClient
@@ -85,54 +85,64 @@ export async function saveMemoryFromBuffer(input: SaveMemoryInput): Promise<Memo
   const contentType = mimeType || (inferred === 'photo' ? 'image/jpeg' : inferred === 'video' ? 'video/mp4' : 'audio/webm')
 
   const admin = createAdminClient()
-  const { error: uploadErr } = await supabase.storage.from(MEMORY_BUCKET).upload(storagePath, buffer, {
+  const { error: uploadErr } = await admin.storage.from(MEMORY_BUCKET).upload(storagePath, buffer, {
     contentType,
     upsert: false,
   })
 
-  if (uploadErr) {
-    const retry = await admin.storage.from(MEMORY_BUCKET).upload(storagePath, buffer, {
-      contentType,
-      upsert: false,
-    })
-    if (retry.error) throw retry.error
-  }
+  if (uploadErr) throw uploadErr
 
   if (input.thumbBuffer && inferred === 'photo') {
     const thumbPath = thumbStoragePath(storagePath)
     await admin.storage.from(MEMORY_BUCKET).upload(thumbPath, input.thumbBuffer, {
       contentType: 'image/jpeg',
       upsert: true,
+    }).catch(() => {
+      // thumbnail is optional — never block the import
     })
   }
 
-  const searchTags = input.searchTags?.length ? input.searchTags : null
+  const baseRow = {
+    household_id: householdId,
+    created_by: userId,
+    media_type: inferred,
+    storage_path: storagePath,
+    title: title?.trim() || null,
+    caption: caption?.trim() || null,
+    memory_date: memoryDate,
+  }
 
-  const { data: row, error: insertErr } = await admin
-    .from('memory_entries')
-    .insert({
-      household_id: householdId,
-      created_by: userId,
-      media_type: inferred,
-      storage_path: storagePath,
-      title: title?.trim() || null,
-      caption: caption?.trim() || null,
-      memory_date: memoryDate,
-      latitude,
-      longitude,
-      location_name: locationName,
-      content_hash: contentHash,
-      search_tags: searchTags,
-    })
-    .select('*')
-    .single()
+  const extendedRow = {
+    latitude,
+    longitude,
+    location_name: locationName,
+    content_hash: contentHash,
+    search_tags: input.searchTags?.length ? input.searchTags : null,
+  }
+
+  let row: MemoryEntry | null = null
+  let insertErr: { message?: string } | null = null
+
+  const fullInsert = await admin.from('memory_entries').insert({ ...baseRow, ...extendedRow }).select('*').single()
+  row = fullInsert.data as MemoryEntry | null
+  insertErr = fullInsert.error
 
   if (insertErr) {
-    await admin.storage.from(MEMORY_BUCKET).remove([storagePath])
-    throw insertErr
+    const minimalInsert = await admin.from('memory_entries').insert(baseRow).select('*').single()
+    row = minimalInsert.data as MemoryEntry | null
+    insertErr = minimalInsert.error
   }
 
-  const [memory] = await attachSignedUrls(supabase, [row], new Map([[userId, authorName]]))
+  if (insertErr || !row) {
+    await admin.storage.from(MEMORY_BUCKET).remove([storagePath])
+    throw new Error(insertErr?.message || 'Could not save memory to database')
+  }
+
+  const memories = await attachSignedUrls(supabase, [row], new Map([[userId, authorName]]))
+  const memory = memories[0]
+  if (!memory) {
+    throw new Error('Memory saved but media URL could not be generated — check storage bucket setup')
+  }
 
   if (!skipNotification) {
     await emitHouseholdNotification({

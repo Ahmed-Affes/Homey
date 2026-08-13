@@ -1007,6 +1007,9 @@ export const ar: MessageTree = {
     filterHasComments: 'لها تعليقات',
     sortNewest: 'الأحدث أولاً',
     sortOldest: 'الأقدم أولاً',
+    importVoiceFile: 'استيراد ملف صوتي',
+    voiceOrImport: 'أو استيراد تسجيل موجود',
+    voiceDefaultTitle: 'ذكرى صوتية',
   },
   rewards: {
     periodTitle: 'فترة المكافآت',

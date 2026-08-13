@@ -25,7 +25,7 @@ import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { canDeleteContent } from '@/lib/contentPermissions'
 import { groupMemoriesByYear } from '@/lib/memories/memoryHelpers'
 import { useMemoriesFeed } from '@/lib/memories/useMemoriesFeed'
-import { useMemoriesRealtime } from '@/lib/memories/useMemoriesRealtime'
+import { useMemoriesEntriesRealtime } from '@/lib/memories/useMemoriesRealtime'
 import { MemoryGrid } from '@/components/memories/MemoryGrid'
 import { MemoryMosaicGrid } from '@/components/memories/MemoryMosaicGrid'
 import { MemoryFavoritesStrip } from '@/components/memories/MemoryFavoritesStrip'
@@ -107,6 +107,7 @@ export default function MemoriesPage() {
     removeMemory,
     updateMemory,
     refresh,
+    fetchMemoryById,
   } = useMemoriesFeed({
     year: filterYear,
     mediaType: mediaFilter === 'all' ? null : mediaFilter,
@@ -121,12 +122,24 @@ export default function MemoriesPage() {
     onAlbumLocked: handleAlbumLocked,
   })
 
-  const handleRealtime = useCallback(() => {
-    void refresh()
-    setAlbumRefresh((n) => n + 1)
-  }, [refresh])
+  const userIdRef = useRef(userProfile?.user_id)
+  userIdRef.current = userProfile?.user_id
 
-  useMemoriesRealtime(currentHousehold?.id, handleRealtime)
+  useMemoriesEntriesRealtime(currentHousehold?.id, {
+    onInsert: (id) => {
+      void fetchMemoryById(id).then((memory) => {
+        if (memory && memory.created_by !== userIdRef.current) addMemory(memory)
+      })
+    },
+    onUpdate: (id) => {
+      void fetchMemoryById(id).then((memory) => {
+        if (memory) updateMemory(memory)
+      })
+    },
+    onDelete: (id) => {
+      removeMemory(id)
+    },
+  })
 
   useEffect(() => {
     const el = sentinelRef.current

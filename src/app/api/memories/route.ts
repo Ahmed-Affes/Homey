@@ -186,6 +186,8 @@ export async function POST(request: Request) {
     const title = String(form.get('title') || '').trim()
     const caption = String(form.get('caption') || '').trim()
     const memoryDate = String(form.get('memoryDate') || '').trim()
+    const locationName = String(form.get('locationName') || '').trim()
+    const tagsRaw = String(form.get('tags') || '').trim()
     const requestedType = String(form.get('mediaType') || '') as MemoryMediaType
 
     if (!(file instanceof File) || !file.size) {
@@ -212,8 +214,14 @@ export async function POST(request: Request) {
       memoryDate: memoryDate || null,
       title: title || titleFromFileName(file.name),
       caption,
+      locationName: locationName || null,
+      searchTags: tagsRaw ? tagsRaw.split(/[,#]/).map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 20) : undefined,
       mediaType,
     })
+
+    if (!memory) {
+      return NextResponse.json({ error: 'Memory saved but could not be loaded' }, { status: 500 })
+    }
 
     return NextResponse.json({ memory })
   } catch (err: unknown) {

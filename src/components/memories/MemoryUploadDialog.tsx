@@ -55,7 +55,7 @@ type QueueItem = {
   error?: string
 }
 
-const ACCEPT_MEDIA = 'image/*,video/mp4,video/webm,video/quicktime'
+const ACCEPT_MEDIA = 'image/*,video/mp4,video/webm,video/quicktime,audio/webm,audio/mp4,audio/mpeg,audio/ogg,audio/wav,audio/x-m4a'
 
 export function MemoryUploadDialog({
   open,
@@ -82,6 +82,12 @@ export function MemoryUploadDialog({
   const [reviewMode, setReviewMode] = useState(false)
   const [recording, setRecording] = useState(false)
   const [voiceFile, setVoiceFile] = useState<File | null>(null)
+  const [voiceTitle, setVoiceTitle] = useState('')
+  const [voiceCaption, setVoiceCaption] = useState('')
+  const [voiceDate, setVoiceDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [voiceLocation, setVoiceLocation] = useState('')
+  const [voiceTags, setVoiceTags] = useState('')
+  const voiceFileRef = useRef<HTMLInputElement>(null)
 
   const reset = useCallback(() => {
     setQueue((prev) => {
@@ -89,6 +95,11 @@ export function MemoryUploadDialog({
       return []
     })
     setVoiceFile(null)
+    setVoiceTitle('')
+    setVoiceCaption('')
+    setVoiceDate(new Date().toISOString().slice(0, 10))
+    setVoiceLocation('')
+    setVoiceTags('')
     setRecording(false)
     setReviewMode(false)
     setMode('import')
@@ -117,24 +128,34 @@ export function MemoryUploadDialog({
       let file = raw
       const type = inferMediaTypeFromFile(raw)
       if (type === 'photo') file = await compressImageFile(raw, 2400, 0.88)
-      const meta = type === 'photo' || type === 'video'
-        ? await extractMetadataFromFile(file)
-        : { memoryDate: await extractDateFromFile(file), latitude: null, longitude: null, locationName: null, contentHash: '' }
+      let memoryDate: string
+      let latitude: number | null = null
+      let longitude: number | null = null
+      let locationName: string | null = null
+      if (type === 'photo') {
+        const meta = await extractMetadataFromFile(file)
+        memoryDate = meta.memoryDate
+        latitude = meta.latitude
+        longitude = meta.longitude
+        locationName = meta.locationName
+      } else {
+        memoryDate = await extractDateFromFile(file)
+      }
       let thumbFile: File | null = null
       if (type === 'photo') thumbFile = await compressImageFile(raw, 480, 0.75)
       const preview = type === 'photo' || type === 'video' ? URL.createObjectURL(file) : null
-      const hasLocation = meta.latitude != null && meta.longitude != null
+      const hasLocation = latitude != null && longitude != null
       next.push({
         id: crypto.randomUUID(),
         file,
         thumbFile,
         preview,
-        memoryDate: meta.memoryDate,
+        memoryDate,
         title: titleFromFileName(raw.name) || '',
         caption: '',
-        locationName: meta.locationName || '',
-        latitude: meta.latitude,
-        longitude: meta.longitude,
+        locationName: locationName || '',
+        latitude,
+        longitude,
         tags: '',
         hasLocation,
         expanded: !hasLocation,
@@ -143,7 +164,7 @@ export function MemoryUploadDialog({
     }
 
     setQueue((prev) => [...prev, ...next].slice(0, 30))
-    if (next.some((item) => !item.hasLocation)) setReviewMode(true)
+    if (next.length > 0) setReviewMode(true)
     if (fileRef.current) fileRef.current.value = ''
     if (folderRef.current) folderRef.current.value = ''
   }
@@ -308,6 +329,7 @@ export function MemoryUploadDialog({
         const blob = new Blob(audioChunksRef.current, { type: mime })
         const ext = mime.includes('mp4') ? 'm4a' : 'webm'
         setVoiceFile(new File([blob], `voice-memory.${ext}`, { type: mime }))
+        if (!voiceTitle) setVoiceTitle(t('memories.voiceDefaultTitle'))
       }
       recorder.start()
       setRecording(true)
@@ -329,11 +351,16 @@ export function MemoryUploadDialog({
       const form = new FormData()
       form.append('file', voiceFile)
       form.append('mediaType', 'audio')
-      form.append('memoryDate', new Date().toISOString().slice(0, 10))
+      form.append('memoryDate', voiceDate)
+      if (voiceTitle.trim()) form.append('title', voiceTitle.trim())
+      if (voiceCaption.trim()) form.append('caption', voiceCaption.trim())
+      if (voiceLocation.trim()) form.append('locationName', voiceLocation.trim())
+      if (voiceTags.trim()) form.append('tags', voiceTags.trim())
 
       const res = await fetch('/api/memories', { method: 'POST', body: form })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || t('memories.uploadFailed'))
+      if (!json.memory) throw new Error(t('memories.uploadFailed'))
 
       await addMemoriesToAlbum([json.memory.id])
       toast.success(t('memories.uploaded'))
@@ -344,6 +371,17 @@ export function MemoryUploadDialog({
     } finally {
       setSubmitting(false)
     }
+  }
+
+  const importVoiceFile = (list: FileList | null) => {
+    const file = list?.[0]
+    if (!file || !inferMediaTypeFromFile(file)) {
+      toast.error(t('memories.unsupportedFiles'))
+      return
+    }
+    setVoiceFile(file)
+    if (!voiceTitle) setVoiceTitle(titleFromFileName(file.name) || t('memories.voiceDefaultTitle'))
+    if (voiceFileRef.current) voiceFileRef.current.value = ''
   }
 
   const onDrop = (e: React.DragEvent) => {
@@ -560,8 +598,33 @@ export function MemoryUploadDialog({
                   <Square className="h-4 w-4 fill-current" /> {t('memories.stopRecording')}
                 </Button>
               )}
+              <span className="text-[11px] text-muted-foreground">{t('memories.voiceOrImport')}</span>
+              <input
+                ref={voiceFileRef}
+                type="file"
+                accept="audio/*"
+                className="hidden"
+                onChange={(e) => importVoiceFile(e.target.files)}
+              />
+              <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => voiceFileRef.current?.click()}>
+                <Upload className="h-3.5 w-3.5" /> {t('memories.importVoiceFile')}
+              </Button>
               {voiceFile && <p className="text-xs text-muted-foreground">{voiceFile.name}</p>}
             </div>
+
+            {voiceFile && (
+              <div className="grid gap-2 rounded-lg border border-border/60 p-3 bg-secondary/20">
+                <p className="text-xs font-medium text-foreground">{t('memories.reviewDetails')}</p>
+                <Input value={voiceTitle} onChange={(e) => setVoiceTitle(e.target.value)} placeholder={t('memories.titlePlaceholder')} className="h-8 text-xs" />
+                <Input value={voiceCaption} onChange={(e) => setVoiceCaption(e.target.value)} placeholder={t('memories.captionPlaceholder')} className="h-8 text-xs" />
+                <Input value={voiceLocation} onChange={(e) => setVoiceLocation(e.target.value)} placeholder={t('memories.locationPlaceholder')} className="h-8 text-xs" />
+                <div className="grid grid-cols-2 gap-2">
+                  <Input type="date" value={voiceDate} onChange={(e) => setVoiceDate(e.target.value)} className="h-8 text-xs" />
+                  <Input value={voiceTags} onChange={(e) => setVoiceTags(e.target.value)} placeholder={t('memories.tagsPlaceholder')} className="h-8 text-xs" />
+                </div>
+              </div>
+            )}
+
             <Button
               className="w-full teal-btn-primary gap-2 h-10 rounded-lg"
               disabled={submitting || !voiceFile}

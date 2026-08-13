@@ -1015,6 +1015,9 @@ export const en = {
     filterHasComments: 'Has comments',
     sortNewest: 'Newest first',
     sortOldest: 'Oldest first',
+    importVoiceFile: 'Import audio file',
+    voiceOrImport: 'or import an existing recording',
+    voiceDefaultTitle: 'Voice memory',
   },
   rewards: {
     periodTitle: 'Reward period',

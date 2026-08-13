@@ -14,6 +14,7 @@ import {
   Pencil,
   Download,
   Play,
+  Loader2,
   Pause,
   Share2,
 } from 'lucide-react'
@@ -58,6 +59,7 @@ export function MemoryViewer({
   const [slideshow, setSlideshow] = useState(false)
   const [favBusy, setFavBusy] = useState(false)
   const [downloading, setDownloading] = useState(false)
+  const [photoLoaded, setPhotoLoaded] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -66,6 +68,21 @@ export function MemoryViewer({
       setSlideshow(false)
     }
   }, [open, initialIndex])
+
+  useEffect(() => {
+    setPhotoLoaded(false)
+  }, [memories, index, open])
+
+  useEffect(() => {
+    if (!open) return
+    for (const offset of [-1, 1]) {
+      const m = memories[index + offset]
+      if (m?.media_type === 'photo') {
+        const img = new window.Image()
+        img.src = m.media_url
+      }
+    }
+  }, [open, index, memories])
 
   const current = memories[index]
   const hasPrev = index > 0
@@ -252,14 +269,32 @@ export function MemoryViewer({
                 transition={{ duration: 0.25 }}
                 className="flex-1 flex flex-col min-h-0 p-4 md:p-6"
               >
-                <div className="flex-1 min-h-0 flex items-center justify-center studio-panel p-4 bg-secondary/30">
+                <div className="flex-1 min-h-0 flex items-center justify-center studio-panel p-4 bg-secondary/30 relative">
                   {current.media_type === 'photo' && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={current.media_url}
-                      alt={current.title || ''}
-                      className="max-h-[min(50dvh,480px)] w-auto max-w-full object-contain rounded-lg"
-                    />
+                    <>
+                      {(current.thumb_url ?? current.media_url) && !photoLoaded && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={current.thumb_url ?? current.media_url}
+                          alt=""
+                          aria-hidden
+                          className="absolute max-h-[min(50dvh,480px)] w-auto max-w-full object-contain rounded-lg blur-md scale-105 opacity-60"
+                        />
+                      )}
+                      {!photoLoaded && (
+                        <Loader2 className="absolute h-8 w-8 animate-spin text-indigo-500/70" />
+                      )}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={current.media_url}
+                        alt={current.title || ''}
+                        onLoad={() => setPhotoLoaded(true)}
+                        className={cn(
+                          'relative max-h-[min(50dvh,480px)] w-auto max-w-full object-contain rounded-lg transition-opacity duration-300',
+                          photoLoaded ? 'opacity-100' : 'opacity-0'
+                        )}
+                      />
+                    </>
                   )}
                   {current.media_type === 'video' && (
                     <video

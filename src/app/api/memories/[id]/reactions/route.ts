@@ -7,6 +7,18 @@ type RouteContext = { params: Promise<{ id: string }> }
 
 const VALID: MemoryReactionEmoji[] = ['heart', 'laugh', 'sad', 'wow']
 
+async function loadCounts(admin: ReturnType<typeof createAdminClient>, memoryId: string) {
+  const { data: reactions } = await admin
+    .from('memory_reactions')
+    .select('emoji')
+    .eq('memory_id', memoryId)
+  const counts: Record<string, number> = {}
+  for (const r of reactions ?? []) {
+    counts[r.emoji] = (counts[r.emoji] ?? 0) + 1
+  }
+  return counts
+}
+
 export async function GET(_request: Request, context: RouteContext) {
   try {
     const ctx = await getMemoryAuthContext()
@@ -61,7 +73,8 @@ export async function POST(request: Request, context: RouteContext) {
 
     if (existing?.emoji === emoji) {
       await admin.from('memory_reactions').delete().eq('memory_id', id).eq('user_id', ctx.user.id)
-      return NextResponse.json({ userReaction: null })
+      const counts = await loadCounts(admin, id)
+      return NextResponse.json({ userReaction: null, counts })
     }
 
     await admin.from('memory_reactions').upsert({
@@ -70,7 +83,8 @@ export async function POST(request: Request, context: RouteContext) {
       emoji,
     })
 
-    return NextResponse.json({ userReaction: emoji })
+    const counts = await loadCounts(admin, id)
+    return NextResponse.json({ userReaction: emoji, counts })
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to react' },

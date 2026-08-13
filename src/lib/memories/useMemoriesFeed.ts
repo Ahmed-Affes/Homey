@@ -88,6 +88,33 @@ export function useMemoriesFeed(opts?: FeedOpts) {
     }
   }, [fetchPage])
 
+  const silentRefresh = useCallback(async () => {
+    try {
+      await fetchPage(false)
+      const [onDayRes, favRes] = await Promise.all([
+        fetch('/api/memories?onThisDay=true'),
+        fetch('/api/memories?favorites=true&limit=12'),
+      ])
+      if (onDayRes.ok) {
+        const json = await onDayRes.json()
+        setOnThisDay(json.memories ?? [])
+      }
+      if (favRes.ok) {
+        const json = await favRes.json()
+        setFavorites(json.memories ?? [])
+      }
+    } catch {
+      // background sync — ignore
+    }
+  }, [fetchPage])
+
+  const fetchMemoryById = useCallback(async (id: string): Promise<MemoryWithUrl | null> => {
+    const res = await fetch(`/api/memories/${id}`)
+    if (!res.ok) return null
+    const json = await res.json()
+    return json.memory ?? null
+  }, [])
+
   useEffect(() => {
     void refresh()
   }, [refresh])
@@ -147,6 +174,8 @@ export function useMemoriesFeed(opts?: FeedOpts) {
     loadingMore,
     hasMore,
     refresh,
+    silentRefresh,
+    fetchMemoryById,
     loadMore,
     addMemory,
     addMemories,

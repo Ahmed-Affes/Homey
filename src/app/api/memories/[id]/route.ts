@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { enrichMemories } from '@/lib/memories/memoryEnrich'
 import {
   attachSignedUrls,
   canManageMemory,
@@ -9,6 +10,45 @@ import {
 import type { UserRole } from '@/types/database'
 
 type RouteContext = { params: Promise<{ id: string }> }
+
+export async function GET(_request: Request, context: RouteContext) {
+  try {
+    const ctx = await getMemoryAuthContext()
+    if (!ctx) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+
+    const { id } = await context.params
+    const { supabase, profile } = ctx
+
+    const { data: row, error } = await supabase
+      .from('memory_entries')
+      .select('*')
+      .eq('id', id)
+      .eq('household_id', profile.household_id)
+      .maybeSingle()
+
+    if (error || !row) return NextResponse.json({ error: 'Memory not found' }, { status: 404 })
+
+    const { data: author } = await supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('user_id', row.created_by)
+      .maybeSingle()
+
+    const [memory] = await enrichMemories(
+      supabase,
+      [row],
+      new Map([[row.created_by, author?.full_name ?? null]])
+    )
+
+    if (!memory) return NextResponse.json({ error: 'Memory not found' }, { status: 404 })
+    return NextResponse.json({ memory })
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Failed to load memory' },
+      { status: 500 }
+    )
+  }
+}
 
 export async function PATCH(request: Request, context: RouteContext) {
   try {

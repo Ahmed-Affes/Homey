@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 import { FolderPlus, Lock, MoreHorizontal, Pencil, Users } from 'lucide-react'
 import {
   DropdownMenu,
@@ -11,10 +12,19 @@ import {
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
+import { useAlbumsRealtime } from '@/lib/memories/useMemoriesRealtime'
 import { getAlbumPassword } from '@/components/memories/MemoryAlbumUnlockDialog'
 import type { MemoryAlbum } from '@/types/database'
 
-type AlbumListItem = MemoryAlbum & { requires_password?: boolean }
+type AlbumListItem = MemoryAlbum & { requires_password?: boolean; item_count?: number }
+
+function albumFromPayload(row: Record<string, unknown>): AlbumListItem {
+  const { password_hash: _, ...rest } = row
+  return {
+    ...(rest as MemoryAlbum),
+    requires_password: row.visibility === 'password',
+  }
+}
 
 interface MemoryAlbumSidebarProps {
   selectedId: string | null
@@ -36,17 +46,50 @@ export function MemoryAlbumSidebar({
   className,
 }: MemoryAlbumSidebarProps) {
   const { t } = useTranslation()
-  const { userProfile } = useHouseholdStore()
+  const { userProfile, currentHousehold } = useHouseholdStore()
   const [albums, setAlbums] = useState<AlbumListItem[]>([])
   const [loading, setLoading] = useState(true)
+  const selectedIdRef = useRef(selectedId)
+  selectedIdRef.current = selectedId
+
+  const loadAlbums = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
+    try {
+      const res = await fetch('/api/memories/albums')
+      const json = await res.json()
+      setAlbums(json.albums ?? [])
+    } finally {
+      if (!silent) setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
-    setLoading(true)
-    void fetch('/api/memories/albums')
-      .then((r) => r.json())
-      .then((json) => setAlbums(json.albums ?? []))
-      .finally(() => setLoading(false))
-  }, [refreshKey])
+    void loadAlbums()
+  }, [loadAlbums, refreshKey])
+
+  useAlbumsRealtime(currentHousehold?.id, {
+    onAlbumChange: (payload: RealtimePostgresChangesPayload<Record<string, unknown>>) => {
+      if (payload.eventType === 'INSERT' && payload.new) {
+        const album = albumFromPayload(payload.new as Record<string, unknown>)
+        setAlbums((prev) => {
+          if (prev.some((a) => a.id === album.id)) return prev
+          return [{ ...album, item_count: 0 }, ...prev]
+        })
+        return
+      }
+      if (payload.eventType === 'UPDATE' && payload.new) {
+        const album = albumFromPayload(payload.new as Record<string, unknown>)
+        setAlbums((prev) => prev.map((a) => (a.id === album.id ? { ...a, ...album } : a)))
+        return
+      }
+      if (payload.eventType === 'DELETE' && payload.old) {
+        const id = String(payload.old.id)
+        setAlbums((prev) => prev.filter((a) => a.id !== id))
+        if (selectedIdRef.current === id) onSelect(null)
+      }
+    },
+    onItemsChange: () => { void loadAlbums(true) },
+  })
 
   const handleSelectAlbum = (album: AlbumListItem) => {
     const isOwner =

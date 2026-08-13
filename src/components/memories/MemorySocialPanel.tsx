@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,8 +29,11 @@ export function MemorySocialPanel({ memoryId, className }: MemorySocialPanelProp
   const [commentText, setCommentText] = useState('')
   const [loading, setLoading] = useState(true)
   const [posting, setPosting] = useState(false)
+  const [reacting, setReacting] = useState<string | null>(null)
+  const skipRealtimeRef = useRef(false)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     const [cRes, rRes] = await Promise.all([
       fetch(`/api/memories/${memoryId}/comments`),
       fetch(`/api/memories/${memoryId}/reactions`),
@@ -49,21 +52,52 @@ export function MemorySocialPanel({ memoryId, className }: MemorySocialPanelProp
 
   useEffect(() => {
     setLoading(true)
-    void load()
+    void load(true)
   }, [load])
 
-  useMemorySocialRealtime(memoryId, () => { void load() })
+  useMemorySocialRealtime(memoryId, () => {
+    if (skipRealtimeRef.current) return
+    void load(true)
+  })
+
+  const applyOptimisticReaction = (emoji: string) => {
+    setCounts((prev) => {
+      const next = { ...prev }
+      if (userReaction) {
+        next[userReaction] = Math.max(0, (next[userReaction] ?? 1) - 1)
+        if (next[userReaction] === 0) delete next[userReaction]
+      }
+      if (userReaction !== emoji) {
+        next[emoji] = (next[emoji] ?? 0) + 1
+      }
+      return next
+    })
+    setUserReaction(userReaction === emoji ? null : emoji)
+  }
 
   const react = async (emoji: string) => {
-    const res = await fetch(`/api/memories/${memoryId}/reactions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ emoji }),
-    })
-    if (res.ok) {
+    if (reacting) return
+    const prevReaction = userReaction
+    const prevCounts = counts
+    setReacting(emoji)
+    skipRealtimeRef.current = true
+    applyOptimisticReaction(emoji)
+    try {
+      const res = await fetch(`/api/memories/${memoryId}/reactions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emoji }),
+      })
       const json = await res.json()
-      setUserReaction(json.userReaction)
-      void load()
+      if (!res.ok) throw new Error(json.error)
+      setUserReaction(json.userReaction ?? null)
+      if (json.counts) setCounts(json.counts)
+    } catch {
+      setUserReaction(prevReaction)
+      setCounts(prevCounts)
+    } finally {
+      setReacting(null)
+      setTimeout(() => { skipRealtimeRef.current = false }, 500)
     }
   }
 
@@ -101,12 +135,14 @@ export function MemorySocialPanel({ memoryId, className }: MemorySocialPanelProp
           <button
             key={emoji}
             type="button"
+            disabled={!!reacting}
             onClick={() => void react(emoji)}
             className={cn(
-              'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm border transition-colors',
+              'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm border transition-colors duration-150',
               userReaction === emoji
-                ? 'bg-indigo-500/15 border-indigo-500/30'
-                : 'border-border/60 hover:bg-secondary/60'
+                ? 'bg-indigo-500/15 border-indigo-500/30 scale-105'
+                : 'border-border/60 hover:bg-secondary/60',
+              reacting === emoji && 'opacity-70'
             )}
           >
             <span>{icon}</span>
