@@ -190,7 +190,12 @@ export function MemoryUploadDialog({
       toast.success(t('memories.googleImported', { n: importJson.imported ?? imported.length }))
       onOpenChange(false)
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : t('memories.googleFailed'))
+      const msg = err instanceof Error ? err.message : t('memories.googleFailed')
+      if (/invalid_client|origin|401/i.test(msg)) {
+        toast.error(t('memories.googleAuthError'))
+      } else {
+        toast.error(msg)
+      }
     } finally {
       setGoogleImporting(false)
     }
@@ -326,6 +331,11 @@ export function MemoryUploadDialog({
                 )}
                 {t('memories.importGooglePhotos')}
               </Button>
+              {google.configured && (
+                <p className="text-[11px] text-muted-foreground">
+                  {t('memories.googleOriginHint', { origin: typeof window !== 'undefined' ? window.location.origin : '' })}
+                </p>
+              )}
               {!google.configured && (
                 <p className="text-[11px] text-muted-foreground">{t('memories.googleSetupHint')}</p>
               )}

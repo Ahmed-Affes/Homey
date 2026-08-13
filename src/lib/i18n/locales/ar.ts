@@ -873,6 +873,8 @@ export const ar: MessageTree = {
     importGooglePhotos: 'استيراد من Google Photos',
     googleNotConfigured: 'Google Photos غير مُعدّ بعد',
     googleSetupHint: 'أضف NEXT_PUBLIC_GOOGLE_CLIENT_ID وفعّل Photos Picker API في Google Cloud.',
+    googleOriginHint: 'Google Cloud → Credentials → Web client → Authorized JavaScript origins → أضف: {origin}',
+    googleAuthError: 'Google رفض تسجيل الدخول — سجّل عنوان الموقع في Google Cloud',
     googlePickerHint: 'اختر صورك في Google — سنستوردها عند الانتهاء',
     googleImported: 'تم استيراد {n} ذكرى من Google Photos',
     googleFailed: 'فشل استيراد Google Photos',

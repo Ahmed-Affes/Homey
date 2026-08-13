@@ -873,6 +873,8 @@ export const fr: MessageTree = {
     importGooglePhotos: 'Importer depuis Google Photos',
     googleNotConfigured: 'Google Photos n\'est pas encore configuré',
     googleSetupHint: 'Ajoutez NEXT_PUBLIC_GOOGLE_CLIENT_ID et activez l\'API Photos Picker dans Google Cloud.',
+    googleOriginHint: 'Google Cloud → Identifiants → client Web → Origines JavaScript autorisées → ajoutez : {origin}',
+    googleAuthError: 'Google a bloqué la connexion — enregistrez l\'URL du site dans Google Cloud',
     googlePickerHint: 'Choisissez vos photos dans Google — nous les importerons quand vous aurez terminé',
     googleImported: '{n} souvenirs importés depuis Google Photos',
     googleFailed: 'Échec de l\'import Google Photos',

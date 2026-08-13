@@ -881,6 +881,8 @@ export const en = {
     importGooglePhotos: 'Import from Google Photos',
     googleNotConfigured: 'Google Photos is not configured yet',
     googleSetupHint: 'Add NEXT_PUBLIC_GOOGLE_CLIENT_ID and enable the Photos Picker API in Google Cloud.',
+    googleOriginHint: 'Google Cloud → Credentials → Web client → Authorized JavaScript origins → add: {origin}',
+    googleAuthError: 'Google blocked sign-in — register this site URL in Google Cloud (see hint below)',
     googlePickerHint: 'Pick photos in the Google tab — we\'ll import them when you\'re done',
     googleImported: '{n} memories imported from Google Photos',
     googleFailed: 'Google Photos import failed',
