@@ -41,6 +41,7 @@ export default function MemoriesPage() {
     hasMore,
     loadMore,
     addMemory,
+    addMemories,
     removeMemory,
     refresh,
   } = useMemoriesFeed({ year: filterYear })
@@ -191,6 +192,7 @@ export default function MemoriesPage() {
         open={uploadOpen}
         onOpenChange={setUploadOpen}
         onUploaded={(m) => { addMemory(m); void refresh() }}
+        onBulkUploaded={(items) => { addMemories(items); void refresh() }}
       />
 
       <MemoryViewer

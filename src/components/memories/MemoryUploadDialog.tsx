@@ -1,16 +1,28 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { Camera, Film, Loader2, Mic, Square, Upload } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  Camera,
+  CheckCircle2,
+  FolderOpen,
+  ImagePlus,
+  Loader2,
+  Mic,
+  Square,
+  Upload,
+  X,
+} from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { compressImageFile } from '@/lib/tasks/imageCompress'
-import type { MemoryMediaType } from '@/types/database'
+import {
+  extractDateFromFile,
+  inferMediaTypeFromFile,
+  titleFromFileName,
+} from '@/lib/memories/extractMetadata'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
+import { pollGooglePickerSession, useGooglePhotosToken } from '@/lib/memories/useGooglePhotosToken'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 
@@ -18,52 +30,170 @@ interface MemoryUploadDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onUploaded: (memory: MemoryWithUrl) => void
+  onBulkUploaded?: (memories: MemoryWithUrl[]) => void
 }
 
-export function MemoryUploadDialog({ open, onOpenChange, onUploaded }: MemoryUploadDialogProps) {
+type QueueItem = {
+  id: string
+  file: File
+  preview: string | null
+  memoryDate: string
+  status: 'ready' | 'uploading' | 'done' | 'error'
+  error?: string
+}
+
+const ACCEPT_MEDIA = 'image/*,video/mp4,video/webm,video/quicktime'
+
+export function MemoryUploadDialog({
+  open,
+  onOpenChange,
+  onUploaded,
+  onBulkUploaded,
+}: MemoryUploadDialogProps) {
   const { t } = useTranslation()
   const fileRef = useRef<HTMLInputElement>(null)
+  const folderRef = useRef<HTMLInputElement>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
+  const google = useGooglePhotosToken()
 
-  const [mediaType, setMediaType] = useState<MemoryMediaType>('photo')
-  const [file, setFile] = useState<File | null>(null)
-  const [preview, setPreview] = useState<string | null>(null)
-  const [title, setTitle] = useState('')
-  const [caption, setCaption] = useState('')
-  const [memoryDate, setMemoryDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [mode, setMode] = useState<'import' | 'voice'>('import')
+  const [queue, setQueue] = useState<QueueItem[]>([])
+  const [dragOver, setDragOver] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [googleImporting, setGoogleImporting] = useState(false)
   const [recording, setRecording] = useState(false)
+  const [voiceFile, setVoiceFile] = useState<File | null>(null)
 
-  const reset = () => {
-    if (preview) URL.revokeObjectURL(preview)
-    setFile(null)
-    setPreview(null)
-    setTitle('')
-    setCaption('')
-    setMemoryDate(new Date().toISOString().slice(0, 10))
-    setMediaType('photo')
+  const reset = useCallback(() => {
+    setQueue((prev) => {
+      prev.forEach((q) => { if (q.preview) URL.revokeObjectURL(q.preview) })
+      return []
+    })
+    setVoiceFile(null)
     setRecording(false)
+    setMode('import')
+    setDragOver(false)
     if (fileRef.current) fileRef.current.value = ''
-  }
+    if (folderRef.current) folderRef.current.value = ''
+  }, [])
 
   useEffect(() => {
     if (!open) reset()
-  }, [open])
+  }, [open, reset])
 
-  const pickFile = async (list: FileList | null) => {
-    const raw = list?.[0]
-    if (!raw) return
-    if (preview) URL.revokeObjectURL(preview)
-    let next = raw
-    if (mediaType === 'photo') next = await compressImageFile(raw, 2400, 0.88)
-    setFile(next)
-    if (mediaType === 'photo' || mediaType === 'video') {
-      setPreview(URL.createObjectURL(next))
-    } else {
-      setPreview(null)
+  const addFiles = async (list: FileList | File[]) => {
+    const files = [...list].filter((f) => inferMediaTypeFromFile(f))
+    if (files.length === 0) {
+      toast.error(t('memories.unsupportedFiles'))
+      return
     }
+
+    const next: QueueItem[] = []
+    for (const raw of files.slice(0, 30)) {
+      let file = raw
+      const type = inferMediaTypeFromFile(raw)
+      if (type === 'photo') file = await compressImageFile(raw, 2400, 0.88)
+      const memoryDate = await extractDateFromFile(file)
+      const preview = type === 'photo' || type === 'video' ? URL.createObjectURL(file) : null
+      next.push({
+        id: crypto.randomUUID(),
+        file,
+        preview,
+        memoryDate,
+        status: 'ready',
+      })
+    }
+
+    setQueue((prev) => [...prev, ...next].slice(0, 30))
     if (fileRef.current) fileRef.current.value = ''
+    if (folderRef.current) folderRef.current.value = ''
+  }
+
+  const removeFromQueue = (id: string) => {
+    setQueue((prev) => {
+      const item = prev.find((q) => q.id === id)
+      if (item?.preview) URL.revokeObjectURL(item.preview)
+      return prev.filter((q) => q.id !== id)
+    })
+  }
+
+  const uploadQueue = async () => {
+    if (queue.length === 0) return
+    setSubmitting(true)
+    try {
+      const form = new FormData()
+      queue.forEach((item, i) => {
+        form.append('files', item.file)
+        form.append(`memoryDate_${i}`, item.memoryDate)
+        const title = titleFromFileName(item.file.name)
+        if (title) form.append(`title_${i}`, title)
+      })
+
+      const res = await fetch('/api/memories/bulk', { method: 'POST', body: form })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || t('memories.uploadFailed'))
+
+      const imported = (json.memories ?? []) as MemoryWithUrl[]
+      if (imported.length === 1) onUploaded(imported[0])
+      else if (imported.length > 1 && onBulkUploaded) onBulkUploaded(imported)
+      else if (imported.length > 0) onUploaded(imported[0])
+
+      toast.success(t('memories.bulkUploaded', { n: json.imported ?? imported.length }))
+      if (json.failed > 0) toast.warning(t('memories.bulkPartialFail', { n: json.failed }))
+      onOpenChange(false)
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('memories.uploadFailed'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const importFromGooglePhotos = async () => {
+    if (!google.configured) {
+      toast.error(t('memories.googleNotConfigured'))
+      return
+    }
+    setGoogleImporting(true)
+    try {
+      const accessToken = await google.requestToken()
+      const sessionRes = await fetch('/api/memories/google/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessToken }),
+      })
+      const sessionJson = await sessionRes.json()
+      if (!sessionRes.ok) throw new Error(sessionJson.error || t('memories.googleFailed'))
+
+      window.open(sessionJson.pickerUri, '_blank', 'noopener,noreferrer')
+      toast.message(t('memories.googlePickerHint'))
+
+      await pollGooglePickerSession(
+        sessionJson.sessionId,
+        accessToken,
+        sessionJson.pollIntervalMs ?? 3000
+      )
+
+      const importRes = await fetch('/api/memories/google/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessToken, sessionId: sessionJson.sessionId }),
+      })
+      const importJson = await importRes.json()
+      if (!importRes.ok) throw new Error(importJson.error || t('memories.googleFailed'))
+
+      const imported = (importJson.memories ?? []) as MemoryWithUrl[]
+      if (imported.length === 1) onUploaded(imported[0])
+      else if (imported.length > 1 && onBulkUploaded) onBulkUploaded(imported)
+      else if (imported.length > 0) onUploaded(imported[0])
+
+      toast.success(t('memories.googleImported', { n: importJson.imported ?? imported.length }))
+      onOpenChange(false)
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('memories.googleFailed'))
+    } finally {
+      setGoogleImporting(false)
+    }
   }
 
   const startRecording = async () => {
@@ -81,13 +211,10 @@ export function MemoryUploadDialog({ open, onOpenChange, onUploaded }: MemoryUpl
         const mime = recorder.mimeType || 'audio/webm'
         const blob = new Blob(audioChunksRef.current, { type: mime })
         const ext = mime.includes('mp4') ? 'm4a' : 'webm'
-        setFile(new File([blob], `voice-memory.${ext}`, { type: mime }))
-        setMediaType('audio')
-        setPreview(null)
+        setVoiceFile(new File([blob], `voice-memory.${ext}`, { type: mime }))
       }
       recorder.start()
       setRecording(true)
-      setMediaType('audio')
     } catch {
       toast.error(t('memories.micDenied'))
     }
@@ -99,19 +226,14 @@ export function MemoryUploadDialog({ open, onOpenChange, onUploaded }: MemoryUpl
     setRecording(false)
   }
 
-  const handleSubmit = async () => {
-    if (!file) {
-      toast.error(t('memories.fileRequired'))
-      return
-    }
+  const uploadVoice = async () => {
+    if (!voiceFile) return
     setSubmitting(true)
     try {
       const form = new FormData()
-      form.append('file', file)
-      form.append('mediaType', mediaType)
-      form.append('title', title)
-      form.append('caption', caption)
-      form.append('memoryDate', memoryDate)
+      form.append('file', voiceFile)
+      form.append('mediaType', 'audio')
+      form.append('memoryDate', new Date().toISOString().slice(0, 10))
 
       const res = await fetch('/api/memories', { method: 'POST', body: form })
       const json = await res.json()
@@ -127,92 +249,148 @@ export function MemoryUploadDialog({ open, onOpenChange, onUploaded }: MemoryUpl
     }
   }
 
-  const accept =
-    mediaType === 'photo' ? 'image/*' :
-    mediaType === 'video' ? 'video/mp4,video/webm,video/quicktime' :
-    'audio/*'
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setDragOver(false)
+    void addFiles(e.dataTransfer.files)
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-xl max-w-lg max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="rounded-xl max-w-xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{t('memories.addMemory')}</DialogTitle>
+          <DialogTitle>{t('memories.importTitle')}</DialogTitle>
         </DialogHeader>
 
         <div className="flex gap-2 p-1 rounded-xl bg-secondary/50 border border-border/60">
-          {(['photo', 'video', 'audio'] as MemoryMediaType[]).map((type) => (
+          {(['import', 'voice'] as const).map((tab) => (
             <button
-              key={type}
+              key={tab}
               type="button"
-              onClick={() => { setMediaType(type); setFile(null); setPreview(null) }}
+              onClick={() => setMode(tab)}
               className={cn(
                 'flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium transition-colors',
-                mediaType === type
+                mode === tab
                   ? 'bg-background shadow-sm text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              {type === 'photo' && <Camera className="h-3.5 w-3.5" />}
-              {type === 'video' && <Film className="h-3.5 w-3.5" />}
-              {type === 'audio' && <Mic className="h-3.5 w-3.5" />}
-              {type === 'photo' ? t('memories.typePhoto') : type === 'video' ? t('memories.typeVideo') : t('memories.typeAudio')}
+              {tab === 'import' ? <ImagePlus className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+              {tab === 'import' ? t('memories.tabImport') : t('memories.tabVoice')}
             </button>
           ))}
         </div>
 
-        {mediaType !== 'audio' ? (
-          <>
-            <input ref={fileRef} type="file" accept={accept} className="hidden" onChange={(e) => void pickFile(e.target.files)} />
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="w-full rounded-xl border-2 border-dashed border-border/80 bg-secondary/30 hover:bg-secondary/50 hover:border-indigo-500/40 transition-colors p-6 flex flex-col items-center gap-2"
+        {mode === 'import' ? (
+          <div className="space-y-4">
+            <div
+              onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={onDrop}
+              className={cn(
+                'rounded-xl border-2 border-dashed p-8 flex flex-col items-center gap-3 transition-colors',
+                dragOver
+                  ? 'border-indigo-500/60 bg-indigo-500/10'
+                  : 'border-border/80 bg-secondary/30 hover:bg-secondary/50 hover:border-indigo-500/40'
+              )}
             >
-              <Upload className="h-8 w-8 text-indigo-500" />
-              <span className="text-sm font-medium">{t('memories.chooseFile')}</span>
-            </button>
-            {preview && mediaType === 'photo' && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="" className="w-full max-h-48 object-cover rounded-lg border border-border/60" />
+              <Upload className="h-9 w-9 text-indigo-500" />
+              <div className="text-center space-y-1">
+                <p className="text-sm font-medium">{t('memories.dropHint')}</p>
+                <p className="text-xs text-muted-foreground">{t('memories.autoDateHint')}</p>
+              </div>
+              <div className="flex flex-wrap gap-2 justify-center">
+                <input ref={fileRef} type="file" accept={ACCEPT_MEDIA} multiple className="hidden" onChange={(e) => void addFiles(e.target.files ?? [])} />
+                <input ref={folderRef} type="file" {...({ webkitdirectory: '', directory: '' } as React.InputHTMLAttributes<HTMLInputElement>)} multiple className="hidden" onChange={(e) => void addFiles(e.target.files ?? [])} />
+                <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => fileRef.current?.click()}>
+                  <Camera className="h-3.5 w-3.5" /> {t('memories.browseFiles')}
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => folderRef.current?.click()}>
+                  <FolderOpen className="h-3.5 w-3.5" /> {t('memories.browseFolder')}
+                </Button>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border/60 bg-secondary/20 p-3 space-y-2">
+              <p className="text-xs font-medium text-foreground">{t('memories.connectSources')}</p>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full gap-2 h-9"
+                disabled={googleImporting || !google.configured}
+                onClick={() => void importFromGooglePhotos()}
+              >
+                {googleImporting ? <Loader2 className="h-4 w-4 animate-spin" /> : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src="https://www.gstatic.com/images/branding/product/2x/photos_2020q4_48dp.png" alt="" className="h-4 w-4" />
+                )}
+                {t('memories.importGooglePhotos')}
+              </Button>
+              {!google.configured && (
+                <p className="text-[11px] text-muted-foreground">{t('memories.googleSetupHint')}</p>
+              )}
+            </div>
+
+            {queue.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">
+                  {t('memories.queueCount', { n: queue.length })}
+                </p>
+                <ul className="max-h-44 overflow-y-auto space-y-1.5 rounded-lg border border-border/60 p-2">
+                  {queue.map((item) => (
+                    <li key={item.id} className="flex items-center gap-2 text-xs">
+                      {item.preview && item.file.type.startsWith('image/') ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={item.preview} alt="" className="h-8 w-8 rounded object-cover shrink-0" />
+                      ) : (
+                        <div className="h-8 w-8 rounded bg-secondary shrink-0 flex items-center justify-center">
+                          <Camera className="h-3.5 w-3.5 text-muted-foreground" />
+                        </div>
+                      )}
+                      <span className="flex-1 truncate">{item.file.name}</span>
+                      <span className="text-muted-foreground shrink-0">{item.memoryDate}</span>
+                      <button type="button" onClick={() => removeFromQueue(item.id)} className="text-muted-foreground hover:text-foreground">
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
-            {preview && mediaType === 'video' && (
-              <video src={preview} controls className="w-full max-h-48 rounded-lg bg-black border border-border/60" />
-            )}
-          </>
+
+            <Button
+              className="w-full teal-btn-primary gap-2 h-10 rounded-lg"
+              disabled={submitting || queue.length === 0}
+              onClick={() => void uploadQueue()}
+            >
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              {submitting ? t('memories.importing') : t('memories.importCount', { n: queue.length || 0 })}
+            </Button>
+          </div>
         ) : (
-          <div className="flex flex-col items-center gap-3 py-4 rounded-xl border border-border/60 bg-secondary/20">
-            {!recording ? (
-              <Button type="button" variant="outline" className="gap-2" onClick={() => void startRecording()}>
-                <Mic className="h-4 w-4" /> {t('memories.recordVoice')}
-              </Button>
-            ) : (
-              <Button type="button" variant="destructive" className="gap-2" onClick={stopRecording}>
-                <Square className="h-4 w-4 fill-current" /> {t('memories.stopRecording')}
-              </Button>
-            )}
-            {file && <p className="text-xs text-muted-foreground">{file.name}</p>}
+          <div className="space-y-4">
+            <div className="flex flex-col items-center gap-3 py-6 rounded-xl border border-border/60 bg-secondary/20">
+              {!recording ? (
+                <Button type="button" variant="outline" className="gap-2" onClick={() => void startRecording()}>
+                  <Mic className="h-4 w-4" /> {t('memories.recordVoice')}
+                </Button>
+              ) : (
+                <Button type="button" variant="destructive" className="gap-2" onClick={stopRecording}>
+                  <Square className="h-4 w-4 fill-current" /> {t('memories.stopRecording')}
+                </Button>
+              )}
+              {voiceFile && <p className="text-xs text-muted-foreground">{voiceFile.name}</p>}
+            </div>
+            <Button
+              className="w-full teal-btn-primary gap-2 h-10 rounded-lg"
+              disabled={submitting || !voiceFile}
+              onClick={() => void uploadVoice()}
+            >
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {submitting ? t('common.saving') : t('memories.saveMemory')}
+            </Button>
           </div>
         )}
-
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label className="text-xs">{t('memories.memoryDate')}</Label>
-            <Input type="date" value={memoryDate} onChange={(e) => setMemoryDate(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">{t('memories.titleOptional')}</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('memories.titlePlaceholder')} />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">{t('memories.captionOptional')}</Label>
-            <Textarea value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={t('memories.captionPlaceholder')} className="min-h-[72px]" />
-          </div>
-        </div>
-
-        <Button className="w-full teal-btn-primary gap-2 h-10 rounded-lg" disabled={submitting || !file} onClick={() => void handleSubmit()}>
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {submitting ? t('common.saving') : t('memories.saveMemory')}
-        </Button>
       </DialogContent>
     </Dialog>
   )

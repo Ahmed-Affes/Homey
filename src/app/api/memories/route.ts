@@ -1,15 +1,8 @@
 import { NextResponse } from 'next/server'
-import { randomUUID } from 'crypto'
-import { createAdminClient } from '@/lib/supabase/admin'
-import { emitHouseholdNotification } from '@/lib/notifications/server'
-import {
-  buildMemoryStoragePath,
-  extFromMemoryFile,
-  inferMemoryMediaType,
-  validateMemoryFile,
-  MEMORY_BUCKET,
-} from '@/lib/memories/memoryHelpers'
-import { attachSignedUrls, getMemoryAuthContext } from '@/lib/memories/memoryServer'
+import { inferMemoryMediaType, validateMemoryFile } from '@/lib/memories/memoryHelpers'
+import { getMemoryAuthContext, attachSignedUrls } from '@/lib/memories/memoryServer'
+import { saveMemoryFromBuffer } from '@/lib/memories/saveMemory'
+import { titleFromFileName } from '@/lib/memories/extractMetadata'
 import type { MemoryMediaType } from '@/types/database'
 
 export async function GET(request: Request) {
@@ -110,10 +103,6 @@ export async function POST(request: Request) {
     if (!(file instanceof File) || !file.size) {
       return NextResponse.json({ error: 'A media file is required' }, { status: 400 })
     }
-    if (!memoryDate || Number.isNaN(Date.parse(memoryDate))) {
-      return NextResponse.json({ error: 'A valid memory date is required' }, { status: 400 })
-    }
-
     const inferred = inferMemoryMediaType(file.type, file.name)
     const mediaType = inferred ?? (['photo', 'video', 'audio'].includes(requestedType) ? requestedType : null)
     if (!mediaType) {
@@ -123,54 +112,19 @@ export async function POST(request: Request) {
     const validationError = validateMemoryFile(file, mediaType)
     if (validationError) return NextResponse.json({ error: validationError }, { status: 400 })
 
-    const ext = extFromMemoryFile(file, mediaType)
-    const storagePath = buildMemoryStoragePath(profile.household_id, ext, randomUUID())
     const buffer = Buffer.from(await file.arrayBuffer())
-    const contentType = file.type || (mediaType === 'photo' ? 'image/jpeg' : mediaType === 'video' ? 'video/mp4' : 'audio/webm')
-
-    const admin = createAdminClient()
-    const { error: uploadErr } = await supabase.storage.from(MEMORY_BUCKET).upload(storagePath, buffer, {
-      contentType,
-      upsert: false,
-    })
-
-    if (uploadErr) {
-      const retry = await admin.storage.from(MEMORY_BUCKET).upload(storagePath, buffer, {
-        contentType,
-        upsert: false,
-      })
-      if (retry.error) throw retry.error
-    }
-
-    const { data: row, error: insertErr } = await admin
-      .from('memory_entries')
-      .insert({
-        household_id: profile.household_id,
-        created_by: user.id,
-        media_type: mediaType,
-        storage_path: storagePath,
-        title: title || null,
-        caption: caption || null,
-        memory_date: new Date(memoryDate).toISOString().slice(0, 10),
-      })
-      .select('*')
-      .single()
-
-    if (insertErr) {
-      await admin.storage.from(MEMORY_BUCKET).remove([storagePath])
-      throw insertErr
-    }
-
-    const [memory] = await attachSignedUrls(supabase, [row], new Map([[user.id, profile.full_name]]))
-
-    await emitHouseholdNotification({
+    const memory = await saveMemoryFromBuffer({
+      supabase,
+      userId: user.id,
       householdId: profile.household_id,
-      type: 'memory.added',
-      actorUserId: user.id,
-      actorName: profile.full_name || 'Someone',
-      metadata: { title: title || mediaType },
-      excludeUserIds: [user.id],
-      link: '/memories',
+      authorName: profile.full_name,
+      buffer,
+      fileName: file.name,
+      mimeType: file.type,
+      memoryDate: memoryDate || null,
+      title: title || titleFromFileName(file.name),
+      caption,
+      mediaType,
     })
 
     return NextResponse.json({ memory })

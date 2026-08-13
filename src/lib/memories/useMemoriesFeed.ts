@@ -70,6 +70,16 @@ export function useMemoriesFeed(opts?: { year?: number | null; mediaType?: strin
     setTotal((t) => t + 1)
   }
 
+  const addMemories = (items: MemoryWithUrl[]) => {
+    if (items.length === 0) return
+    setMemories((prev) => {
+      const seen = new Set(prev.map((m) => m.id))
+      const merged = [...items.filter((m) => !seen.has(m.id)), ...prev]
+      return merged
+    })
+    setTotal((t) => t + items.length)
+  }
+
   const removeMemory = (id: string) => {
     setMemories((prev) => prev.filter((m) => m.id !== id))
     setOnThisDay((prev) => prev.filter((m) => m.id !== id))
@@ -92,6 +102,7 @@ export function useMemoriesFeed(opts?: { year?: number | null; mediaType?: strin
     refresh,
     loadMore,
     addMemory,
+    addMemories,
     removeMemory,
     updateMemory,
   }
