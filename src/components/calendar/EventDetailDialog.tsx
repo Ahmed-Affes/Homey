@@ -8,6 +8,8 @@ import {
   Users,
   FileText,
   MapPin,
+  Sparkles,
+  PartyPopper,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -177,10 +179,20 @@ export function EventDetailDialog({
         <div className="shrink-0 flex min-h-0 border-b border-border/60">
           <div className="w-1.5 shrink-0 self-stretch" style={{ backgroundColor: color }} aria-hidden />
           <div className="flex-1 min-w-0 px-5 sm:px-6 py-4 pr-12">
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
               <Badge variant="outline" className="text-[10px] font-medium border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
                 {t('calendar.event')}
               </Badge>
+              {event.is_important && (
+                <Badge className="text-[10px] font-medium gap-1 bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30">
+                  {event.event_kind === 'birthday' ? (
+                    <PartyPopper className="h-3 w-3" />
+                  ) : (
+                    <Sparkles className="h-3 w-3" />
+                  )}
+                  {t('calendar.importantEvent')}
+                </Badge>
+              )}
               <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                 <Clock className="h-3 w-3" /> {formatDuration(event.start_time, event.end_time)}
               </span>

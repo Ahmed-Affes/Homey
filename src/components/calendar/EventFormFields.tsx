@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { MemberPicker } from '@/components/ui/MemberPicker'
 import { EventLocationField } from '@/components/calendar/EventLocationField'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -34,6 +35,9 @@ interface EventFormFieldsProps {
   selectedParticipants: string[]
   onToggleParticipant: (userId: string) => void
   members: Profile[]
+  isImportant: boolean
+  onIsImportantChange: (v: boolean) => void
+  lockImportant?: boolean
   submitting: boolean
   submitLabel: string
   onSubmit: (e: React.FormEvent) => void
@@ -46,6 +50,7 @@ export function EventFormFields(props: EventFormFieldsProps) {
     startTime, onStartTimeChange, endTime, onEndTimeChange,
     location, onLocationChange, color, onColorChange,
     selectedParticipants, onToggleParticipant, members,
+    isImportant, onIsImportantChange, lockImportant,
     submitting, submitLabel, onSubmit,
   } = props
 
@@ -122,6 +127,24 @@ export function EventFormFields(props: EventFormFieldsProps) {
             />
           </div>
         )}
+
+        <div className="sm:col-span-2 flex items-start justify-between gap-3 rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2.5">
+          <div className="min-w-0">
+            <Label htmlFor="event-important" className="text-xs font-semibold text-amber-800 dark:text-amber-200">
+              {t('calendar.importantEvent')}
+            </Label>
+            <p className="text-[10px] text-muted-foreground mt-0.5 leading-relaxed">
+              {lockImportant ? t('calendar.importantBirthdayLocked') : t('calendar.importantEventHint')}
+            </p>
+          </div>
+          <Switch
+            id="event-important"
+            checked={isImportant}
+            disabled={lockImportant}
+            onCheckedChange={onIsImportantChange}
+            className="shrink-0 mt-0.5"
+          />
+        </div>
       </div>
 
       <Button type="submit" disabled={submitting || endBeforeStart} className="w-full teal-btn-primary h-9 rounded-lg mt-4">

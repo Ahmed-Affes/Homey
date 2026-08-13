@@ -17,6 +17,7 @@ import { motion } from 'framer-motion'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { AmbientBackground } from '@/components/design/AmbientBackground'
 import { ProfileCompletionDialog } from '@/components/profile/ProfileCompletionDialog'
+import { ImportantEventAlert } from '@/components/calendar/ImportantEventAlert'
 import { needsProfileSetup } from '@/lib/profileSetup'
 import type { Profile } from '@/types/database'
 
@@ -51,6 +52,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
       isChat ? 'h-svh overflow-hidden' : 'min-h-screen'
     )}>
       <PushRegistration />
+      <ImportantEventAlert />
       <AmbientBackground />
       <Sidebar />
       <div className={cn(

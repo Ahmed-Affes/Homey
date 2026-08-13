@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { inviteRoleToUserRole } from '@/lib/invites'
 import { resolveInviteByCode } from '@/lib/invitesServer'
 import { emitHouseholdNotification } from '@/lib/notifications/server'
+import { syncHouseholdBirthdayEvents } from '@/lib/calendar/birthdayEvents'
 
 export async function GET(
   _request: Request,
@@ -126,6 +127,12 @@ export async function POST(
         actorName: updatedProfile?.full_name || user.email?.split('@')[0] || 'Someone',
         excludeUserIds: [user.id],
       })
+    } catch {
+      /* non-blocking */
+    }
+
+    try {
+      await syncHouseholdBirthdayEvents(admin, household.id)
     } catch {
       /* non-blocking */
     }

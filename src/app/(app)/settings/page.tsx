@@ -125,6 +125,9 @@ export default function SettingsPage() {
         gender: gender || null,
         birthday: birthday || null,
       })
+      if (birthday && currentHousehold?.id) {
+        void fetch('/api/calendar/sync-birthdays', { method: 'POST' })
+      }
       toast.success(t('settings.profileUpdated'))
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('settings.failedProfile'))

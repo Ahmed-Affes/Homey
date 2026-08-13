@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isValidGender } from '@/lib/profileSetup'
+import { syncHouseholdBirthdayEvents } from '@/lib/calendar/birthdayEvents'
 
 /** POST — save birthday + gender and mark profile setup complete */
 export async function POST(request: Request) {
@@ -52,6 +53,14 @@ export async function POST(request: Request) {
         ? ' Run supabase/migrations/20260813190000_profile_setup_and_app_ratings.sql in Supabase SQL Editor.'
         : ''
       throw new Error(error.message + hint)
+    }
+
+    if (profile?.household_id) {
+      try {
+        await syncHouseholdBirthdayEvents(admin, profile.household_id)
+      } catch {
+        /* non-blocking */
+      }
     }
 
     return NextResponse.json({ success: true, profile })

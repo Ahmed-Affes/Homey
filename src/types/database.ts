@@ -128,6 +128,9 @@ export interface Event {
   color: string
   created_by: string | null
   created_at: string
+  is_important?: boolean
+  event_kind?: 'general' | 'birthday'
+  birthday_user_id?: string | null
   participants?: EventParticipant[]
 }
 

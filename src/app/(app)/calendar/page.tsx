@@ -60,6 +60,7 @@ export default function CalendarPage() {
   const [endTime, setEndTime] = useState('')
   const [location, setLocation] = useState('')
   const [color, setColor] = useState('#6366f1')
+  const [isImportant, setIsImportant] = useState(false)
   const [selectedParticipants, setSelectedParticipants] = useState<string[]>([])
   const [deleteTarget, setDeleteTarget] = useState<Event | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -159,6 +160,7 @@ export default function CalendarPage() {
     setEndTime('')
     setLocation('')
     setColor('#6366f1')
+    setIsImportant(false)
     setSelectedParticipants([])
     setEditingEvent(null)
   }
@@ -194,6 +196,8 @@ export default function CalendarPage() {
           location: location.trim() || null,
           color,
           created_by: userProfile.user_id,
+          is_important: isImportant,
+          event_kind: 'general',
         })
         .select()
         .single()
@@ -232,6 +236,7 @@ export default function CalendarPage() {
     setEndTime(toLocalDatetimeString(getEventEndTime(evt)))
     setLocation(evt.location || '')
     setColor(evt.color || '#6366f1')
+    setIsImportant(evt.is_important ?? false)
     setSelectedParticipants(
       (evt.participants ?? [])
         .map((p) => p.user_id)
@@ -260,6 +265,7 @@ export default function CalendarPage() {
           end_time: endIso,
           location: location.trim() || null,
           color,
+          is_important: editingEvent.event_kind === 'birthday' ? true : isImportant,
         })
         .eq('id', editingEvent.id)
       if (error) throw error
@@ -356,6 +362,9 @@ export default function CalendarPage() {
     onLocationChange: setLocation,
     color,
     onColorChange: setColor,
+    isImportant,
+    onIsImportantChange: setIsImportant,
+    lockImportant: editingEvent?.event_kind === 'birthday',
     selectedParticipants,
     onToggleParticipant: toggleParticipant,
     members,
