@@ -1,10 +1,27 @@
 import { NextResponse } from 'next/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { getMemoryAuthContext } from '@/lib/memories/memoryServer'
 import { saveMemoryFromBuffer } from '@/lib/memories/saveMemory'
 import { titleFromFileName } from '@/lib/memories/extractMetadata'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 
 const MAX_BATCH = 30
+
+async function applyPersonTags(
+  admin: ReturnType<typeof createAdminClient>,
+  memoryId: string,
+  taggedBy: string,
+  userIds: string[]
+) {
+  if (userIds.length === 0) return
+  await admin.from('memory_person_tags').insert(
+    userIds.map((userId) => ({
+      memory_id: memoryId,
+      user_id: userId,
+      tagged_by: taggedBy,
+    }))
+  )
+}
 
 export async function POST(request: Request) {
   try {
@@ -30,11 +47,23 @@ export async function POST(request: Request) {
       const memoryDate = String(form.get(`memoryDate_${i}`) || form.get('memoryDate') || '').trim()
       const title = String(form.get(`title_${i}`) || '').trim() || titleFromFileName(file.name)
       const caption = String(form.get(`caption_${i}`) || '').trim()
+      const story = String(form.get(`story_${i}`) || '').trim()
       const locationName = String(form.get(`locationName_${i}`) || '').trim()
       const latRaw = String(form.get(`latitude_${i}`) || '').trim()
       const lngRaw = String(form.get(`longitude_${i}`) || '').trim()
       const tagsRaw = String(form.get(`tags_${i}`) || '').trim()
+      const taggedRaw = String(form.get(`taggedUserIds_${i}`) || '').trim()
       const thumb = form.get(`thumb_${i}`)
+
+      let taggedUserIds: string[] = []
+      if (taggedRaw) {
+        try {
+          const parsed = JSON.parse(taggedRaw)
+          if (Array.isArray(parsed)) taggedUserIds = parsed.map(String).slice(0, 20)
+        } catch {
+          // ignore bad payload
+        }
+      }
 
       const latitude = latRaw ? parseFloat(latRaw) : null
       const longitude = lngRaw ? parseFloat(lngRaw) : null
@@ -57,6 +86,7 @@ export async function POST(request: Request) {
           memoryDate: memoryDate || null,
           title,
           caption: caption || null,
+          story: story || null,
           locationName: locationName || null,
           latitude: Number.isFinite(latitude) ? latitude : null,
           longitude: Number.isFinite(longitude) ? longitude : null,
@@ -64,6 +94,10 @@ export async function POST(request: Request) {
           thumbBuffer,
           skipNotification: i < files.length - 1,
         })
+        if (taggedUserIds.length) {
+          const admin = createAdminClient()
+          await applyPersonTags(admin, memory.id, user.id, taggedUserIds)
+        }
         memories.push(memory)
       } catch (err: unknown) {
         errors.push({

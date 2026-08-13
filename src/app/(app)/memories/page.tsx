@@ -221,6 +221,17 @@ export default function MemoriesPage() {
   const todayLabel = new Date().toLocaleDateString(locale, { month: 'long', day: 'numeric' })
   const isFiltered = !!searchQuery || favoritesOnly || mediaFilter !== 'all' || !!taggedUserId || hasLocationFilter || hasCommentsFilter
 
+  const clearFilters = () => {
+    setSearchInput('')
+    setSearchQuery('')
+    setMediaFilter('all')
+    setFavoritesOnly(false)
+    setHasLocationFilter(false)
+    setHasCommentsFilter(false)
+    setTaggedUserId(null)
+    setFilterYear(null)
+  }
+
   const mediaFilters: { id: MediaFilter; label: string }[] = [
     { id: 'all', label: t('memories.filterAll') },
     { id: 'photo', label: t('memories.typePhoto') },
@@ -326,7 +337,7 @@ export default function MemoriesPage() {
 
           {tab === 'photos' && (
             <>
-              {!loading && total > 0 && (
+              {!loading && (total > 0 || isFiltered) && (
                 <div className="flex flex-col sm:flex-row gap-3">
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -494,10 +505,10 @@ export default function MemoriesPage() {
                 <div className="studio-panel rounded-2xl">
                   <EmptyState
                     icon={BookHeart}
-                    title={searchQuery || favoritesOnly ? t('memories.noResultsTitle') : t('memories.emptyTitle')}
-                    description={searchQuery || favoritesOnly ? t('memories.noResultsDesc') : t('memories.emptyDesc')}
-                    actionLabel={t('memories.addMemory')}
-                    onAction={() => setUploadOpen(true)}
+                    title={isFiltered ? t('memories.noResultsTitle') : t('memories.emptyTitle')}
+                    description={isFiltered ? t('memories.noResultsDesc') : t('memories.emptyDesc')}
+                    actionLabel={isFiltered ? t('memories.clearFilters') : t('memories.addMemory')}
+                    onAction={() => (isFiltered ? clearFilters() : setUploadOpen(true))}
                     variant="compact"
                   />
                 </div>

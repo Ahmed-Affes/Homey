@@ -25,6 +25,7 @@ type SaveMemoryInput = {
   memoryDate?: string | null
   title?: string | null
   caption?: string | null
+  story?: string | null
   mediaType?: MemoryMediaType | null
   skipNotification?: boolean
   latitude?: number | null
@@ -47,6 +48,8 @@ export async function saveMemoryFromBuffer(input: SaveMemoryInput): Promise<Memo
     caption,
     skipNotification,
   } = input
+
+  const story = input.story
 
   const inferred = input.mediaType ?? inferMemoryMediaType(mimeType, fileName)
   if (!inferred) throw new Error('Unsupported file type')
@@ -113,6 +116,7 @@ export async function saveMemoryFromBuffer(input: SaveMemoryInput): Promise<Memo
   }
 
   const extendedRow = {
+    story: story?.trim() || null,
     latitude,
     longitude,
     location_name: locationName,
