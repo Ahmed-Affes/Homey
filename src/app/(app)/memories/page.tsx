@@ -5,10 +5,8 @@ import {
   BookHeart,
   CalendarClock,
   Grid3X3,
-  Image,
   LayoutGrid,
   Loader2,
-  Map,
   MapPin,
   MessageCircle,
   Plus,
@@ -36,7 +34,6 @@ import { MemoryAlbumSidebar } from '@/components/memories/MemoryAlbumSidebar'
 import { MemoryCreateAlbumDialog } from '@/components/memories/MemoryCreateAlbumDialog'
 import { MemoryEditAlbumDialog } from '@/components/memories/MemoryEditAlbumDialog'
 import { MemoryAlbumUnlockDialog, getAlbumPassword } from '@/components/memories/MemoryAlbumUnlockDialog'
-import { MemoryMapView } from '@/components/memories/MemoryMapView'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -46,7 +43,6 @@ import type { MemoryAlbum, MemoryMediaType } from '@/types/database'
 import { cn } from '@/lib/utils'
 
 type MediaFilter = MemoryMediaType | 'all'
-type TabView = 'photos' | 'map'
 type LayoutMode = 'mosaic' | 'grid'
 
 type AlbumListItem = MemoryAlbum & { requires_password?: boolean }
@@ -58,6 +54,8 @@ export default function MemoriesPage() {
   const [createAlbumOpen, setCreateAlbumOpen] = useState(false)
   const [editAlbumOpen, setEditAlbumOpen] = useState(false)
   const [editAlbumTarget, setEditAlbumTarget] = useState<AlbumListItem | null>(null)
+  const [deleteAlbumTarget, setDeleteAlbumTarget] = useState<AlbumListItem | null>(null)
+  const [deletingAlbum, setDeletingAlbum] = useState(false)
   const [unlockAlbumOpen, setUnlockAlbumOpen] = useState(false)
   const [unlockAlbumTarget, setUnlockAlbumTarget] = useState<AlbumListItem | null>(null)
   const [albumRefresh, setAlbumRefresh] = useState(0)
@@ -78,7 +76,6 @@ export default function MemoriesPage() {
   const [searchInput, setSearchInput] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [surpriseLoading, setSurpriseLoading] = useState(false)
-  const [tab, setTab] = useState<TabView>('photos')
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('mosaic')
   const sentinelRef = useRef<HTMLDivElement>(null)
 
@@ -158,11 +155,6 @@ export default function MemoriesPage() {
     setViewerOpen(true)
   }
 
-  const openById = (id: string) => {
-    const idx = memories.findIndex((m) => m.id === id)
-    if (idx >= 0) openViewer(memories, idx)
-  }
-
   const canManage = useCallback(
     (memory: MemoryWithUrl) =>
       canDeleteContent(memory.created_by, userProfile?.user_id, userProfile?.role),
@@ -184,6 +176,25 @@ export default function MemoriesPage() {
       toast.error(err instanceof Error ? err.message : t('memories.deleteFailed'))
     } finally {
       setDeleting(false)
+    }
+  }
+
+  const confirmDeleteAlbum = async () => {
+    if (!deleteAlbumTarget) return
+    setDeletingAlbum(true)
+    try {
+      const res = await fetch(`/api/memories/albums/${deleteAlbumTarget.id}`, { method: 'DELETE' })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || t('memories.albumDeleteFailed'))
+      if (selectedAlbumId === deleteAlbumTarget.id) setSelectedAlbumId(null)
+      setAlbumRefresh((n) => n + 1)
+      void refresh()
+      toast.success(t('memories.albumDeleted'))
+      setDeleteAlbumTarget(null)
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('memories.albumDeleteFailed'))
+    } finally {
+      setDeletingAlbum(false)
     }
   }
 
@@ -239,11 +250,6 @@ export default function MemoriesPage() {
     { id: 'audio', label: t('memories.typeAudio') },
   ]
 
-  const tabs: { id: TabView; label: string; icon: typeof Image }[] = [
-    { id: 'photos', label: t('memories.tabPhotos'), icon: Image },
-    { id: 'map', label: t('memories.tabMap'), icon: Map },
-  ]
-
   const PhotoGrid = layoutMode === 'mosaic' ? MemoryMosaicGrid : MemoryGrid
 
   return (
@@ -280,6 +286,7 @@ export default function MemoriesPage() {
             setEditAlbumTarget(album)
             setEditAlbumOpen(true)
           }}
+          onDelete={(album) => setDeleteAlbumTarget(album)}
           onRequestUnlock={(album) => {
             setUnlockAlbumTarget(album)
             setUnlockAlbumOpen(true)
@@ -288,56 +295,34 @@ export default function MemoriesPage() {
         />
 
         <div className="space-y-4 min-w-0 flex-1 w-full">
-          <div className="flex flex-wrap gap-2 items-center justify-between">
-            <div className="flex flex-wrap gap-2">
-              {tabs.map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setTab(id)}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors',
-                    tab === id
-                      ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
-                      : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {label}
-                </button>
-              ))}
+          <div className="flex justify-end">
+            <div className="flex gap-1 p-0.5 rounded-lg bg-secondary/40 border border-border/40">
+              <button
+                type="button"
+                onClick={() => setLayoutMode('mosaic')}
+                className={cn(
+                  'p-1.5 rounded-md transition-colors',
+                  layoutMode === 'mosaic' ? 'bg-indigo-500/15 text-indigo-500' : 'text-muted-foreground'
+                )}
+                title={t('memories.layoutMosaic')}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setLayoutMode('grid')}
+                className={cn(
+                  'p-1.5 rounded-md transition-colors',
+                  layoutMode === 'grid' ? 'bg-indigo-500/15 text-indigo-500' : 'text-muted-foreground'
+                )}
+                title={t('memories.layoutGrid')}
+              >
+                <Grid3X3 className="h-3.5 w-3.5" />
+              </button>
             </div>
-            {tab === 'photos' && (
-              <div className="flex gap-1 p-0.5 rounded-lg bg-secondary/40 border border-border/40">
-                <button
-                  type="button"
-                  onClick={() => setLayoutMode('mosaic')}
-                  className={cn(
-                    'p-1.5 rounded-md transition-colors',
-                    layoutMode === 'mosaic' ? 'bg-indigo-500/15 text-indigo-500' : 'text-muted-foreground'
-                  )}
-                  title={t('memories.layoutMosaic')}
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLayoutMode('grid')}
-                  className={cn(
-                    'p-1.5 rounded-md transition-colors',
-                    layoutMode === 'grid' ? 'bg-indigo-500/15 text-indigo-500' : 'text-muted-foreground'
-                  )}
-                  title={t('memories.layoutGrid')}
-                >
-                  <Grid3X3 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
           </div>
 
-          {tab === 'photos' && (
-            <>
-              {!loading && (total > 0 || isFiltered) && (
+          {!loading && (total > 0 || isFiltered) && (
                 <div className="flex flex-col sm:flex-row gap-3">
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -532,10 +517,6 @@ export default function MemoriesPage() {
                   </div>
                 </div>
               )}
-            </>
-          )}
-
-          {tab === 'map' && <MemoryMapView onSelect={openById} />}
         </div>
       </div>
 
@@ -601,6 +582,17 @@ export default function MemoriesPage() {
           updateMemory(m)
           setViewerList((list) => list.map((item) => (item.id === m.id ? m : item)))
         }}
+      />
+
+      <ConfirmDialog
+        open={!!deleteAlbumTarget}
+        onOpenChange={(o) => !o && setDeleteAlbumTarget(null)}
+        title={t('memories.deleteAlbumTitle')}
+        description={t('memories.deleteAlbumConfirm')}
+        confirmLabel={t('common.delete')}
+        onConfirm={() => void confirmDeleteAlbum()}
+        loading={deletingAlbum}
+        variant="destructive"
       />
 
       <ConfirmDialog

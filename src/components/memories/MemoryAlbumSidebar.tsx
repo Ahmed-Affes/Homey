@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
-import { FolderPlus, Lock, MoreHorizontal, Pencil, Users } from 'lucide-react'
+import { FolderPlus, Lock, MoreHorizontal, Pencil, Trash2, Users } from 'lucide-react'
+import { isParent } from '@/lib/roles'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +33,7 @@ interface MemoryAlbumSidebarProps {
   onSelect: (id: string | null) => void
   onCreate: () => void
   onEdit: (album: AlbumListItem) => void
+  onDelete: (album: AlbumListItem) => void
   onRequestUnlock: (album: AlbumListItem) => void
   className?: string
 }
@@ -42,6 +44,7 @@ export function MemoryAlbumSidebar({
   onSelect,
   onCreate,
   onEdit,
+  onDelete,
   onRequestUnlock,
   className,
 }: MemoryAlbumSidebarProps) {
@@ -91,11 +94,11 @@ export function MemoryAlbumSidebar({
     onItemsChange: () => { void loadAlbums(true) },
   })
 
+  const canManageAlbum = (album: AlbumListItem) =>
+    album.created_by === userProfile?.user_id || isParent(userProfile?.role)
+
   const handleSelectAlbum = (album: AlbumListItem) => {
-    const isOwner =
-      album.created_by === userProfile?.user_id ||
-      userProfile?.role === 'owner' ||
-      userProfile?.role === 'admin'
+    const isOwner = canManageAlbum(album)
 
     if (album.visibility === 'password' && !isOwner && !getAlbumPassword(album.id)) {
       onRequestUnlock(album)
@@ -166,20 +169,29 @@ export function MemoryAlbumSidebar({
                 {album.visibility === 'members' && <Users className="h-2.5 w-2.5 shrink-0 opacity-50" />}
                 <span className="text-[9px] tabular-nums opacity-60 shrink-0">{album.item_count ?? 0}</span>
               </button>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  className="h-7 w-7 shrink-0 rounded-md flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-secondary/80 text-muted-foreground transition-opacity"
-                  aria-label={t('memories.albumActions')}
-                >
-                  <MoreHorizontal className="h-3.5 w-3.5" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-36">
-                  <DropdownMenuItem onClick={() => onEdit(album)}>
-                    <Pencil className="h-3.5 w-3.5 mr-2" />
-                    {t('memories.editAlbum')}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {canManageAlbum(album) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    className="h-7 w-7 shrink-0 rounded-md flex items-center justify-center opacity-60 group-hover:opacity-100 hover:bg-secondary/80 text-muted-foreground transition-opacity"
+                    aria-label={t('memories.albumActions')}
+                  >
+                    <MoreHorizontal className="h-3.5 w-3.5" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-36">
+                    <DropdownMenuItem onClick={() => onEdit(album)}>
+                      <Pencil className="h-3.5 w-3.5 mr-2" />
+                      {t('memories.editAlbum')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      onClick={() => onDelete(album)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 mr-2" />
+                      {t('common.delete')}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </li>
           ))}
         </ul>

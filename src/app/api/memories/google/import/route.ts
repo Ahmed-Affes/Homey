@@ -1,55 +1,48 @@
 import { NextResponse } from 'next/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { getMemoryAuthContext } from '@/lib/memories/memoryServer'
 import { saveMemoryFromBuffer } from '@/lib/memories/saveMemory'
-import type { MemoryMediaType } from '@/types/database'
+import {
+  listPickerMediaItems,
+  resolveMediaItem,
+  type GoogleMediaItem,
+} from '@/lib/memories/googlePhotosPicker'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 
-const PICKER_BASE = 'https://photospicker.googleapis.com/v1'
-
-type GoogleMediaItem = {
-  id?: string
-  type?: string
-  mimeType?: string
-  filename?: string
-  baseUrl?: string
-  mediaFile?: {
-    baseUrl?: string
-    mimeType?: string
-    filename?: string
-    mediaFileMetadata?: { creationTime?: string }
-  }
+async function applyPersonTags(
+  admin: ReturnType<typeof createAdminClient>,
+  memoryId: string,
+  taggedBy: string,
+  userIds: string[]
+) {
+  if (userIds.length === 0) return
+  await admin.from('memory_person_tags').insert(
+    userIds.map((userId) => ({
+      memory_id: memoryId,
+      user_id: userId,
+      tagged_by: taggedBy,
+    }))
+  )
 }
 
-async function listPickerMediaItems(accessToken: string, sessionId: string): Promise<GoogleMediaItem[]> {
-  const items: GoogleMediaItem[] = []
-  let pageToken: string | undefined
-
-  do {
-    const url = new URL(`${PICKER_BASE}/mediaItems`)
-    url.searchParams.set('sessionId', sessionId)
-    url.searchParams.set('pageSize', '100')
-    if (pageToken) url.searchParams.set('pageToken', pageToken)
-
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } })
-    const json = await res.json()
-    if (!res.ok) throw new Error(json.error?.message || 'Could not list Google Photos items')
-
-    items.push(...(json.mediaItems ?? []))
-    pageToken = json.nextPageToken
-  } while (pageToken)
-
-  return items
+type ImportMeta = {
+  mediaItemId: string
+  title?: string
+  caption?: string
+  story?: string
+  memoryDate?: string
+  locationName?: string
+  tags?: string
+  taggedUserIds?: string[]
 }
 
-function resolveMediaItem(item: GoogleMediaItem) {
-  const baseUrl = item.mediaFile?.baseUrl || item.baseUrl
-  const mimeType = item.mediaFile?.mimeType || item.mimeType || 'image/jpeg'
-  const fileName = item.mediaFile?.filename || item.filename || `google-photo-${item.id || 'file'}.jpg`
-  const creationTime = item.mediaFile?.mediaFileMetadata?.creationTime
-  const memoryDate = creationTime ? new Date(creationTime).toISOString().slice(0, 10) : null
-  const mediaType: MemoryMediaType =
-    item.type === 'VIDEO' || mimeType.startsWith('video/') ? 'video' : 'photo'
-  return { baseUrl, mimeType, fileName, memoryDate, mediaType }
+function parseTags(tags?: string): string[] | undefined {
+  if (!tags?.trim()) return undefined
+  return tags
+    .split(/[,#]/)
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 20)
 }
 
 export async function POST(request: Request) {
@@ -57,7 +50,13 @@ export async function POST(request: Request) {
     const ctx = await getMemoryAuthContext()
     if (!ctx) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
 
-    const { accessToken, sessionId } = await request.json()
+    const body = await request.json()
+    const { accessToken, sessionId, items: reviewItems } = body as {
+      accessToken: string
+      sessionId: string
+      items?: ImportMeta[]
+    }
+
     if (!accessToken || !sessionId) {
       return NextResponse.json({ error: 'accessToken and sessionId required' }, { status: 400 })
     }
@@ -69,11 +68,32 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No photos selected' }, { status: 400 })
     }
 
+    const metaById = new Map<string, ImportMeta>()
+    if (Array.isArray(reviewItems)) {
+      for (const item of reviewItems) {
+        if (item.mediaItemId) metaById.set(item.mediaItemId, item)
+      }
+    }
+
+    const toImport: { item: GoogleMediaItem; meta?: ImportMeta }[] = []
+    if (metaById.size > 0) {
+      for (const item of mediaItems) {
+        const id = item.id
+        if (id && metaById.has(id)) toImport.push({ item, meta: metaById.get(id) })
+      }
+    } else {
+      for (const item of mediaItems) toImport.push({ item })
+    }
+
+    if (toImport.length === 0) {
+      return NextResponse.json({ error: 'No matching photos to import' }, { status: 400 })
+    }
+
     const memories: MemoryWithUrl[] = []
     const errors: { file: string; error: string }[] = []
 
-    for (let i = 0; i < mediaItems.length; i++) {
-      const item = mediaItems[i]
+    for (let i = 0; i < toImport.length; i++) {
+      const { item, meta } = toImport[i]
       const { baseUrl, mimeType, fileName, memoryDate, mediaType } = resolveMediaItem(item)
       if (!baseUrl) {
         errors.push({ file: fileName, error: 'Missing download URL' })
@@ -96,10 +116,19 @@ export async function POST(request: Request) {
           buffer,
           fileName,
           mimeType,
-          memoryDate,
+          memoryDate: meta?.memoryDate ?? memoryDate,
           mediaType,
-          skipNotification: i < mediaItems.length - 1,
+          title: meta?.title?.trim() || undefined,
+          caption: meta?.caption?.trim() || undefined,
+          story: meta?.story?.trim() || undefined,
+          locationName: meta?.locationName?.trim() || undefined,
+          searchTags: parseTags(meta?.tags),
+          skipNotification: i < toImport.length - 1,
         })
+        if (meta?.taggedUserIds?.length) {
+          const admin = createAdminClient()
+          await applyPersonTags(admin, memory.id, user.id, meta.taggedUserIds)
+        }
         memories.push(memory)
       } catch (err: unknown) {
         errors.push({

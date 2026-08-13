@@ -17,6 +17,9 @@ import {
   Loader2,
   Pause,
   Share2,
+  MapPin,
+  Tag,
+  User,
 } from 'lucide-react'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 import { formatMemoryDate, yearsAgo } from '@/lib/memories/memoryHelpers'
@@ -60,6 +63,8 @@ export function MemoryViewer({
   const [favBusy, setFavBusy] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [photoLoaded, setPhotoLoaded] = useState(false)
+  const [detail, setDetail] = useState<MemoryWithUrl | null>(null)
+  const [detailLoading, setDetailLoading] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -73,6 +78,31 @@ export function MemoryViewer({
     setPhotoLoaded(false)
   }, [memories, index, open])
 
+  const listItem = memories[index]
+
+  useEffect(() => {
+    if (!open || !listItem) {
+      setDetail(null)
+      return
+    }
+    let cancelled = false
+    setDetailLoading(true)
+    void fetch(`/api/memories/${listItem.id}`)
+      .then((res) => res.json())
+      .then((json) => {
+        if (!cancelled && json.memory) setDetail(json.memory as MemoryWithUrl)
+      })
+      .catch(() => {
+        if (!cancelled) setDetail(listItem)
+      })
+      .finally(() => {
+        if (!cancelled) setDetailLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [open, listItem])
+
+  const current = detail ?? listItem
+
   useEffect(() => {
     if (!open) return
     for (const offset of [-1, 1]) {
@@ -84,7 +114,6 @@ export function MemoryViewer({
     }
   }, [open, index, memories])
 
-  const current = memories[index]
   const hasPrev = index > 0
   const hasNext = index < memories.length - 1
 
@@ -136,6 +165,7 @@ export function MemoryViewer({
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)
+      setDetail(json.memory)
       onFavoriteChange?.(json.memory)
     } finally {
       setFavBusy(false)
@@ -143,7 +173,7 @@ export function MemoryViewer({
   }
 
   const downloadMemory = async () => {
-    const memory = memories[index]
+    const memory = current
     if (!memory || downloading) return
     setDownloading(true)
     const toastId = toast.loading(t('memories.downloadPreparing'))
@@ -169,6 +199,11 @@ export function MemoryViewer({
   if (!open || !current) return null
 
   const ago = yearsAgo(current.memory_date)
+  const addedLabel = new Date(current.created_at).toLocaleDateString(locale, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  })
 
   return (
     <AnimatePresence>
@@ -181,14 +216,13 @@ export function MemoryViewer({
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-border/60 glass-panel shrink-0 gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-foreground truncate">
-                {formatMemoryDate(current.memory_date, locale)}
+              <p className="text-sm font-semibold text-foreground truncate">
+                {current.title || formatMemoryDate(current.memory_date, locale)}
               </p>
-              {ago > 0 && (
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {t('memories.yearsAgo', { n: ago })}
-                </p>
-              )}
+              <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                {formatMemoryDate(current.memory_date, locale)}
+                {ago > 0 && ` · ${t('memories.yearsAgo', { n: ago })}`}
+              </p>
             </div>
             <div className="flex items-center gap-1 shrink-0">
               {memories.length > 1 && (
@@ -248,7 +282,7 @@ export function MemoryViewer({
             </div>
           </div>
 
-          <div className="flex-1 relative flex items-stretch min-h-0 overflow-hidden">
+          <div className="flex-1 relative flex min-h-0 overflow-hidden">
             {hasPrev && !slideshow && (
               <button
                 type="button"
@@ -260,66 +294,63 @@ export function MemoryViewer({
               </button>
             )}
 
-            <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto">
-              <motion.div
-                key={current.id}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.25 }}
-                className="flex-1 flex flex-col min-h-0 p-4 md:p-6"
-              >
-                <div className="flex-1 min-h-0 flex items-center justify-center studio-panel p-4 bg-secondary/30 relative">
-                  {current.media_type === 'photo' && (
-                    <>
-                      {(current.thumb_url ?? current.media_url) && !photoLoaded && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={current.thumb_url ?? current.media_url}
-                          alt=""
-                          aria-hidden
-                          className="absolute max-h-[min(50dvh,480px)] w-auto max-w-full object-contain rounded-lg blur-md scale-105 opacity-60"
-                        />
-                      )}
-                      {!photoLoaded && (
-                        <Loader2 className="absolute h-8 w-8 animate-spin text-indigo-500/70" />
-                      )}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+            <div className="flex-1 flex flex-col lg:flex-row min-h-0">
+              <div className="flex-1 min-h-0 flex items-center justify-center bg-secondary/20 p-4 relative">
+                {current.media_type === 'photo' && (
+                  <>
+                    {(current.thumb_url ?? current.media_url) && !photoLoaded && (
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={current.media_url}
-                        alt={current.title || ''}
-                        onLoad={() => setPhotoLoaded(true)}
-                        className={cn(
-                          'relative max-h-[min(50dvh,480px)] w-auto max-w-full object-contain rounded-lg transition-opacity duration-300',
-                          photoLoaded ? 'opacity-100' : 'opacity-0'
-                        )}
+                        src={current.thumb_url ?? current.media_url}
+                        alt=""
+                        aria-hidden
+                        className="absolute max-h-full max-w-full object-contain rounded-lg blur-md scale-105 opacity-60"
                       />
-                    </>
-                  )}
-                  {current.media_type === 'video' && (
-                    <video
-                      ref={videoRef}
-                      key={current.media_url}
+                    )}
+                    {!photoLoaded && (
+                      <Loader2 className="absolute h-8 w-8 animate-spin text-indigo-500/70" />
+                    )}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
                       src={current.media_url}
-                      controls
-                      autoPlay={slideshow}
-                      playsInline
-                      className="max-h-[min(50dvh,480px)] w-full max-w-full rounded-lg bg-black"
+                      alt={current.title || ''}
+                      onLoad={() => setPhotoLoaded(true)}
+                      className={cn(
+                        'relative max-h-full max-w-full object-contain rounded-lg transition-opacity duration-300',
+                        photoLoaded ? 'opacity-100' : 'opacity-0'
+                      )}
                     />
-                  )}
-                  {current.media_type === 'audio' && (
-                    <div className="w-full max-w-md text-center space-y-6 py-8">
-                      <div className="mx-auto h-20 w-20 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
-                        <Mic className="h-9 w-9 text-indigo-500" />
-                      </div>
-                      <audio controls autoPlay={slideshow} src={current.media_url} className="w-full" />
+                  </>
+                )}
+                {current.media_type === 'video' && (
+                  <video
+                    ref={videoRef}
+                    key={current.media_url}
+                    src={current.media_url}
+                    controls
+                    autoPlay={slideshow}
+                    playsInline
+                    className="max-h-full max-w-full rounded-lg bg-black"
+                  />
+                )}
+                {current.media_type === 'audio' && (
+                  <div className="w-full max-w-md text-center space-y-6 py-8">
+                    <div className="mx-auto h-20 w-20 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+                      <Mic className="h-9 w-9 text-indigo-500" />
+                    </div>
+                    <audio controls autoPlay={slideshow} src={current.media_url} className="w-full" />
+                  </div>
+                )}
+              </div>
+
+              <div className="w-full lg:w-[340px] shrink-0 border-t lg:border-t-0 lg:border-l border-border/60 flex flex-col min-h-0 bg-background/80">
+                <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
+                  {detailLoading && (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      {t('common.loading')}
                     </div>
                   )}
-                </div>
-              </motion.div>
-
-              <div className="w-full lg:w-[320px] shrink-0 border-t lg:border-t-0 lg:border-l border-border/60 p-4 space-y-4 overflow-y-auto">
-                <div className="space-y-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Badge variant="outline" className="text-[10px] h-5 gap-1">
                       {current.media_type === 'photo' && <ImageIcon className="h-3 w-3" />}
@@ -334,12 +365,11 @@ export function MemoryViewer({
                       </Badge>
                     )}
                   </div>
-                  {current.title && (
-                    <h3 className="text-base font-semibold text-foreground leading-snug">{current.title}</h3>
-                  )}
+
                   {current.caption && (
-                    <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">{current.caption}</p>
+                    <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">{current.caption}</p>
                   )}
+
                   {current.story && (
                     <div className="rounded-lg bg-indigo-500/5 border border-indigo-500/10 p-3">
                       <p className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 uppercase tracking-wide mb-1">
@@ -348,6 +378,26 @@ export function MemoryViewer({
                       <p className="text-sm text-muted-foreground whitespace-pre-wrap">{current.story}</p>
                     </div>
                   )}
+
+                  <div className="space-y-2 text-xs text-muted-foreground">
+                    {current.author_name && (
+                      <p className="flex items-center gap-1.5">
+                        <User className="h-3 w-3 shrink-0" />
+                        {t('memories.addedBy', { name: current.author_name })}
+                      </p>
+                    )}
+                    <p className="flex items-center gap-1.5">
+                      <Tag className="h-3 w-3 shrink-0" />
+                      {t('memories.uploadedOn', { date: addedLabel })}
+                    </p>
+                    {current.location_name && (
+                      <p className="flex items-center gap-1.5">
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        {current.location_name}
+                      </p>
+                    )}
+                  </div>
+
                   {current.tagged_people && current.tagged_people.length > 0 && (
                     <div className="flex flex-wrap gap-1">
                       {current.tagged_people.map((p) => (
@@ -357,11 +407,20 @@ export function MemoryViewer({
                       ))}
                     </div>
                   )}
-                  {current.location_name && (
-                    <p className="text-xs text-muted-foreground">{current.location_name}</p>
+
+                  {current.search_tags && current.search_tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {current.search_tags.map((tag) => (
+                        <Badge key={tag} variant="outline" className="text-[10px]">
+                          #{tag}
+                        </Badge>
+                      ))}
+                    </div>
                   )}
                 </div>
-                <MemorySocialPanel memoryId={current.id} />
+                <div className="shrink-0 border-t border-border/60 p-4">
+                  <MemorySocialPanel memoryId={current.id} />
+                </div>
               </div>
             </div>
 
@@ -377,7 +436,7 @@ export function MemoryViewer({
             )}
           </div>
 
-          <div className="shrink-0 py-3 text-center text-xs text-muted-foreground border-t border-border/40">
+          <div className="shrink-0 py-2.5 text-center text-xs text-muted-foreground border-t border-border/40">
             {slideshow && <span className="text-indigo-500 mr-2">{t('memories.slideshowActive')}</span>}
             {index + 1} / {memories.length}
           </div>
