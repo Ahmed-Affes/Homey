@@ -21,7 +21,7 @@ type AlbumListItem = MemoryAlbum & { requires_password?: boolean; item_count?: n
 function albumFromPayload(row: Record<string, unknown>): AlbumListItem {
   const { password_hash: _, ...rest } = row
   return {
-    ...(rest as MemoryAlbum),
+    ...(rest as unknown as MemoryAlbum),
     requires_password: row.visibility === 'password',
   }
 }
