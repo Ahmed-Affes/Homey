@@ -29,9 +29,23 @@ export async function POST(request: Request) {
       const file = files[i]
       const memoryDate = String(form.get(`memoryDate_${i}`) || form.get('memoryDate') || '').trim()
       const title = String(form.get(`title_${i}`) || '').trim() || titleFromFileName(file.name)
+      const caption = String(form.get(`caption_${i}`) || '').trim()
+      const locationName = String(form.get(`locationName_${i}`) || '').trim()
+      const latRaw = String(form.get(`latitude_${i}`) || '').trim()
+      const lngRaw = String(form.get(`longitude_${i}`) || '').trim()
+      const tagsRaw = String(form.get(`tags_${i}`) || '').trim()
+      const thumb = form.get(`thumb_${i}`)
+
+      const latitude = latRaw ? parseFloat(latRaw) : null
+      const longitude = lngRaw ? parseFloat(lngRaw) : null
 
       try {
         const buffer = Buffer.from(await file.arrayBuffer())
+        let thumbBuffer: Buffer | null = null
+        if (thumb instanceof File && thumb.size > 0) {
+          thumbBuffer = Buffer.from(await thumb.arrayBuffer())
+        }
+
         const memory = await saveMemoryFromBuffer({
           supabase,
           userId: user.id,
@@ -42,6 +56,12 @@ export async function POST(request: Request) {
           mimeType: file.type,
           memoryDate: memoryDate || null,
           title,
+          caption: caption || null,
+          locationName: locationName || null,
+          latitude: Number.isFinite(latitude) ? latitude : null,
+          longitude: Number.isFinite(longitude) ? longitude : null,
+          searchTags: tagsRaw ? tagsRaw.split(/[,#]/).map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 20) : undefined,
+          thumbBuffer,
           skipNotification: i < files.length - 1,
         })
         memories.push(memory)

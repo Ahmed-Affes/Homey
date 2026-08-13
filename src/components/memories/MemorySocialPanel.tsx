@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Loader2, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import { useMemorySocialRealtime } from '@/lib/memories/useMemoriesRealtime'
 import type { MemoryComment } from '@/types/database'
 import { cn } from '@/lib/utils'
 
@@ -29,7 +30,7 @@ export function MemorySocialPanel({ memoryId, className }: MemorySocialPanelProp
   const [loading, setLoading] = useState(true)
   const [posting, setPosting] = useState(false)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const [cRes, rRes] = await Promise.all([
       fetch(`/api/memories/${memoryId}/comments`),
       fetch(`/api/memories/${memoryId}/reactions`),
@@ -44,12 +45,14 @@ export function MemorySocialPanel({ memoryId, className }: MemorySocialPanelProp
       setUserReaction(json.userReaction ?? null)
     }
     setLoading(false)
-  }
+  }, [memoryId])
 
   useEffect(() => {
     setLoading(true)
     void load()
-  }, [memoryId])
+  }, [load])
+
+  useMemorySocialRealtime(memoryId, () => { void load() })
 
   const react = async (emoji: string) => {
     const res = await fetch(`/api/memories/${memoryId}/reactions`, {
@@ -136,7 +139,10 @@ export function MemorySocialPanel({ memoryId, className }: MemorySocialPanelProp
           onChange={(e) => setCommentText(e.target.value)}
           placeholder={t('memories.commentPlaceholder')}
           className="h-9 text-sm"
-          onKeyDown={(e) => e.key === 'Enter' && void postComment()}
+          onKeyDown={(e) => {
+            if (e.key === ' ') e.stopPropagation()
+            if (e.key === 'Enter') void postComment()
+          }}
         />
         <Button size="icon" className="h-9 w-9 shrink-0" disabled={posting} onClick={() => void postComment()}>
           {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

@@ -9,6 +9,8 @@ import {
   LayoutGrid,
   Loader2,
   Map,
+  MapPin,
+  MessageCircle,
   Plus,
   Search,
   Shuffle,
@@ -23,8 +25,10 @@ import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { canDeleteContent } from '@/lib/contentPermissions'
 import { groupMemoriesByYear } from '@/lib/memories/memoryHelpers'
 import { useMemoriesFeed } from '@/lib/memories/useMemoriesFeed'
+import { useMemoriesRealtime } from '@/lib/memories/useMemoriesRealtime'
 import { MemoryGrid } from '@/components/memories/MemoryGrid'
 import { MemoryMosaicGrid } from '@/components/memories/MemoryMosaicGrid'
+import { MemoryFavoritesStrip } from '@/components/memories/MemoryFavoritesStrip'
 import { MemoryViewer } from '@/components/memories/MemoryViewer'
 import { MemoryUploadDialog } from '@/components/memories/MemoryUploadDialog'
 import { MemoryEditDialog } from '@/components/memories/MemoryEditDialog'
@@ -49,7 +53,7 @@ type AlbumListItem = MemoryAlbum & { requires_password?: boolean }
 
 export default function MemoriesPage() {
   const { t, locale } = useTranslation()
-  const { userProfile, members } = useHouseholdStore()
+  const { userProfile, members, currentHousehold } = useHouseholdStore()
   const [uploadOpen, setUploadOpen] = useState(false)
   const [createAlbumOpen, setCreateAlbumOpen] = useState(false)
   const [editAlbumOpen, setEditAlbumOpen] = useState(false)
@@ -67,6 +71,9 @@ export default function MemoriesPage() {
   const [filterYear, setFilterYear] = useState<number | null>(null)
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>('all')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const [hasLocationFilter, setHasLocationFilter] = useState(false)
+  const [hasCommentsFilter, setHasCommentsFilter] = useState(false)
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest')
   const [taggedUserId, setTaggedUserId] = useState<string | null>(null)
   const [searchInput, setSearchInput] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
@@ -108,8 +115,18 @@ export default function MemoriesPage() {
     albumId: selectedAlbumId,
     albumPassword,
     taggedUserId,
+    hasLocation: hasLocationFilter,
+    hasComments: hasCommentsFilter,
+    sort: sortOrder,
     onAlbumLocked: handleAlbumLocked,
   })
+
+  const handleRealtime = useCallback(() => {
+    void refresh()
+    setAlbumRefresh((n) => n + 1)
+  }, [refresh])
+
+  useMemoriesRealtime(currentHousehold?.id, handleRealtime)
 
   useEffect(() => {
     const el = sentinelRef.current
@@ -189,7 +206,7 @@ export default function MemoriesPage() {
 
   const years = groupMemoriesByYear(memories)
   const todayLabel = new Date().toLocaleDateString(locale, { month: 'long', day: 'numeric' })
-  const isFiltered = !!searchQuery || favoritesOnly || mediaFilter !== 'all' || !!taggedUserId
+  const isFiltered = !!searchQuery || favoritesOnly || mediaFilter !== 'all' || !!taggedUserId || hasLocationFilter || hasCommentsFilter
 
   const mediaFilters: { id: MediaFilter; label: string }[] = [
     { id: 'all', label: t('memories.filterAll') },
@@ -336,6 +353,39 @@ export default function MemoriesPage() {
                       <Star className={cn('h-3 w-3', favoritesOnly && 'fill-current')} />
                       {t('memories.favoritesOnly')}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setHasLocationFilter((v) => !v)}
+                      className={cn(
+                        'px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors inline-flex items-center gap-1',
+                        hasLocationFilter
+                          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
+                          : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
+                      )}
+                    >
+                      <MapPin className="h-3 w-3" />
+                      {t('memories.filterHasLocation')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHasCommentsFilter((v) => !v)}
+                      className={cn(
+                        'px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors inline-flex items-center gap-1',
+                        hasCommentsFilter
+                          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
+                          : 'bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground'
+                      )}
+                    >
+                      <MessageCircle className="h-3 w-3" />
+                      {t('memories.filterHasComments')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSortOrder((s) => (s === 'newest' ? 'oldest' : 'newest'))}
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-secondary/50 text-muted-foreground border-border/60 hover:text-foreground"
+                    >
+                      {sortOrder === 'newest' ? t('memories.sortNewest') : t('memories.sortOldest')}
+                    </button>
                   </div>
                 </div>
               )}
@@ -378,9 +428,7 @@ export default function MemoriesPage() {
               )}
 
               {!loading && !isFiltered && favorites.length > 0 && (
-                <SectionCard title={t('memories.familyFavorites')} description={t('memories.familyFavoritesDesc')} icon={Star}>
-                  <MemoryGrid memories={favorites} onSelect={(i) => openViewer(favorites, i)} />
-                </SectionCard>
+                <MemoryFavoritesStrip memories={favorites} onSelect={(i) => openViewer(favorites, i)} />
               )}
 
               {!loading && onThisDay.length > 0 && !isFiltered && !selectedAlbumId && (
@@ -470,8 +518,8 @@ export default function MemoriesPage() {
       <MemoryUploadDialog
         open={uploadOpen}
         onOpenChange={setUploadOpen}
-        onUploaded={(m) => { addMemory(m); void refresh(); setAlbumRefresh((n) => n + 1) }}
-        onBulkUploaded={(items) => { addMemories(items); void refresh(); setAlbumRefresh((n) => n + 1) }}
+        onUploaded={(m) => { addMemory(m); setAlbumRefresh((n) => n + 1) }}
+        onBulkUploaded={(items) => { addMemories(items); setAlbumRefresh((n) => n + 1) }}
         albumId={selectedAlbumId}
       />
 

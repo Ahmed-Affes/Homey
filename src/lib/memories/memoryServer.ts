@@ -5,6 +5,13 @@ import { MEMORY_BUCKET, type MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 import type { MemoryEntry, UserRole } from '@/types/database'
 
 const SIGNED_URL_TTL = 60 * 60
+const THUMB_TRANSFORM = { width: 480, height: 480, resize: 'cover' as const, quality: 75 }
+
+function thumbStoragePath(storagePath: string): string {
+  const parts = storagePath.split('/')
+  const file = parts.pop() ?? storagePath
+  return [...parts, 'thumbs', file.replace(/\.[^.]+$/, '.jpg')].join('/')
+}
 
 export async function getMemoryAuthContext() {
   const supabase = await createClient()
@@ -26,19 +33,42 @@ export async function attachSignedUrls(
   entries: MemoryEntry[],
   authorNames?: Map<string, string | null>
 ): Promise<MemoryWithUrl[]> {
-  const result: MemoryWithUrl[] = []
-  for (const entry of entries) {
-    const { data, error } = await supabase.storage
-      .from(MEMORY_BUCKET)
-      .createSignedUrl(entry.storage_path, SIGNED_URL_TTL)
-    if (error || !data?.signedUrl) continue
-    result.push({
-      ...entry,
-      media_url: data.signedUrl,
-      author_name: authorNames?.get(entry.created_by) ?? null,
+  if (entries.length === 0) return []
+
+  const signed = await Promise.all(
+    entries.map(async (entry) => {
+      const [{ data: full, error: fullErr }, thumbPath] = await Promise.all([
+        supabase.storage.from(MEMORY_BUCKET).createSignedUrl(entry.storage_path, SIGNED_URL_TTL),
+        Promise.resolve(entry.media_type === 'photo' ? thumbStoragePath(entry.storage_path) : null),
+      ])
+
+      if (fullErr || !full?.signedUrl) return null
+
+      let thumbUrl: string | null = null
+      if (thumbPath) {
+        const { data: thumb } = await supabase.storage
+          .from(MEMORY_BUCKET)
+          .createSignedUrl(thumbPath, SIGNED_URL_TTL)
+        if (thumb?.signedUrl) {
+          thumbUrl = thumb.signedUrl
+        } else {
+          const { data: transformed } = await supabase.storage
+            .from(MEMORY_BUCKET)
+            .createSignedUrl(entry.storage_path, SIGNED_URL_TTL, { transform: THUMB_TRANSFORM })
+          thumbUrl = transformed?.signedUrl ?? full.signedUrl
+        }
+      }
+
+      return {
+        ...entry,
+        media_url: full.signedUrl,
+        thumb_url: thumbUrl ?? full.signedUrl,
+        author_name: authorNames?.get(entry.created_by) ?? null,
+      }
     })
-  }
-  return result
+  )
+
+  return signed.filter((m): m is NonNullable<typeof m> => m !== null) as MemoryWithUrl[]
 }
 
 export function canManageMemory(
@@ -51,5 +81,8 @@ export function canManageMemory(
 
 export async function deleteMemoryStorage(path: string) {
   const admin = createAdminClient()
-  await admin.storage.from(MEMORY_BUCKET).remove([path])
+  const thumbPath = thumbStoragePath(path)
+  await admin.storage.from(MEMORY_BUCKET).remove([path, thumbPath])
 }
+
+export { thumbStoragePath }

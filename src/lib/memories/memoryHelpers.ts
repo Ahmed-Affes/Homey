@@ -78,6 +78,7 @@ export function yearsAgo(memoryDate: string): number {
 
 export type MemoryWithUrl = MemoryEntry & {
   media_url: string
+  thumb_url?: string
   author_name?: string | null
   tagged_people?: { user_id: string; user_name: string | null }[]
   reaction_counts?: Record<string, number>

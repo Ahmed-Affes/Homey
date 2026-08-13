@@ -24,16 +24,23 @@ export async function GET(request: Request) {
     const albumId = searchParams.get('albumId')
     const albumPassword = searchParams.get('albumPassword')
     const taggedUserId = searchParams.get('taggedUserId')
+    const hasLocation = searchParams.get('hasLocation') === 'true'
+    const hasComments = searchParams.get('hasComments') === 'true'
+    const sort = searchParams.get('sort') === 'oldest' ? 'oldest' : 'newest'
 
     let query = supabase
       .from('memory_entries')
       .select('*')
       .eq('household_id', profile.household_id)
-      .order('memory_date', { ascending: false })
-      .order('created_at', { ascending: false })
+      .order('memory_date', { ascending: sort === 'oldest' })
+      .order('created_at', { ascending: sort === 'oldest' })
       .limit(limit + 1)
 
-    if (cursor) query = query.lt('memory_date', cursor)
+    if (cursor) {
+      query = sort === 'oldest'
+        ? query.gt('memory_date', cursor)
+        : query.lt('memory_date', cursor)
+    }
     if (year) {
       const y = parseInt(year, 10)
       if (!Number.isNaN(y)) {
@@ -44,6 +51,15 @@ export async function GET(request: Request) {
       query = query.eq('media_type', mediaType)
     }
     if (favoritesOnly) query = query.eq('is_favorite', true)
+    if (hasLocation) query = query.not('latitude', 'is', null).not('longitude', 'is', null)
+    if (hasComments) {
+      const { data: commented } = await supabase.from('memory_comments').select('memory_id')
+      const ids = [...new Set((commented ?? []).map((c) => c.memory_id))]
+      if (ids.length === 0) {
+        return NextResponse.json({ memories: [], hasMore: false, nextCursor: null, total: 0 })
+      }
+      query = query.in('id', ids)
+    }
     if (search) {
       const q = `%${search.replace(/[%_\\]/g, '\\$&')}%`
       const tag = search.replace(/^#/, '').toLowerCase()
@@ -98,6 +114,15 @@ export async function GET(request: Request) {
       countQuery = countQuery.eq('media_type', mediaType)
     }
     if (favoritesOnly) countQuery = countQuery.eq('is_favorite', true)
+    if (hasLocation) countQuery = countQuery.not('latitude', 'is', null).not('longitude', 'is', null)
+    if (hasComments) {
+      const { data: commented } = await supabase.from('memory_comments').select('memory_id')
+      const ids = [...new Set((commented ?? []).map((c) => c.memory_id))]
+      if (ids.length === 0) {
+        return NextResponse.json({ memories: [], hasMore: false, nextCursor: null, total: 0 })
+      }
+      countQuery = countQuery.in('id', ids)
+    }
     if (search) {
       const q = `%${search.replace(/[%_\\]/g, '\\$&')}%`
       countQuery = countQuery.or(`title.ilike.${q},caption.ilike.${q},story.ilike.${q}`)

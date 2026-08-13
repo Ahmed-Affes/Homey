@@ -24,6 +24,7 @@ import { MemorySocialPanel } from '@/components/memories/MemorySocialPanel'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
+import { toast } from 'sonner'
 
 interface MemoryViewerProps {
   memories: MemoryWithUrl[]
@@ -56,6 +57,7 @@ export function MemoryViewer({
   const [index, setIndex] = useState(initialIndex)
   const [slideshow, setSlideshow] = useState(false)
   const [favBusy, setFavBusy] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -82,7 +84,13 @@ export function MemoryViewer({
 
   useEffect(() => {
     if (!open) return
+    const isTypingTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false
+      const tag = target.tagName
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable
+    }
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target)) return
       if (e.key === 'Escape') onClose()
       if (e.key === 'ArrowLeft') goPrev()
       if (e.key === 'ArrowRight') goNext()
@@ -117,29 +125,33 @@ export function MemoryViewer({
     }
   }
 
-  if (!open || !current) return null
-
-  const ago = yearsAgo(current.memory_date)
-  const downloadName = current.title || `memory-${current.memory_date}`
-
   const downloadMemory = async () => {
+    const memory = memories[index]
+    if (!memory || downloading) return
+    setDownloading(true)
+    const toastId = toast.loading(t('memories.downloadPreparing'))
     try {
-      const res = await fetch(`/api/memories/${current.id}/download`)
-      if (!res.ok) throw new Error('Download failed')
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
+      const res = await fetch(`/api/memories/${memory.id}/download?direct=1`)
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || t('memories.downloadFailed'))
       const a = document.createElement('a')
-      a.href = url
-      const ext = current.storage_path?.split('.').pop() || 'jpg'
-      a.download = `${downloadName}.${ext}`.replace(/\.\./g, '.')
+      a.href = json.url
+      a.download = json.filename
+      a.rel = 'noopener'
       document.body.appendChild(a)
       a.click()
       a.remove()
-      URL.revokeObjectURL(url)
-    } catch {
-      // ignore
+      toast.success(t('memories.downloadStarted'), { id: toastId })
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('memories.downloadFailed'), { id: toastId })
+    } finally {
+      setDownloading(false)
     }
   }
+
+  if (!open || !current) return null
+
+  const ago = yearsAgo(current.memory_date)
 
   return (
     <AnimatePresence>
@@ -192,6 +204,7 @@ export function MemoryViewer({
                 variant="ghost"
                 size="icon"
                 className="h-9 w-9"
+                disabled={downloading}
                 onClick={() => void downloadMemory()}
                 title={t('memories.download')}
               >

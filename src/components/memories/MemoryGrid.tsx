@@ -36,10 +36,11 @@ export function MemoryGrid({ memories, onSelect, className }: MemoryGridProps) {
             {memory.media_type === 'photo' ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={memory.media_url}
+                src={memory.thumb_url ?? memory.media_url}
                 alt={memory.title || ''}
                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                 loading="lazy"
+                decoding="async"
               />
             ) : memory.media_type === 'video' ? (
               <>

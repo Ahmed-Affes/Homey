@@ -14,10 +14,13 @@ import {
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { compressImageFile } from '@/lib/tasks/imageCompress'
 import {
   extractDateFromFile,
+  extractMetadataFromFile,
   inferMediaTypeFromFile,
   titleFromFileName,
 } from '@/lib/memories/extractMetadata'
@@ -37,8 +40,17 @@ interface MemoryUploadDialogProps {
 type QueueItem = {
   id: string
   file: File
+  thumbFile: File | null
   preview: string | null
   memoryDate: string
+  title: string
+  caption: string
+  locationName: string
+  latitude: number | null
+  longitude: number | null
+  tags: string
+  hasLocation: boolean
+  expanded: boolean
   status: 'ready' | 'uploading' | 'done' | 'error'
   error?: string
 }
@@ -67,6 +79,7 @@ export function MemoryUploadDialog({
   const [googlePhase, setGooglePhase] = useState<'idle' | 'pick' | 'import'>('idle')
   const [googlePickerUri, setGooglePickerUri] = useState<string | null>(null)
   const googleAbortRef = useRef<AbortController | null>(null)
+  const [reviewMode, setReviewMode] = useState(false)
   const [recording, setRecording] = useState(false)
   const [voiceFile, setVoiceFile] = useState<File | null>(null)
 
@@ -77,6 +90,7 @@ export function MemoryUploadDialog({
     })
     setVoiceFile(null)
     setRecording(false)
+    setReviewMode(false)
     setMode('import')
     setDragOver(false)
     setGooglePhase('idle')
@@ -103,18 +117,33 @@ export function MemoryUploadDialog({
       let file = raw
       const type = inferMediaTypeFromFile(raw)
       if (type === 'photo') file = await compressImageFile(raw, 2400, 0.88)
-      const memoryDate = await extractDateFromFile(file)
+      const meta = type === 'photo' || type === 'video'
+        ? await extractMetadataFromFile(file)
+        : { memoryDate: await extractDateFromFile(file), latitude: null, longitude: null, locationName: null, contentHash: '' }
+      let thumbFile: File | null = null
+      if (type === 'photo') thumbFile = await compressImageFile(raw, 480, 0.75)
       const preview = type === 'photo' || type === 'video' ? URL.createObjectURL(file) : null
+      const hasLocation = meta.latitude != null && meta.longitude != null
       next.push({
         id: crypto.randomUUID(),
         file,
+        thumbFile,
         preview,
-        memoryDate,
+        memoryDate: meta.memoryDate,
+        title: titleFromFileName(raw.name) || '',
+        caption: '',
+        locationName: meta.locationName || '',
+        latitude: meta.latitude,
+        longitude: meta.longitude,
+        tags: '',
+        hasLocation,
+        expanded: !hasLocation,
         status: 'ready',
       })
     }
 
     setQueue((prev) => [...prev, ...next].slice(0, 30))
+    if (next.some((item) => !item.hasLocation)) setReviewMode(true)
     if (fileRef.current) fileRef.current.value = ''
     if (folderRef.current) folderRef.current.value = ''
   }
@@ -136,6 +165,10 @@ export function MemoryUploadDialog({
     })
   }
 
+  const updateQueueItem = (id: string, patch: Partial<QueueItem>) => {
+    setQueue((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)))
+  }
+
   const uploadQueue = async () => {
     if (queue.length === 0) return
     setSubmitting(true)
@@ -144,8 +177,13 @@ export function MemoryUploadDialog({
       queue.forEach((item, i) => {
         form.append('files', item.file)
         form.append(`memoryDate_${i}`, item.memoryDate)
-        const title = titleFromFileName(item.file.name)
-        if (title) form.append(`title_${i}`, title)
+        if (item.title) form.append(`title_${i}`, item.title)
+        if (item.caption) form.append(`caption_${i}`, item.caption)
+        if (item.locationName) form.append(`locationName_${i}`, item.locationName)
+        if (item.latitude != null) form.append(`latitude_${i}`, String(item.latitude))
+        if (item.longitude != null) form.append(`longitude_${i}`, String(item.longitude))
+        if (item.tags) form.append(`tags_${i}`, item.tags)
+        if (item.thumbFile) form.append(`thumb_${i}`, item.thumbFile)
       })
 
       const res = await fetch('/api/memories/bulk', { method: 'POST', body: form })
@@ -419,25 +457,82 @@ export function MemoryUploadDialog({
 
             {queue.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">
-                  {t('memories.queueCount', { n: queue.length })}
-                </p>
-                <ul className="max-h-44 overflow-y-auto space-y-1.5 rounded-lg border border-border/60 p-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t('memories.queueCount', { n: queue.length })}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs"
+                    onClick={() => setReviewMode((v) => !v)}
+                  >
+                    {reviewMode ? t('memories.hideReview') : t('memories.reviewDetails')}
+                  </Button>
+                </div>
+                {queue.some((q) => !q.hasLocation) && (
+                  <p className="text-[11px] text-amber-600 dark:text-amber-400">{t('memories.importReviewHint')}</p>
+                )}
+                <ul className="max-h-64 overflow-y-auto space-y-2 rounded-lg border border-border/60 p-2">
                   {queue.map((item) => (
-                    <li key={item.id} className="flex items-center gap-2 text-xs">
-                      {item.preview && item.file.type.startsWith('image/') ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={item.preview} alt="" className="h-8 w-8 rounded object-cover shrink-0" />
-                      ) : (
-                        <div className="h-8 w-8 rounded bg-secondary shrink-0 flex items-center justify-center">
-                          <Camera className="h-3.5 w-3.5 text-muted-foreground" />
+                    <li key={item.id} className="rounded-lg border border-border/50 bg-background/60 p-2 space-y-2">
+                      <div className="flex items-center gap-2 text-xs">
+                        {item.preview && item.file.type.startsWith('image/') ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={item.preview} alt="" className="h-10 w-10 rounded object-cover shrink-0" />
+                        ) : (
+                          <div className="h-10 w-10 rounded bg-secondary shrink-0 flex items-center justify-center">
+                            <Camera className="h-4 w-4 text-muted-foreground" />
+                          </div>
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <p className="truncate font-medium">{item.file.name}</p>
+                          <p className="text-muted-foreground">{item.memoryDate}</p>
+                        </div>
+                        {!item.hasLocation && (
+                          <Badge variant="outline" className="text-[9px] shrink-0 text-amber-600 border-amber-500/30">
+                            {t('memories.missingLocation')}
+                          </Badge>
+                        )}
+                        <button type="button" onClick={() => removeFromQueue(item.id)} className="text-muted-foreground hover:text-foreground shrink-0">
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      {(reviewMode || item.expanded) && (
+                        <div className="grid gap-2 sm:grid-cols-2 pt-1 border-t border-border/40">
+                          <Input
+                            value={item.title}
+                            onChange={(e) => updateQueueItem(item.id, { title: e.target.value })}
+                            placeholder={t('memories.titlePlaceholder')}
+                            className="h-8 text-xs sm:col-span-2"
+                          />
+                          <Input
+                            value={item.caption}
+                            onChange={(e) => updateQueueItem(item.id, { caption: e.target.value })}
+                            placeholder={t('memories.captionPlaceholder')}
+                            className="h-8 text-xs sm:col-span-2"
+                          />
+                          <Input
+                            value={item.locationName}
+                            onChange={(e) => updateQueueItem(item.id, { locationName: e.target.value })}
+                            placeholder={t('memories.locationPlaceholder')}
+                            className="h-8 text-xs sm:col-span-2"
+                          />
+                          <Input
+                            type="date"
+                            value={item.memoryDate}
+                            onChange={(e) => updateQueueItem(item.id, { memoryDate: e.target.value })}
+                            className="h-8 text-xs"
+                          />
+                          <Input
+                            value={item.tags}
+                            onChange={(e) => updateQueueItem(item.id, { tags: e.target.value })}
+                            placeholder={t('memories.tagsPlaceholder')}
+                            className="h-8 text-xs"
+                          />
                         </div>
                       )}
-                      <span className="flex-1 truncate">{item.file.name}</span>
-                      <span className="text-muted-foreground shrink-0">{item.memoryDate}</span>
-                      <button type="button" onClick={() => removeFromQueue(item.id)} className="text-muted-foreground hover:text-foreground">
-                        <X className="h-3.5 w-3.5" />
-                      </button>
                     </li>
                   ))}
                 </ul>

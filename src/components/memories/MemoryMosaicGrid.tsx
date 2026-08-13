@@ -12,6 +12,7 @@ interface MemoryMosaicGridProps {
 }
 
 function tileSpan(index: number, total: number): string {
+  if (total <= 4) return 'col-span-1 row-span-1'
   if (total === 1) return 'col-span-2 sm:col-span-2 row-span-2'
   if (total === 2) return index === 0 ? 'col-span-2 row-span-2' : 'col-span-1 row-span-2'
   const pattern = [
@@ -55,10 +56,11 @@ export function MemoryMosaicGrid({ memories, onSelect, className }: MemoryMosaic
             {memory.media_type === 'photo' ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={memory.media_url}
+                src={memory.thumb_url ?? memory.media_url}
                 alt={memory.title || ''}
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                 loading="lazy"
+                decoding="async"
               />
             ) : memory.media_type === 'video' ? (
               <>

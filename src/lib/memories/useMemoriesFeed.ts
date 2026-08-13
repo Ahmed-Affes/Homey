@@ -11,6 +11,9 @@ type FeedOpts = {
   albumId?: string | null
   albumPassword?: string | null
   taggedUserId?: string | null
+  hasLocation?: boolean
+  hasComments?: boolean
+  sort?: 'newest' | 'oldest'
   onAlbumLocked?: () => void
 }
 
@@ -34,6 +37,9 @@ export function useMemoriesFeed(opts?: FeedOpts) {
     if (opts?.albumId) params.set('albumId', opts.albumId)
     if (opts?.albumPassword) params.set('albumPassword', opts.albumPassword)
     if (opts?.taggedUserId) params.set('taggedUserId', opts.taggedUserId)
+    if (opts?.hasLocation) params.set('hasLocation', 'true')
+    if (opts?.hasComments) params.set('hasComments', 'true')
+    if (opts?.sort === 'oldest') params.set('sort', 'oldest')
 
     const res = await fetch(`/api/memories?${params}`)
     const json = await res.json()
@@ -59,7 +65,7 @@ export function useMemoriesFeed(opts?: FeedOpts) {
       }
       return merged
     })
-  }, [opts?.year, opts?.mediaType, opts?.search, opts?.favoritesOnly, opts?.albumId, opts?.albumPassword, opts?.taggedUserId, opts?.onAlbumLocked])
+  }, [opts?.year, opts?.mediaType, opts?.search, opts?.favoritesOnly, opts?.albumId, opts?.albumPassword, opts?.taggedUserId, opts?.hasLocation, opts?.hasComments, opts?.sort, opts?.onAlbumLocked])
 
   const refresh = useCallback(async () => {
     setLoading(true)
