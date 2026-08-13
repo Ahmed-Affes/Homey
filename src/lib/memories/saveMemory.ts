@@ -11,7 +11,7 @@ import {
   type MemoryWithUrl,
 } from '@/lib/memories/memoryHelpers'
 import { attachSignedUrls } from '@/lib/memories/memoryServer'
-import { extractDateFromBuffer } from '@/lib/memories/extractMetadata'
+import { extractMetadataFromBuffer } from '@/lib/memories/extractMetadata'
 import type { MemoryMediaType } from '@/types/database'
 
 type SaveMemoryInput = {
@@ -55,8 +55,19 @@ export async function saveMemoryFromBuffer(input: SaveMemoryInput): Promise<Memo
   }
 
   let memoryDate = input.memoryDate?.trim()
+  let latitude: number | null = null
+  let longitude: number | null = null
+  let locationName: string | null = null
+  let contentHash: string | null = null
+
+  const extracted = await extractMetadataFromBuffer(buffer, fileName, mimeType)
+  contentHash = extracted.contentHash
+  latitude = extracted.latitude
+  longitude = extracted.longitude
+  locationName = extracted.locationName
+
   if (!memoryDate || Number.isNaN(Date.parse(memoryDate))) {
-    memoryDate = await extractDateFromBuffer(buffer, fileName, mimeType)
+    memoryDate = extracted.memoryDate
   } else {
     memoryDate = new Date(memoryDate).toISOString().slice(0, 10)
   }
@@ -92,6 +103,10 @@ export async function saveMemoryFromBuffer(input: SaveMemoryInput): Promise<Memo
       title: title?.trim() || null,
       caption: caption?.trim() || null,
       memory_date: memoryDate,
+      latitude,
+      longitude,
+      location_name: locationName,
+      content_hash: contentHash,
     })
     .select('*')
     .single()

@@ -73,12 +73,16 @@ export function MemoryGrid({ memories, onSelect, className }: MemoryGridProps) {
                 year: 'numeric',
               })}
             </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">
+            <p className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-2">
               {new Date(memory.memory_date).toLocaleDateString(locale, {
                 month: 'short',
                 day: 'numeric',
                 year: 'numeric',
               })}
+              {(memory.comment_count ?? 0) > 0 && <span>💬 {memory.comment_count}</span>}
+              {memory.reaction_counts && Object.values(memory.reaction_counts).reduce((a, b) => a + b, 0) > 0 && (
+                <span>❤️ {Object.values(memory.reaction_counts).reduce((a, b) => a + b, 0)}</span>
+              )}
             </p>
           </div>
         </button>

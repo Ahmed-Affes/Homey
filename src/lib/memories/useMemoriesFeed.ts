@@ -8,6 +8,8 @@ type FeedOpts = {
   mediaType?: string | null
   search?: string
   favoritesOnly?: boolean
+  albumId?: string | null
+  taggedUserId?: string | null
 }
 
 export function useMemoriesFeed(opts?: FeedOpts) {
@@ -27,6 +29,8 @@ export function useMemoriesFeed(opts?: FeedOpts) {
     if (opts?.mediaType) params.set('mediaType', opts.mediaType)
     if (opts?.search) params.set('search', opts.search)
     if (opts?.favoritesOnly) params.set('favorites', 'true')
+    if (opts?.albumId) params.set('albumId', opts.albumId)
+    if (opts?.taggedUserId) params.set('taggedUserId', opts.taggedUserId)
 
     const res = await fetch(`/api/memories?${params}`)
     if (!res.ok) throw new Error('Failed to load memories')
@@ -43,7 +47,7 @@ export function useMemoriesFeed(opts?: FeedOpts) {
       }
       return merged
     })
-  }, [opts?.year, opts?.mediaType, opts?.search, opts?.favoritesOnly])
+  }, [opts?.year, opts?.mediaType, opts?.search, opts?.favoritesOnly, opts?.albumId, opts?.taggedUserId])
 
   const refresh = useCallback(async () => {
     setLoading(true)

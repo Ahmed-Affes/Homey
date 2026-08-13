@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { inferMemoryMediaType, validateMemoryFile } from '@/lib/memories/memoryHelpers'
+import { enrichMemories } from '@/lib/memories/memoryEnrich'
 import { getMemoryAuthContext, attachSignedUrls } from '@/lib/memories/memoryServer'
 import { saveMemoryFromBuffer } from '@/lib/memories/saveMemory'
 import { titleFromFileName } from '@/lib/memories/extractMetadata'
@@ -19,6 +20,8 @@ export async function GET(request: Request) {
     const mediaType = searchParams.get('mediaType')
     const favoritesOnly = searchParams.get('favorites') === 'true'
     const search = searchParams.get('search')?.trim()
+    const albumId = searchParams.get('albumId')
+    const taggedUserId = searchParams.get('taggedUserId')
 
     let query = supabase
       .from('memory_entries')
@@ -41,7 +44,34 @@ export async function GET(request: Request) {
     if (favoritesOnly) query = query.eq('is_favorite', true)
     if (search) {
       const q = `%${search.replace(/[%_\\]/g, '\\$&')}%`
-      query = query.or(`title.ilike.${q},caption.ilike.${q}`)
+      const tag = search.replace(/^#/, '').toLowerCase()
+      if (tag.length >= 2 && !search.includes(' ')) {
+        query = query.or(`title.ilike.${q},caption.ilike.${q},story.ilike.${q},search_tags.cs.{${tag}}`)
+      } else {
+        query = query.or(`title.ilike.${q},caption.ilike.${q},story.ilike.${q}`)
+      }
+    }
+    if (taggedUserId) {
+      const { data: tagged } = await supabase
+        .from('memory_person_tags')
+        .select('memory_id')
+        .eq('user_id', taggedUserId)
+      const ids = (tagged ?? []).map((t) => t.memory_id)
+      if (ids.length === 0) {
+        return NextResponse.json({ memories: [], hasMore: false, nextCursor: null, total: 0 })
+      }
+      query = query.in('id', ids)
+    }
+    if (albumId) {
+      const { data: albumItems } = await supabase
+        .from('memory_album_items')
+        .select('memory_id')
+        .eq('album_id', albumId)
+      const ids = (albumItems ?? []).map((i) => i.memory_id)
+      if (ids.length === 0) {
+        return NextResponse.json({ memories: [], hasMore: false, nextCursor: null, total: 0 })
+      }
+      query = query.in('id', ids)
     }
 
     let countQuery = supabase
@@ -60,7 +90,7 @@ export async function GET(request: Request) {
     if (favoritesOnly) countQuery = countQuery.eq('is_favorite', true)
     if (search) {
       const q = `%${search.replace(/[%_\\]/g, '\\$&')}%`
-      countQuery = countQuery.or(`title.ilike.${q},caption.ilike.${q}`)
+      countQuery = countQuery.or(`title.ilike.${q},caption.ilike.${q},story.ilike.${q}`)
     }
 
     if (onThisDay) {
@@ -92,7 +122,7 @@ export async function GET(request: Request) {
       : { data: [] }
 
     const authorMap = new Map((authors ?? []).map((a) => [a.user_id, a.full_name]))
-    const memories = await attachSignedUrls(supabase, entries, authorMap)
+    const memories = await enrichMemories(supabase, entries, authorMap)
 
     const { count: totalCount } = await countQuery
 

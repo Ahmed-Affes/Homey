@@ -33,6 +33,9 @@ export async function PATCH(request: Request, context: RouteContext) {
     const hasTextFields =
       typeof body.title === 'string' ||
       typeof body.caption === 'string' ||
+      typeof body.story === 'string' ||
+      typeof body.searchTags === 'string' ||
+      Array.isArray(body.searchTags) ||
       !!body.memoryDate
     const hasFavorite = typeof body.is_favorite === 'boolean'
 
@@ -45,6 +48,12 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (typeof body.title === 'string') updates.title = body.title.trim() || null
     if (typeof body.caption === 'string') updates.caption = body.caption.trim() || null
+    if (typeof body.story === 'string') updates.story = body.story.trim() || null
+    if (typeof body.searchTags === 'string') {
+      updates.search_tags = body.searchTags.split(/[,#]/).map((t: string) => t.trim().toLowerCase()).filter(Boolean).slice(0, 20)
+    } else if (Array.isArray(body.searchTags)) {
+      updates.search_tags = body.searchTags.map(String).slice(0, 20)
+    }
     if (body.memoryDate) {
       const d = new Date(body.memoryDate)
       if (!Number.isNaN(d.getTime())) updates.memory_date = d.toISOString().slice(0, 10)
@@ -61,7 +70,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (error) throw error
     const [memory] = await attachSignedUrls(supabase, [row], new Map([[user.id, profile.full_name]]))
-    return NextResponse.json({ memory })
+    return NextResponse.json({ memory: { ...memory, search_tags: row.search_tags ?? [] } })
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to update memory' },

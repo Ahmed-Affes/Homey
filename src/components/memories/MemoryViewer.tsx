@@ -15,10 +15,12 @@ import {
   Download,
   Play,
   Pause,
+  Share2,
 } from 'lucide-react'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 import { formatMemoryDate, yearsAgo } from '@/lib/memories/memoryHelpers'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import { MemorySocialPanel } from '@/components/memories/MemorySocialPanel'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
@@ -33,7 +35,7 @@ interface MemoryViewerProps {
   onDelete?: (memory: MemoryWithUrl) => void
   onEdit?: (memory: MemoryWithUrl) => void
   onFavoriteChange?: (memory: MemoryWithUrl) => void
-  cinematic?: boolean
+  onShare?: (memory: MemoryWithUrl) => void
 }
 
 const SLIDESHOW_MS = 4500
@@ -48,7 +50,7 @@ export function MemoryViewer({
   onDelete,
   onEdit,
   onFavoriteChange,
-  cinematic = false,
+  onShare,
 }: MemoryViewerProps) {
   const { locale, t } = useTranslation()
   const [index, setIndex] = useState(initialIndex)
@@ -127,23 +129,15 @@ export function MemoryViewer({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className={cn(
-            'fixed inset-0 z-50 flex flex-col',
-            cinematic ? 'album-viewer-cinema' : 'bg-background/95 backdrop-blur-md'
-          )}
+          className="fixed inset-0 z-50 bg-background/95 backdrop-blur-md flex flex-col"
         >
-          <div className={cn(
-            'flex items-center justify-between px-4 py-3 shrink-0 gap-2',
-            cinematic
-              ? 'border-b border-white/5 bg-black/60 backdrop-blur-md'
-              : 'border-b border-border/60 glass-panel'
-          )}>
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border/60 glass-panel shrink-0 gap-2">
             <div className="min-w-0 flex-1">
-              <p className={cn('text-sm font-medium truncate', cinematic && 'text-white/90')}>
+              <p className="text-sm font-medium text-foreground truncate">
                 {formatMemoryDate(current.memory_date, locale)}
               </p>
               {ago > 0 && (
-                <p className={cn('text-xs mt-0.5', cinematic ? 'text-white/50' : 'text-muted-foreground')}>
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {t('memories.yearsAgo', { n: ago })}
                 </p>
               )}
@@ -170,6 +164,11 @@ export function MemoryViewer({
               >
                 <Star className={cn('h-4 w-4', current.is_favorite && 'fill-current')} />
               </Button>
+              {onShare && (
+                <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => onShare(current)} title={t('memories.share')}>
+                  <Share2 className="h-4 w-4" />
+                </Button>
+              )}
               <a
                 href={current.media_url}
                 download={downloadName}
@@ -201,61 +200,34 @@ export function MemoryViewer({
             </div>
           </div>
 
-          {cinematic && <div className="album-letterbox-bar h-6 md:h-10" />}
-
-          <div className={cn('flex-1 relative flex items-center justify-center min-h-0', cinematic ? 'px-0' : 'p-4 md:p-8')}>
+          <div className="flex-1 relative flex items-stretch min-h-0 overflow-hidden">
             {hasPrev && !slideshow && (
               <button
                 type="button"
                 onClick={goPrev}
-                className={cn(
-                  'absolute left-2 md:left-6 z-10 h-11 w-11 rounded-full flex items-center justify-center transition-colors',
-                  cinematic
-                    ? 'border border-white/10 bg-black/50 text-white/80 hover:bg-white/10'
-                    : 'border border-border/60 bg-card/80 backdrop-blur-sm hover:bg-secondary'
-                )}
+                className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 z-10 h-11 w-11 rounded-full border border-border/60 bg-card/80 backdrop-blur-sm flex items-center justify-center hover:bg-secondary transition-colors"
                 aria-label="Previous"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
             )}
 
-            <div className={cn(cinematic ? 'album-viewer-stage w-full' : 'w-full max-w-4xl flex flex-col')}>
-              {cinematic && <div className="album-viewer-vignette" />}
+            <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto">
               <motion.div
                 key={current.id}
-                initial={{ opacity: 0, scale: cinematic ? 0.98 : 1, x: cinematic ? 0 : 40 }}
-                animate={{ opacity: 1, scale: 1, x: 0 }}
-                exit={{ opacity: 0, scale: cinematic ? 0.98 : 1, x: cinematic ? 0 : -40 }}
-                transition={{ duration: cinematic ? 0.4 : 0.25 }}
-                className={cn(
-                  cinematic
-                    ? 'relative z-[1] w-full h-full flex flex-col items-center justify-center'
-                    : 'studio-panel max-w-4xl w-full max-h-full flex flex-col overflow-hidden p-0'
-                )}
-                drag={slideshow || cinematic ? false : 'x'}
-                dragConstraints={{ left: 0, right: 0 }}
-                dragElastic={0.15}
-                onDragEnd={(_, info) => {
-                  if (info.offset.x > 80) goPrev()
-                  else if (info.offset.x < -80) goNext()
-                }}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={{ duration: 0.25 }}
+                className="flex-1 flex flex-col min-h-0 p-4 md:p-6"
               >
-                <div className={cn(
-                  'flex-1 min-h-0 flex items-center justify-center',
-                  cinematic ? 'w-full p-2 md:p-6' : 'p-4 bg-secondary/30'
-                )}>
+                <div className="flex-1 min-h-0 flex items-center justify-center studio-panel p-4 bg-secondary/30">
                   {current.media_type === 'photo' && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={current.media_url}
                       alt={current.title || ''}
-                      className={cn(
-                        cinematic
-                          ? 'max-h-[min(58dvh,480px)] w-auto max-w-[min(92vw,900px)] object-contain'
-                          : 'max-h-[min(65dvh,520px)] w-auto max-w-full object-contain rounded-lg',
-                        cinematic && slideshow && 'album-ken-burns'
-                      )}
+                      className="max-h-[min(50dvh,480px)] w-auto max-w-full object-contain rounded-lg"
                     />
                   )}
                   {current.media_type === 'video' && (
@@ -266,76 +238,72 @@ export function MemoryViewer({
                       controls
                       autoPlay={slideshow}
                       playsInline
-                      className={cn(
-                        'w-full max-w-full bg-black',
-                        cinematic
-                          ? 'max-h-[min(58dvh,480px)] max-w-[min(92vw,900px)]'
-                          : 'max-h-[min(65dvh,520px)] rounded-lg'
-                      )}
+                      className="max-h-[min(50dvh,480px)] w-full max-w-full rounded-lg bg-black"
                     />
                   )}
                   {current.media_type === 'audio' && (
                     <div className="w-full max-w-md text-center space-y-6 py-8">
-                      <div className={cn(
-                        'mx-auto h-20 w-20 rounded-2xl flex items-center justify-center',
-                        cinematic
-                          ? 'bg-amber-500/10 border border-amber-500/25'
-                          : 'bg-indigo-500/10 border border-indigo-500/20'
-                      )}>
-                        <Mic className={cn('h-9 w-9', cinematic ? 'text-amber-500' : 'text-indigo-500')} />
+                      <div className="mx-auto h-20 w-20 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+                        <Mic className="h-9 w-9 text-indigo-500" />
                       </div>
                       <audio controls autoPlay={slideshow} src={current.media_url} className="w-full" />
                     </div>
                   )}
                 </div>
-                <div className={cn(
-                  'space-y-1 shrink-0',
-                  cinematic
-                    ? 'absolute bottom-4 left-4 right-4 md:bottom-8 md:left-8 md:right-8 p-4 rounded-xl bg-black/55 backdrop-blur-md border border-white/8'
-                    : 'px-4 py-3 border-t border-border/60'
-                )}>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Badge variant="outline" className="text-[10px] h-5 gap-1">
-                    {current.media_type === 'photo' && <ImageIcon className="h-3 w-3" />}
-                    {current.media_type === 'video' && <Film className="h-3 w-3" />}
-                    {current.media_type === 'audio' && <Mic className="h-3 w-3" />}
-                    {current.media_type}
-                  </Badge>
-                  {current.is_favorite && (
-                    <Badge variant="secondary" className="text-[10px] h-5 gap-1 text-amber-600 dark:text-amber-400">
-                      <Star className="h-3 w-3 fill-current" />
-                      {t('memories.favorite')}
+              </motion.div>
+
+              <div className="w-full lg:w-[320px] shrink-0 border-t lg:border-t-0 lg:border-l border-border/60 p-4 space-y-4 overflow-y-auto">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Badge variant="outline" className="text-[10px] h-5 gap-1">
+                      {current.media_type === 'photo' && <ImageIcon className="h-3 w-3" />}
+                      {current.media_type === 'video' && <Film className="h-3 w-3" />}
+                      {current.media_type === 'audio' && <Mic className="h-3 w-3" />}
+                      {current.media_type}
                     </Badge>
+                    {current.is_favorite && (
+                      <Badge variant="secondary" className="text-[10px] h-5 gap-1 text-amber-600 dark:text-amber-400">
+                        <Star className="h-3 w-3 fill-current" />
+                        {t('memories.favorite')}
+                      </Badge>
+                    )}
+                  </div>
+                  {current.title && (
+                    <h3 className="text-base font-semibold text-foreground leading-snug">{current.title}</h3>
                   )}
-                  {current.author_name && (
-                    <span className="text-[10px] text-muted-foreground">
-                      {t('memories.addedBy', { name: current.author_name })}
-                    </span>
+                  {current.caption && (
+                    <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">{current.caption}</p>
+                  )}
+                  {current.story && (
+                    <div className="rounded-lg bg-indigo-500/5 border border-indigo-500/10 p-3">
+                      <p className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 uppercase tracking-wide mb-1">
+                        {t('memories.storyLabel')}
+                      </p>
+                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">{current.story}</p>
+                    </div>
+                  )}
+                  {current.tagged_people && current.tagged_people.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {current.tagged_people.map((p) => (
+                        <Badge key={p.user_id} variant="secondary" className="text-[10px]">
+                          {p.user_name || t('memories.someone')}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                  {current.location_name && (
+                    <p className="text-xs text-muted-foreground">{current.location_name}</p>
                   )}
                 </div>
-                {current.title && (
-                  <h3 className={cn('text-base font-semibold leading-snug', cinematic ? 'text-white' : 'text-foreground')}>{current.title}</h3>
-                )}
-                {current.caption && (
-                  <p className={cn(
-                    'text-sm leading-relaxed whitespace-pre-wrap',
-                    cinematic ? 'text-white/70' : 'text-muted-foreground'
-                  )}>{current.caption}</p>
-                )}
+                <MemorySocialPanel memoryId={current.id} />
               </div>
-            </motion.div>
             </div>
 
             {hasNext && !slideshow && (
               <button
                 type="button"
                 onClick={goNext}
-                className={cn(
-                  'absolute right-2 md:right-6 z-10 h-11 w-11 rounded-full flex items-center justify-center transition-colors',
-                  cinematic
-                    ? 'border border-white/10 bg-black/50 text-white/80 hover:bg-white/10'
-                    : 'border border-border/60 bg-card/80 backdrop-blur-sm hover:bg-secondary'
-                )}
+                className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 z-10 h-11 w-11 rounded-full border border-border/60 bg-card/80 backdrop-blur-sm flex items-center justify-center hover:bg-secondary transition-colors"
                 aria-label="Next"
               >
                 <ChevronRight className="h-5 w-5" />
@@ -343,15 +311,8 @@ export function MemoryViewer({
             )}
           </div>
 
-          {cinematic && <div className="album-letterbox-bar h-6 md:h-10" />}
-
-          <div className={cn(
-            'shrink-0 py-3 text-center text-xs border-t',
-            cinematic
-              ? 'text-white/40 border-white/5 bg-black/40'
-              : 'text-muted-foreground border-border/40'
-          )}>
-            {slideshow && <span className={cn('mr-2', cinematic ? 'text-amber-400' : 'text-indigo-500')}>{t('memories.slideshowActive')}</span>}
+          <div className="shrink-0 py-3 text-center text-xs text-muted-foreground border-t border-border/40">
+            {slideshow && <span className="text-indigo-500 mr-2">{t('memories.slideshowActive')}</span>}
             {index + 1} / {memories.length}
           </div>
         </motion.div>

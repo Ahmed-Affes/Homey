@@ -31,6 +31,7 @@ interface MemoryUploadDialogProps {
   onOpenChange: (open: boolean) => void
   onUploaded: (memory: MemoryWithUrl) => void
   onBulkUploaded?: (memories: MemoryWithUrl[]) => void
+  albumId?: string | null
 }
 
 type QueueItem = {
@@ -49,6 +50,7 @@ export function MemoryUploadDialog({
   onOpenChange,
   onUploaded,
   onBulkUploaded,
+  albumId,
 }: MemoryUploadDialogProps) {
   const { t } = useTranslation()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -125,6 +127,15 @@ export function MemoryUploadDialog({
     })
   }
 
+  const addMemoriesToAlbum = async (memoryIds: string[]) => {
+    if (!albumId || memoryIds.length === 0) return
+    await fetch(`/api/memories/albums/${albumId}/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ memoryIds, action: 'copy' }),
+    })
+  }
+
   const uploadQueue = async () => {
     if (queue.length === 0) return
     setSubmitting(true)
@@ -142,6 +153,7 @@ export function MemoryUploadDialog({
       if (!res.ok) throw new Error(json.error || t('memories.uploadFailed'))
 
       const imported = (json.memories ?? []) as MemoryWithUrl[]
+      await addMemoriesToAlbum(imported.map((m) => m.id))
       if (imported.length === 1) onUploaded(imported[0])
       else if (imported.length > 1 && onBulkUploaded) onBulkUploaded(imported)
       else if (imported.length > 0) onUploaded(imported[0])
@@ -215,6 +227,7 @@ export function MemoryUploadDialog({
       if (!importRes.ok) throw new Error(importJson.error || t('memories.googleFailed'))
 
       const imported = (importJson.memories ?? []) as MemoryWithUrl[]
+      await addMemoriesToAlbum(imported.map((m) => m.id))
       if (imported.length === 1) onUploaded(imported[0])
       else if (imported.length > 1 && onBulkUploaded) onBulkUploaded(imported)
       else if (imported.length > 0) onUploaded(imported[0])
@@ -284,6 +297,7 @@ export function MemoryUploadDialog({
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || t('memories.uploadFailed'))
 
+      await addMemoriesToAlbum([json.memory.id])
       toast.success(t('memories.uploaded'))
       onUploaded(json.memory)
       onOpenChange(false)
@@ -398,6 +412,9 @@ export function MemoryUploadDialog({
                   {t('memories.importGooglePhotos')}
                 </Button>
               )}
+              <Button type="button" variant="outline" className="w-full gap-2 h-9 opacity-60" disabled title={t('memories.icloudComingSoon')}>
+                {t('memories.importIcloud')}
+              </Button>
             </div>
 
             {queue.length > 0 && (

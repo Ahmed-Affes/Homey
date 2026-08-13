@@ -205,6 +205,9 @@ export interface Document {
 }
 
 export type MemoryMediaType = 'photo' | 'video' | 'audio'
+export type MemoryAlbumType = 'event' | 'year' | 'person' | 'milestone' | 'auto'
+export type MemoryAlbumVisibility = 'household' | 'members' | 'password'
+export type MemoryReactionEmoji = 'heart' | 'laugh' | 'sad' | 'wow'
 
 export interface MemoryEntry {
   id: string
@@ -214,8 +217,58 @@ export interface MemoryEntry {
   storage_path: string
   title: string | null
   caption: string | null
+  story: string | null
   memory_date: string
   is_favorite?: boolean
+  latitude: number | null
+  longitude: number | null
+  location_name: string | null
+  search_tags: string[]
+  content_hash: string | null
   created_at: string
   updated_at: string
+}
+
+export interface MemoryAlbum {
+  id: string
+  household_id: string
+  created_by: string
+  name: string
+  description: string | null
+  album_type: MemoryAlbumType
+  cover_memory_id: string | null
+  year: number | null
+  person_user_id: string | null
+  visibility: MemoryAlbumVisibility
+  is_milestone: boolean
+  milestone_key: string | null
+  created_at: string
+  updated_at: string
+  item_count?: number
+  cover_url?: string | null
+}
+
+export interface MemoryComment {
+  id: string
+  memory_id: string
+  user_id: string
+  body: string
+  created_at: string
+  author_name?: string | null
+}
+
+export interface MemoryReaction {
+  memory_id: string
+  user_id: string
+  emoji: MemoryReactionEmoji
+  created_at: string
+  author_name?: string | null
+}
+
+export interface MemoryPersonTag {
+  memory_id: string
+  user_id: string
+  tagged_by: string | null
+  created_at: string
+  user_name?: string | null
 }
