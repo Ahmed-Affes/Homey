@@ -946,6 +946,8 @@ export const ar: MessageTree = {
     familyFavoritesDesc: 'ذكريات نجمتها العائلة معاً',
     myFavorites: 'مفضلاتي',
     myPicks: 'اختياراتي',
+    familyPicks: 'مفضلات العائلة',
+    createFirstAlbum: 'أنشئ ألبومك الأول',
     memberFavorites: 'مفضلات {name}',
     favoritesCount: '{n} ذكريات مميزة',
     surpriseMe: 'فاجئني',

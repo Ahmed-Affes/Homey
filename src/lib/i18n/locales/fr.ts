@@ -946,6 +946,8 @@ export const fr: MessageTree = {
     familyFavoritesDesc: 'Souvenirs étoilés par votre famille',
     myFavorites: 'Mes favoris',
     myPicks: 'Mes choix',
+    familyPicks: 'Favoris famille',
+    createFirstAlbum: 'Créer votre premier album',
     memberFavorites: 'Favoris de {name}',
     favoritesCount: '{n} souvenirs étoilés',
     surpriseMe: 'Surprise',

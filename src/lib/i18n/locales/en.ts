@@ -954,6 +954,8 @@ export const en = {
     familyFavoritesDesc: 'Memories your family starred together',
     myFavorites: 'My favorites',
     myPicks: 'My picks',
+    familyPicks: 'Family picks',
+    createFirstAlbum: 'Create your first album',
     memberFavorites: "{name}'s favorites",
     favoritesCount: '{n} starred memories',
     surpriseMe: 'Surprise me',

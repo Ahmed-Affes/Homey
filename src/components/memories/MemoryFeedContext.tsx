@@ -1,6 +1,6 @@
 'use client'
 
-import { Star } from 'lucide-react'
+import { Folder, Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import type { LibraryView } from '@/components/memories/MemoryLibraryRail'
@@ -10,10 +10,18 @@ interface MemoryFeedContextProps {
   total: number
   members: { user_id: string; full_name: string | null }[]
   currentUserId?: string
+  albumName?: string | null
   className?: string
 }
 
-export function MemoryFeedContext({ view, total, members, currentUserId, className }: MemoryFeedContextProps) {
+export function MemoryFeedContext({
+  view,
+  total,
+  members,
+  currentUserId,
+  albumName,
+  className,
+}: MemoryFeedContextProps) {
   const { t } = useTranslation()
 
   if (view.type === 'all') return null
@@ -27,25 +35,27 @@ export function MemoryFeedContext({ view, total, members, currentUserId, classNa
       label = t('memories.memberFavorites', { name })
     }
   } else if (view.type === 'album') {
-    label = t('memories.albumView')
+    label = albumName || t('memories.albumView')
   }
 
   return (
     <div
       className={cn(
-        'flex items-center gap-2 px-3 py-2 rounded-xl border border-border/50 bg-secondary/25 text-sm',
-        view.type === 'favorites' && 'border-amber-500/20 bg-amber-500/[0.06]',
+        'flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm',
+        view.type === 'favorites'
+          ? 'bg-amber-500/[0.07] text-amber-900 dark:text-amber-100'
+          : 'bg-indigo-500/[0.07] text-foreground',
         className
       )}
     >
-      {view.type === 'favorites' && <Star className="h-4 w-4 text-amber-500 fill-amber-500 shrink-0" />}
-      <span className="font-medium text-foreground">{label}</span>
-      <span className="text-muted-foreground text-xs">·</span>
-      <span className="text-xs text-muted-foreground tabular-nums">
+      {view.type === 'favorites' ? (
+        <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500 shrink-0" />
+      ) : (
+        <Folder className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+      )}
+      <span className="font-medium truncate">{label}</span>
+      <span className="text-xs opacity-60 tabular-nums shrink-0">
         {t('memories.feedCount', { n: total })}
-      </span>
-      <span className="ml-auto text-[10px] text-muted-foreground hidden sm:inline">
-        {t('memories.infiniteScrollHint')}
       </span>
     </div>
   )
