@@ -77,7 +77,7 @@ export function MemoryImportReviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="rounded-2xl max-w-[min(100vw-1rem,80rem)] w-full h-[min(92dvh,820px)] p-0 gap-0 flex flex-col overflow-hidden border-border/60"
+        className="rounded-2xl w-[min(calc(100vw-1rem),92rem)] max-w-none sm:max-w-[min(calc(100vw-1rem),92rem)] h-[min(92dvh,860px)] p-0 gap-0 flex flex-col overflow-hidden border-border/60"
       >
         <header className="shrink-0 flex items-center justify-between gap-4 px-5 sm:px-6 py-3.5 border-b border-border/60">
           <div className="flex items-baseline gap-3 min-w-0">
@@ -101,16 +101,16 @@ export function MemoryImportReviewDialog({
           </div>
         </header>
 
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           {/* Preview pane — image fills available space */}
-          <div className="relative min-h-[200px] lg:min-h-0 bg-secondary/40 border-b lg:border-b-0 lg:border-r border-border/60">
-            <div className="absolute inset-0 flex items-center justify-center p-5 sm:p-8 lg:p-10">
+          <div className="relative min-h-[240px] lg:min-h-0 bg-secondary/40 border-b lg:border-b-0 lg:border-r border-border/60">
+            <div className="absolute inset-0 flex items-center justify-center p-6 sm:p-10 lg:p-12">
               {current.mediaType === 'photo' && current.preview ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={current.preview}
                   alt=""
-                  className="max-h-full max-w-full w-auto h-auto object-contain rounded-lg shadow-lg ring-1 ring-border/40"
+                  className="max-h-full max-w-full w-full h-full object-contain rounded-lg shadow-lg ring-1 ring-border/40"
                 />
               ) : current.mediaType === 'video' && current.preview ? (
                 <video
@@ -130,9 +130,9 @@ export function MemoryImportReviewDialog({
 
           {/* Form pane — compact grid, no scroll on desktop */}
           <div className="min-h-0 flex flex-col overflow-y-auto lg:overflow-hidden">
-            <div className="p-4 sm:p-5 lg:p-6 flex-1 min-h-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 h-full content-start">
-                <div className="sm:col-span-2 space-y-1.5">
+            <div className="p-5 sm:p-6 lg:p-8 flex-1 min-h-0">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-6 gap-y-4 h-full content-start">
+                <div className="xl:col-span-2 space-y-1.5">
                   <Label className="text-xs font-medium">{t('memories.titleOptional')}</Label>
                   <Input
                     value={current.title}
@@ -162,7 +162,7 @@ export function MemoryImportReviewDialog({
                   />
                 </div>
 
-                <div className="sm:col-span-2 space-y-1.5">
+                <div className="xl:col-span-2 space-y-1.5">
                   <Label className="text-xs font-medium">{t('memories.locationLabel')}</Label>
                   <LocationPicker
                     value={{
@@ -213,7 +213,7 @@ export function MemoryImportReviewDialog({
                 </div>
 
                 {members.length > 0 && (
-                  <div className="sm:col-span-2 space-y-2">
+                  <div className="xl:col-span-2 space-y-2">
                     <Label className="text-xs font-medium">{t('memories.tagPeople')}</Label>
                     <div className="flex flex-wrap gap-1.5">
                       {members.map((m) => (

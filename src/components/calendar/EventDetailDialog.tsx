@@ -85,7 +85,8 @@ export function EventDetailDialog({
       <DialogContent
         className={cn(
           'p-0 gap-0 overflow-hidden flex flex-col',
-          'max-w-[min(100%-1.5rem,56rem)] h-[min(88dvh,680px)]',
+          'w-[min(calc(100vw-2rem),72rem)] max-w-none sm:max-w-[min(calc(100vw-2rem),72rem)]',
+          'h-[min(88dvh,720px)]',
           '[&_[data-slot=dialog-close]]:top-4 [&_[data-slot=dialog-close]]:right-4 [&_[data-slot=dialog-close]]:z-10'
         )}
         showCloseButton
@@ -113,7 +114,7 @@ export function EventDetailDialog({
         <div
           className={cn(
             'flex-1 min-h-0 grid',
-            hasLocation ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]' : 'grid-cols-1'
+            hasLocation ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]' : 'grid-cols-1'
           )}
         >
           {/* Details column */}
