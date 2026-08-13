@@ -322,6 +322,7 @@ export const ar: MessageTree = {
   location: {
     searchPlaceholder: 'مدينة، عنوان، معلم…',
     nearMe: 'استخدام موقعي',
+    noResults: 'لم يُعثر على أماكن — جرّب كتابة مختلفة',
   },
   calendar: {
     badge: 'جدول مباشر',
@@ -1022,6 +1023,7 @@ export const ar: MessageTree = {
     hideReview: 'إخفاء التفاصيل',
     importReviewHint: 'بعض الصور بلا موقع — أضف اسم المكان أو التفاصيل قبل الحفظ.',
     missingLocation: 'بدون موقع',
+    locationLabel: 'المكان',
     locationPlaceholder: 'اسم المكان (مثال: باريس، بيت الجدة)',
     filterHasLocation: 'لها موقع',
     filterHasComments: 'لها تعليقات',

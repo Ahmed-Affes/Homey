@@ -139,9 +139,9 @@ export function MemoryImportReviewDialog({
                 className="h-8 text-sm"
               />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div className="space-y-1 sm:col-span-1">
-                <Label className="text-[11px] text-muted-foreground">{t('memories.locationPlaceholder')}</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_9.5rem] gap-2 sm:items-end">
+              <div className="space-y-1 min-w-0">
+                <Label className="text-[11px] text-muted-foreground">{t('memories.locationLabel')}</Label>
                 <LocationPicker
                   compact
                   value={{

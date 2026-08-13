@@ -320,6 +320,7 @@ export const en = {
   location: {
     searchPlaceholder: 'City, address, landmark…',
     nearMe: 'Use my location',
+    noResults: 'No places found — try a different spelling',
   },
   calendar: {
     badge: 'Live schedule',
@@ -1030,6 +1031,7 @@ export const en = {
     hideReview: 'Hide details',
     importReviewHint: 'Some photos have no location — add a place name or details before saving.',
     missingLocation: 'No location',
+    locationLabel: 'Place',
     locationPlaceholder: 'Place name (e.g. Paris, Grandma\'s house)',
     filterHasLocation: 'Has location',
     filterHasComments: 'Has comments',

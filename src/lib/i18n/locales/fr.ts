@@ -322,6 +322,7 @@ export const fr: MessageTree = {
   location: {
     searchPlaceholder: 'Ville, adresse, lieu…',
     nearMe: 'Utiliser ma position',
+    noResults: 'Aucun lieu trouvé — essayez une autre orthographe',
   },
   calendar: {
     badge: 'Planning en direct',
@@ -1022,6 +1023,7 @@ export const fr: MessageTree = {
     hideReview: 'Masquer les détails',
     importReviewHint: 'Certaines photos n\'ont pas de lieu — ajoutez un nom ou des détails avant d\'enregistrer.',
     missingLocation: 'Sans lieu',
+    locationLabel: 'Lieu',
     locationPlaceholder: 'Nom du lieu (ex. Paris, chez mamie)',
     filterHasLocation: 'Avec lieu',
     filterHasComments: 'Avec commentaires',

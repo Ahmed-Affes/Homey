@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2, MapPin, Navigation } from 'lucide-react'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { getCurrentLocation, searchPlaces, type ChatLocationPayload } from '@/lib/chat/location'
@@ -50,7 +48,9 @@ export function LocationPicker({
   const [open, setOpen] = useState(false)
   const [locating, setLocating] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+  const [searchedEmpty, setSearchedEmpty] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -70,17 +70,20 @@ export function LocationPicker({
     if (q.length < 2) {
       setResults([])
       setOpen(false)
+      setSearchedEmpty(false)
       return
     }
     setSearching(true)
     try {
       const places = await searchPlaces(q)
       setResults(places)
-      setOpen(places.length > 0)
+      setSearchedEmpty(places.length === 0)
+      setOpen(true)
       setActiveIndex(-1)
     } catch {
       setResults([])
-      setOpen(false)
+      setSearchedEmpty(true)
+      setOpen(true)
     } finally {
       setSearching(false)
     }
@@ -99,6 +102,7 @@ export function LocationPicker({
     onChange(next)
     setOpen(false)
     setResults([])
+    setSearchedEmpty(false)
   }
 
   const useNearMe = async () => {
@@ -112,84 +116,123 @@ export function LocationPicker({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!open || results.length === 0) return
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      setActiveIndex((i) => (i + 1) % results.length)
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      setActiveIndex((i) => (i <= 0 ? results.length - 1 : i - 1))
-    } else if (e.key === 'Enter' && activeIndex >= 0) {
-      e.preventDefault()
-      pickPlace(results[activeIndex])
-    } else if (e.key === 'Escape') {
-      setOpen(false)
+    if (!open) return
+    if (results.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setActiveIndex((i) => (i + 1) % results.length)
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setActiveIndex((i) => (i <= 0 ? results.length - 1 : i - 1))
+      } else if (e.key === 'Enter' && activeIndex >= 0) {
+        e.preventDefault()
+        pickPlace(results[activeIndex])
+      }
     }
+    if (e.key === 'Escape') setOpen(false)
   }
 
+  const showDropdown = open && (results.length > 0 || searchedEmpty)
+
   return (
-    <div ref={rootRef} className={cn('space-y-1.5 min-w-0', className)}>
-      <div className="relative min-w-0">
-        <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-indigo-500 pointer-events-none z-10" />
-        <Input
+    <div ref={rootRef} className={cn('relative min-w-0', className)}>
+      <div
+        className={cn(
+          'flex items-center gap-1 min-w-0 rounded-lg border border-border/60 bg-background/80',
+          'shadow-sm transition-[border-color,box-shadow]',
+          'focus-within:border-indigo-500/40 focus-within:ring-2 focus-within:ring-indigo-500/15',
+          compact ? 'h-8' : 'h-10'
+        )}
+      >
+        <MapPin className={cn('shrink-0 text-indigo-500', compact ? 'h-3.5 w-3.5 ml-2.5' : 'h-4 w-4 ml-3')} />
+
+        <input
+          ref={inputRef}
           value={query}
           onChange={(e) => handleInputChange(e.target.value)}
           onFocus={() => {
-            if (results.length > 0) setOpen(true)
+            if (results.length > 0 || searchedEmpty) setOpen(true)
           }}
           onKeyDown={handleKeyDown}
           placeholder={placeholder ?? t('location.searchPlaceholder')}
-          className={cn('pl-9 pr-9 min-w-0', compact ? 'h-8 text-sm' : 'h-10', inputClassName)}
+          className={cn(
+            'flex-1 min-w-0 bg-transparent border-0 outline-none text-foreground placeholder:text-muted-foreground',
+            compact ? 'text-sm py-1 pr-1' : 'text-sm py-2 pr-1',
+            inputClassName
+          )}
           autoComplete="off"
+          spellCheck={false}
         />
-        {searching && (
-          <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 animate-spin text-muted-foreground" />
-        )}
+
+        <div className={cn('flex items-center shrink-0', compact ? 'pr-1 gap-0.5' : 'pr-1.5 gap-1')}>
+          {searching && (
+            <Loader2 className={cn('animate-spin text-muted-foreground', compact ? 'h-3 w-3' : 'h-3.5 w-3.5')} />
+          )}
+          {showNearMe && (
+            <button
+              type="button"
+              title={t('location.nearMe')}
+              aria-label={t('location.nearMe')}
+              disabled={locating}
+              onClick={() => void useNearMe()}
+              className={cn(
+                'inline-flex items-center justify-center rounded-md text-indigo-500',
+                'hover:bg-indigo-500/10 active:bg-indigo-500/15 transition-colors',
+                'disabled:opacity-50 disabled:pointer-events-none',
+                compact ? 'h-6 w-6' : 'h-7 w-7'
+              )}
+            >
+              {locating ? (
+                <Loader2 className={cn('animate-spin', compact ? 'h-3 w-3' : 'h-3.5 w-3.5')} />
+              ) : (
+                <Navigation className={cn(compact ? 'h-3 w-3' : 'h-3.5 w-3.5')} />
+              )}
+            </button>
+          )}
+        </div>
       </div>
 
-      {open && results.length > 0 && (
+      {showDropdown && (
         <ul
           className={cn(
-            'z-50 rounded-lg border border-border/60 bg-popover shadow-lg overflow-hidden',
-            compact ? 'max-h-40' : 'max-h-52'
+            'absolute left-0 right-0 top-[calc(100%+4px)] z-[100]',
+            'rounded-xl border border-border/60 bg-popover/95 backdrop-blur-md',
+            'shadow-xl shadow-black/20 overflow-hidden',
+            compact ? 'max-h-44' : 'max-h-56'
           )}
         >
-          {results.map((place, i) => (
-            <li key={`${place.lat}-${place.lng}-${i}`}>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => pickPlace(place)}
-                className={cn(
-                  'w-full text-left px-3 py-2 flex items-start gap-2 transition-colors',
-                  i === activeIndex ? 'bg-secondary/80' : 'hover:bg-secondary/60'
-                )}
-              >
-                <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-rose-500" />
-                <span className="min-w-0">
-                  <span className="text-sm font-medium block truncate">{place.label}</span>
-                  {place.address && place.address !== place.label ? (
-                    <span className="text-[10px] text-muted-foreground line-clamp-2">{place.address}</span>
-                  ) : null}
-                </span>
-              </button>
+          {results.length > 0 ? (
+            results.map((place, i) => (
+              <li key={`${place.lat}-${place.lng}-${i}`}>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pickPlace(place)}
+                  className={cn(
+                    'w-full text-left px-3 py-2.5 flex items-start gap-2.5 transition-colors border-b border-border/30 last:border-b-0',
+                    i === activeIndex ? 'bg-indigo-500/10' : 'hover:bg-secondary/70'
+                  )}
+                >
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-rose-500/10">
+                    <MapPin className="h-3 w-3 text-rose-500" />
+                  </span>
+                  <span className="min-w-0 py-0.5">
+                    <span className="text-sm font-medium block truncate leading-tight">{place.label}</span>
+                    {place.address && place.address !== place.label ? (
+                      <span className="text-[11px] text-muted-foreground line-clamp-2 leading-snug mt-0.5">
+                        {place.address}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+              </li>
+            ))
+          ) : (
+            <li className="px-3 py-3 text-[11px] text-muted-foreground text-center">
+              {t('location.noResults')}
             </li>
-          ))}
+          )}
         </ul>
-      )}
-
-      {showNearMe && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={cn('gap-1.5 text-indigo-500 border-indigo-500/30', compact ? 'h-7 text-[11px]' : 'h-8 text-xs')}
-          disabled={locating}
-          onClick={() => void useNearMe()}
-        >
-          {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Navigation className="h-3.5 w-3.5" />}
-          {t('location.nearMe')}
-        </Button>
       )}
     </div>
   )

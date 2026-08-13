@@ -112,7 +112,7 @@ export function MemoryEditDialog({ memory, open, onOpenChange, members, onSaved 
             <Input type="date" value={memoryDate} onChange={(e) => setMemoryDate(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">{t('memories.locationPlaceholder')}</Label>
+            <Label className="text-xs">{t('memories.locationLabel')}</Label>
             <LocationPicker
               value={location}
               onChange={setLocation}
