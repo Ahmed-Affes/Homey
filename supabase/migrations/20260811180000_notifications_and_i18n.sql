@@ -27,9 +27,11 @@ create policy "Users manage own push subscriptions"
 
 -- Service role inserts notifications; users read/update own
 drop policy if exists "System/Users can insert notifications" on notifications;
+drop policy if exists "Authenticated can insert notifications" on notifications;
 create policy "Authenticated can insert notifications"
   on notifications for insert with check (auth.role() = 'authenticated');
 
+drop policy if exists "Users can delete own notifications" on notifications;
 create policy "Users can delete own notifications"
   on notifications for delete using (user_id = auth.uid());
 
