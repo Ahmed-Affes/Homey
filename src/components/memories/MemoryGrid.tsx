@@ -1,6 +1,6 @@
 'use client'
 
-import { Film, Mic } from 'lucide-react'
+import { Film, Mic, Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -51,6 +51,11 @@ export function MemoryGrid({ memories, onSelect, className }: MemoryGridProps) {
             ) : (
               <div className="flex flex-col items-center gap-2 text-indigo-500/70">
                 <Mic className="h-10 w-10" />
+              </div>
+            )}
+            {memory.is_favorite && (
+              <div className="absolute top-2 right-2 h-6 w-6 rounded-full bg-background/85 backdrop-blur-sm flex items-center justify-center">
+                <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
               </div>
             )}
             <Badge

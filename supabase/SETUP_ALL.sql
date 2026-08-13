@@ -488,7 +488,7 @@ alter table households
 create table if not exists reward_period_results (
   id uuid primary key default uuid_generate_v4(),
   household_id uuid references households(id) on delete cascade not null,
-  period_start timestamptz not null,
+  period_start timestamptz not null,  
   period_end timestamptz not null default now(),
   winners jsonb not null default '[]'::jsonb,
   announced_by uuid references auth.users(id) on delete set null,
@@ -646,4 +646,22 @@ as $$
     and extract(day from memory_date) = extract(day from current_date)
     and extract(year from memory_date) < extract(year from current_date)
   order by memory_date desc limit 50;
+$$;
+
+-- Favorites + random memory (20260813140000)
+alter table memory_entries
+  add column if not exists is_favorite boolean not null default false;
+
+create index if not exists memory_entries_favorites_idx
+  on memory_entries (household_id, is_favorite desc, memory_date desc)
+  where is_favorite = true;
+
+create or replace function get_random_memory(h_id uuid)
+returns setof memory_entries
+language sql stable security invoker
+as $$
+  select * from memory_entries
+  where household_id = h_id
+  order by random()
+  limit 1;
 $$;

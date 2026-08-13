@@ -3,9 +3,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 
-export function useMemoriesFeed(opts?: { year?: number | null; mediaType?: string | null }) {
+type FeedOpts = {
+  year?: number | null
+  mediaType?: string | null
+  search?: string
+  favoritesOnly?: boolean
+}
+
+export function useMemoriesFeed(opts?: FeedOpts) {
   const [memories, setMemories] = useState<MemoryWithUrl[]>([])
   const [onThisDay, setOnThisDay] = useState<MemoryWithUrl[]>([])
+  const [favorites, setFavorites] = useState<MemoryWithUrl[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -17,6 +25,8 @@ export function useMemoriesFeed(opts?: { year?: number | null; mediaType?: strin
     if (nextCursor) params.set('cursor', nextCursor)
     if (opts?.year) params.set('year', String(opts.year))
     if (opts?.mediaType) params.set('mediaType', opts.mediaType)
+    if (opts?.search) params.set('search', opts.search)
+    if (opts?.favoritesOnly) params.set('favorites', 'true')
 
     const res = await fetch(`/api/memories?${params}`)
     if (!res.ok) throw new Error('Failed to load memories')
@@ -33,18 +43,23 @@ export function useMemoriesFeed(opts?: { year?: number | null; mediaType?: strin
       }
       return merged
     })
-  }, [opts?.year, opts?.mediaType])
+  }, [opts?.year, opts?.mediaType, opts?.search, opts?.favoritesOnly])
 
   const refresh = useCallback(async () => {
     setLoading(true)
     try {
-      const [_, onDayRes] = await Promise.all([
+      const [_, onDayRes, favRes] = await Promise.all([
         fetchPage(false),
         fetch('/api/memories?onThisDay=true'),
+        fetch('/api/memories?favorites=true&limit=12'),
       ])
       if (onDayRes.ok) {
         const json = await onDayRes.json()
         setOnThisDay(json.memories ?? [])
+      }
+      if (favRes.ok) {
+        const json = await favRes.json()
+        setFavorites(json.memories ?? [])
       }
     } finally {
       setLoading(false)
@@ -83,6 +98,7 @@ export function useMemoriesFeed(opts?: { year?: number | null; mediaType?: strin
   const removeMemory = (id: string) => {
     setMemories((prev) => prev.filter((m) => m.id !== id))
     setOnThisDay((prev) => prev.filter((m) => m.id !== id))
+    setFavorites((prev) => prev.filter((m) => m.id !== id))
     setTotal((t) => Math.max(0, t - 1))
   }
 
@@ -90,11 +106,20 @@ export function useMemoriesFeed(opts?: { year?: number | null; mediaType?: strin
     const patch = (list: MemoryWithUrl[]) => list.map((m) => (m.id === memory.id ? memory : m))
     setMemories(patch)
     setOnThisDay(patch)
+    setFavorites((prev) => {
+      const next = patch(prev.filter((m) => m.id === memory.id))
+      if (memory.is_favorite && !next.some((m) => m.id === memory.id)) {
+        return [memory, ...prev.filter((m) => m.id !== memory.id)]
+      }
+      if (!memory.is_favorite) return prev.filter((m) => m.id !== memory.id)
+      return next
+    })
   }
 
   return {
     memories,
     onThisDay,
+    favorites,
     total,
     loading,
     loadingMore,

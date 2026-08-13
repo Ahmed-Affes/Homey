@@ -17,6 +17,8 @@ export async function GET(request: Request) {
     const year = searchParams.get('year')
     const onThisDay = searchParams.get('onThisDay') === 'true'
     const mediaType = searchParams.get('mediaType')
+    const favoritesOnly = searchParams.get('favorites') === 'true'
+    const search = searchParams.get('search')?.trim()
 
     let query = supabase
       .from('memory_entries')
@@ -35,6 +37,30 @@ export async function GET(request: Request) {
     }
     if (mediaType === 'photo' || mediaType === 'video' || mediaType === 'audio') {
       query = query.eq('media_type', mediaType)
+    }
+    if (favoritesOnly) query = query.eq('is_favorite', true)
+    if (search) {
+      const q = `%${search.replace(/[%_\\]/g, '\\$&')}%`
+      query = query.or(`title.ilike.${q},caption.ilike.${q}`)
+    }
+
+    let countQuery = supabase
+      .from('memory_entries')
+      .select('*', { count: 'exact', head: true })
+      .eq('household_id', profile.household_id)
+    if (year) {
+      const y = parseInt(year, 10)
+      if (!Number.isNaN(y)) {
+        countQuery = countQuery.gte('memory_date', `${y}-01-01`).lte('memory_date', `${y}-12-31`)
+      }
+    }
+    if (mediaType === 'photo' || mediaType === 'video' || mediaType === 'audio') {
+      countQuery = countQuery.eq('media_type', mediaType)
+    }
+    if (favoritesOnly) countQuery = countQuery.eq('is_favorite', true)
+    if (search) {
+      const q = `%${search.replace(/[%_\\]/g, '\\$&')}%`
+      countQuery = countQuery.or(`title.ilike.${q},caption.ilike.${q}`)
     }
 
     if (onThisDay) {
@@ -68,10 +94,7 @@ export async function GET(request: Request) {
     const authorMap = new Map((authors ?? []).map((a) => [a.user_id, a.full_name]))
     const memories = await attachSignedUrls(supabase, entries, authorMap)
 
-    const { count: totalCount } = await supabase
-      .from('memory_entries')
-      .select('*', { count: 'exact', head: true })
-      .eq('household_id', profile.household_id)
+    const { count: totalCount } = await countQuery
 
     return NextResponse.json({
       memories,

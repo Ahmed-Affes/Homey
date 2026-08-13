@@ -215,6 +215,7 @@ export interface MemoryEntry {
   title: string | null
   caption: string | null
   memory_date: string
+  is_favorite?: boolean
   created_at: string
   updated_at: string
 }

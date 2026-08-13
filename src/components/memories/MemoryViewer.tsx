@@ -1,13 +1,27 @@
 'use client'
 
-import { useEffect, useCallback, useState } from 'react'
+import { useEffect, useCallback, useState, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, X, Trash2, Mic, Film, ImageIcon } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Trash2,
+  Mic,
+  Film,
+  ImageIcon,
+  Star,
+  Pencil,
+  Download,
+  Play,
+  Pause,
+} from 'lucide-react'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 import { formatMemoryDate, yearsAgo } from '@/lib/memories/memoryHelpers'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 
 interface MemoryViewerProps {
   memories: MemoryWithUrl[]
@@ -15,8 +29,13 @@ interface MemoryViewerProps {
   open: boolean
   onClose: () => void
   canDelete?: (memory: MemoryWithUrl) => boolean
+  canEdit?: (memory: MemoryWithUrl) => boolean
   onDelete?: (memory: MemoryWithUrl) => void
+  onEdit?: (memory: MemoryWithUrl) => void
+  onFavoriteChange?: (memory: MemoryWithUrl) => void
 }
+
+const SLIDESHOW_MS = 4500
 
 export function MemoryViewer({
   memories,
@@ -24,13 +43,22 @@ export function MemoryViewer({
   open,
   onClose,
   canDelete,
+  canEdit,
   onDelete,
+  onEdit,
+  onFavoriteChange,
 }: MemoryViewerProps) {
   const { locale, t } = useTranslation()
   const [index, setIndex] = useState(initialIndex)
+  const [slideshow, setSlideshow] = useState(false)
+  const [favBusy, setFavBusy] = useState(false)
+  const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
-    if (open) setIndex(initialIndex)
+    if (open) {
+      setIndex(initialIndex)
+      setSlideshow(false)
+    }
   }, [open, initialIndex])
 
   const current = memories[index]
@@ -41,11 +69,23 @@ export function MemoryViewer({
   const goNext = useCallback(() => setIndex((i) => Math.min(memories.length - 1, i + 1)), [memories.length])
 
   useEffect(() => {
+    if (!open || !slideshow || memories.length <= 1) return
+    const timer = setInterval(() => {
+      setIndex((i) => (i < memories.length - 1 ? i + 1 : 0))
+    }, SLIDESHOW_MS)
+    return () => clearInterval(timer)
+  }, [open, slideshow, memories.length])
+
+  useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
       if (e.key === 'ArrowLeft') goPrev()
       if (e.key === 'ArrowRight') goNext()
+      if (e.key === ' ') {
+        e.preventDefault()
+        setSlideshow((s) => !s)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -56,9 +96,27 @@ export function MemoryViewer({
     return () => { document.body.style.overflow = '' }
   }, [open])
 
+  const toggleFavorite = async () => {
+    if (!current || favBusy) return
+    setFavBusy(true)
+    try {
+      const res = await fetch(`/api/memories/${current.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_favorite: !current.is_favorite }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error)
+      onFavoriteChange?.(json.memory)
+    } finally {
+      setFavBusy(false)
+    }
+  }
+
   if (!open || !current) return null
 
   const ago = yearsAgo(current.memory_date)
+  const downloadName = current.title || `memory-${current.memory_date}`
 
   return (
     <AnimatePresence>
@@ -69,9 +127,9 @@ export function MemoryViewer({
           exit={{ opacity: 0 }}
           className="fixed inset-0 z-50 bg-background/95 backdrop-blur-md flex flex-col"
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border/60 glass-panel shrink-0">
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-foreground">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border/60 glass-panel shrink-0 gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-foreground truncate">
                 {formatMemoryDate(current.memory_date, locale)}
               </p>
               {ago > 0 && (
@@ -80,7 +138,43 @@ export function MemoryViewer({
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 shrink-0">
+              {memories.length > 1 && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9"
+                  onClick={() => setSlideshow((s) => !s)}
+                  title={slideshow ? t('memories.slideshowStop') : t('memories.slideshowStart')}
+                >
+                  {slideshow ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn('h-9 w-9', current.is_favorite && 'text-amber-500')}
+                disabled={favBusy}
+                onClick={() => void toggleFavorite()}
+                title={current.is_favorite ? t('memories.unfavorite') : t('memories.favorite')}
+              >
+                <Star className={cn('h-4 w-4', current.is_favorite && 'fill-current')} />
+              </Button>
+              <a
+                href={current.media_url}
+                download={downloadName}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t('memories.download')}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-secondary transition-colors"
+              >
+                <Download className="h-4 w-4" />
+              </a>
+              {canEdit?.(current) && onEdit && (
+                <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => onEdit(current)}>
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              )}
               {canDelete?.(current) && onDelete && (
                 <Button
                   variant="ghost"
@@ -98,7 +192,7 @@ export function MemoryViewer({
           </div>
 
           <div className="flex-1 relative flex items-center justify-center min-h-0 p-4 md:p-8">
-            {hasPrev && (
+            {hasPrev && !slideshow && (
               <button
                 type="button"
                 onClick={goPrev}
@@ -116,7 +210,7 @@ export function MemoryViewer({
               exit={{ opacity: 0, x: -40 }}
               transition={{ duration: 0.25 }}
               className="studio-panel max-w-4xl w-full max-h-full flex flex-col overflow-hidden p-0"
-              drag="x"
+              drag={slideshow ? false : 'x'}
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.15}
               onDragEnd={(_, info) => {
@@ -135,8 +229,11 @@ export function MemoryViewer({
                 )}
                 {current.media_type === 'video' && (
                   <video
+                    ref={videoRef}
+                    key={current.media_url}
                     src={current.media_url}
                     controls
+                    autoPlay={slideshow}
                     playsInline
                     className="max-h-[min(65dvh,520px)] w-full max-w-full rounded-lg bg-black"
                   />
@@ -146,7 +243,7 @@ export function MemoryViewer({
                     <div className="mx-auto h-20 w-20 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
                       <Mic className="h-9 w-9 text-indigo-500" />
                     </div>
-                    <audio controls src={current.media_url} className="w-full" />
+                    <audio controls autoPlay={slideshow} src={current.media_url} className="w-full" />
                   </div>
                 )}
               </div>
@@ -158,6 +255,12 @@ export function MemoryViewer({
                     {current.media_type === 'audio' && <Mic className="h-3 w-3" />}
                     {current.media_type}
                   </Badge>
+                  {current.is_favorite && (
+                    <Badge variant="secondary" className="text-[10px] h-5 gap-1 text-amber-600 dark:text-amber-400">
+                      <Star className="h-3 w-3 fill-current" />
+                      {t('memories.favorite')}
+                    </Badge>
+                  )}
                   {current.author_name && (
                     <span className="text-[10px] text-muted-foreground">
                       {t('memories.addedBy', { name: current.author_name })}
@@ -173,7 +276,7 @@ export function MemoryViewer({
               </div>
             </motion.div>
 
-            {hasNext && (
+            {hasNext && !slideshow && (
               <button
                 type="button"
                 onClick={goNext}
@@ -186,6 +289,7 @@ export function MemoryViewer({
           </div>
 
           <div className="shrink-0 py-3 text-center text-xs text-muted-foreground border-t border-border/40">
+            {slideshow && <span className="text-indigo-500 mr-2">{t('memories.slideshowActive')}</span>}
             {index + 1} / {memories.length}
           </div>
         </motion.div>

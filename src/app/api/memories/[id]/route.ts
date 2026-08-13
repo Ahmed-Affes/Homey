@@ -26,18 +26,30 @@ export async function PATCH(request: Request, context: RouteContext) {
       .maybeSingle()
 
     if (!existing) return NextResponse.json({ error: 'Memory not found' }, { status: 404 })
-    if (!canManageMemory(existing, user.id, profile.role as UserRole)) {
-      return NextResponse.json({ error: 'You cannot edit this memory' }, { status: 403 })
-    }
 
     const body = await request.json()
     const updates: Record<string, unknown> = { updated_at: new Date().toISOString() }
+
+    const hasTextFields =
+      typeof body.title === 'string' ||
+      typeof body.caption === 'string' ||
+      !!body.memoryDate
+    const hasFavorite = typeof body.is_favorite === 'boolean'
+
+    if (hasTextFields && !canManageMemory(existing, user.id, profile.role as UserRole)) {
+      return NextResponse.json({ error: 'You cannot edit this memory' }, { status: 403 })
+    }
+    if (!hasTextFields && !hasFavorite) {
+      return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
+    }
+
     if (typeof body.title === 'string') updates.title = body.title.trim() || null
     if (typeof body.caption === 'string') updates.caption = body.caption.trim() || null
     if (body.memoryDate) {
       const d = new Date(body.memoryDate)
       if (!Number.isNaN(d.getTime())) updates.memory_date = d.toISOString().slice(0, 10)
     }
+    if (typeof body.is_favorite === 'boolean') updates.is_favorite = body.is_favorite
 
     const admin = createAdminClient()
     const { data: row, error } = await admin
