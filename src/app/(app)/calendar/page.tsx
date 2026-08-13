@@ -21,6 +21,9 @@ import { canEditContent, canDeleteContent } from '@/lib/contentPermissions'
 import {
   filterEventsForUser,
   eventFilterCounts,
+  resolveEndTimeIso,
+  buildParticipantRows,
+  getEventEndTime,
   type EventFilter,
 } from '@/lib/calendar/calendarHelpers'
 import { cn } from '@/lib/utils'
@@ -58,10 +61,32 @@ export default function CalendarPage() {
   const [eventFilter, setEventFilter] = useState<EventFilter>('upcoming')
   const [rsvpLoading, setRsvpLoading] = useState(false)
 
+  const fetchEvents = useCallback(async () => {
+    if (!currentHousehold?.id) {
+      setLoading(false)
+      return
+    }
+    try {
+      const { data } = await supabase
+        .from('events')
+        .select('*, participants:event_participants(*)')
+        .eq('household_id', currentHousehold.id)
+        .order('start_time', { ascending: true })
+      if (data) {
+        setEvents(data as Event[])
+        setSelectedEvent((prev) => (prev ? (data as Event[]).find((e) => e.id === prev.id) ?? prev : null))
+      }
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
+  }, [currentHousehold?.id, supabase])
+
   useEffect(() => {
     if (!currentHousehold) { setLoading(false); return }
     void fetchEvents()
-  }, [currentHousehold])
+  }, [currentHousehold, fetchEvents])
 
   useEffect(() => {
     if (!currentHousehold?.id) return
@@ -75,25 +100,7 @@ export default function CalendarPage() {
       })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [currentHousehold?.id, supabase])
-
-  async function fetchEvents() {
-    try {
-      const { data } = await supabase
-        .from('events')
-        .select('*, participants:event_participants(*)')
-        .eq('household_id', currentHousehold!.id)
-        .order('start_time', { ascending: true })
-      if (data) {
-        setEvents(data as Event[])
-        setSelectedEvent((prev) => (prev ? (data as Event[]).find((e) => e.id === prev.id) ?? prev : null))
-      }
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setLoading(false)
-    }
-  }
+  }, [currentHousehold?.id, supabase, fetchEvents])
 
   const filteredEvents = useMemo(
     () => filterEventsForUser(events, userProfile?.user_id, eventFilter),
@@ -120,7 +127,7 @@ export default function CalendarPage() {
     } finally {
       setRsvpLoading(false)
     }
-  }, [supabase, userProfile, t])
+  }, [supabase, userProfile, t, fetchEvents])
 
   const toggleParticipant = (userId: string) => {
     setSelectedParticipants((prev) =>
@@ -152,6 +159,11 @@ export default function CalendarPage() {
   const handleCreateEvent = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !startTime || !currentHousehold || !userProfile) return
+    const endIso = resolveEndTimeIso(startTime, endTime)
+    if (new Date(endIso) <= new Date(startTime)) {
+      toast.error(t('calendar.endBeforeStart'))
+      return
+    }
     setSubmitting(true)
     try {
       const { data: evt, error: evtErr } = await supabase
@@ -161,7 +173,7 @@ export default function CalendarPage() {
           title: title.trim(),
           description: description.trim() || null,
           start_time: new Date(startTime).toISOString(),
-          end_time: endTime ? new Date(endTime).toISOString() : null,
+          end_time: endIso,
           location: location.trim() || null,
           color,
           created_by: userProfile.user_id,
@@ -169,21 +181,21 @@ export default function CalendarPage() {
         .select()
         .single()
       if (evtErr) throw evtErr
-      if (evt && selectedParticipants.length > 0) {
-        await supabase.from('event_participants').insert(
-          selectedParticipants.map((uId) => ({ event_id: evt.id, user_id: uId, status: 'accepted' }))
-        )
+      if (evt) {
+        const rows = buildParticipantRows(evt.id, userProfile.user_id, selectedParticipants)
+        const { error: partErr } = await supabase.from('event_participants').insert(rows)
+        if (partErr) throw partErr
       }
       toast.success(t('calendar.added'))
       void emitNotification({
         householdId: currentHousehold.id,
         type: 'event.created',
         metadata: { title: evt.title },
-        targetUserIds: selectedParticipants.length > 0 ? selectedParticipants : undefined,
+        targetUserIds: selectedParticipants.filter((id) => id !== userProfile.user_id),
       })
       resetForm()
       setIsCreateOpen(false)
-      fetchEvents()
+      void fetchEvents()
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('calendar.failedCreate'))
     } finally {
@@ -200,16 +212,26 @@ export default function CalendarPage() {
     setTitle(evt.title)
     setDescription(evt.description || '')
     setStartTime(evt.start_time ? toLocalDatetimeString(new Date(evt.start_time)) : '')
-    setEndTime(evt.end_time ? toLocalDatetimeString(new Date(evt.end_time)) : '')
+    setEndTime(toLocalDatetimeString(getEventEndTime(evt)))
     setLocation(evt.location || '')
     setColor(evt.color || '#6366f1')
+    setSelectedParticipants(
+      (evt.participants ?? [])
+        .map((p) => p.user_id)
+        .filter((id) => id !== evt.created_by)
+    )
     setIsDetailOpen(false)
     setIsEditOpen(true)
   }
 
   const handleUpdateEvent = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!editingEvent || !title.trim() || !startTime) return
+    if (!editingEvent || !title.trim() || !startTime || !userProfile) return
+    const endIso = resolveEndTimeIso(startTime, endTime)
+    if (new Date(endIso) <= new Date(startTime)) {
+      toast.error(t('calendar.endBeforeStart'))
+      return
+    }
     setSubmitting(true)
     try {
       const { error } = await supabase
@@ -218,23 +240,51 @@ export default function CalendarPage() {
           title: title.trim(),
           description: description.trim() || null,
           start_time: new Date(startTime).toISOString(),
-          end_time: endTime ? new Date(endTime).toISOString() : null,
+          end_time: endIso,
           location: location.trim() || null,
           color,
         })
         .eq('id', editingEvent.id)
       if (error) throw error
+
+      const creatorId = editingEvent.created_by
+      const desiredIds = new Set(selectedParticipants.filter((id) => id !== creatorId))
+      const existing = (editingEvent.participants ?? []).filter((p) => p.user_id !== creatorId)
+      const toRemove = existing.filter((p) => !desiredIds.has(p.user_id)).map((p) => p.user_id)
+      const existingIds = new Set(existing.map((p) => p.user_id))
+      const toAdd = [...desiredIds].filter((id) => !existingIds.has(id))
+
+      if (toRemove.length > 0) {
+        const { error: delErr } = await supabase
+          .from('event_participants')
+          .delete()
+          .eq('event_id', editingEvent.id)
+          .in('user_id', toRemove)
+        if (delErr) throw delErr
+      }
+      if (toAdd.length > 0) {
+        const { error: addErr } = await supabase.from('event_participants').insert(
+          toAdd.map((user_id) => ({ event_id: editingEvent.id, user_id, status: 'invited' }))
+        )
+        if (addErr) throw addErr
+      }
+      const { error: creatorErr } = await supabase
+        .from('event_participants')
+        .upsert({ event_id: editingEvent.id, user_id: creatorId, status: 'accepted' })
+      if (creatorErr) throw creatorErr
+
       toast.success(t('calendar.updated'))
       if (currentHousehold) {
         void emitNotification({
           householdId: currentHousehold.id,
           type: 'event.updated',
           metadata: { title: title.trim() },
+          targetUserIds: toAdd.length > 0 ? toAdd : undefined,
         })
       }
       resetForm()
       setIsEditOpen(false)
-      fetchEvents()
+      void fetchEvents()
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('calendar.failedUpdate'))
     } finally {

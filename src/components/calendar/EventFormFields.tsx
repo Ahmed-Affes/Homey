@@ -49,6 +49,11 @@ export function EventFormFields(props: EventFormFieldsProps) {
     submitting, submitLabel, onSubmit,
   } = props
 
+  const endBeforeStart =
+    !!startTime &&
+    !!endTime &&
+    new Date(endTime) <= new Date(startTime)
+
   return (
     <form onSubmit={onSubmit} className="pt-1">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
@@ -70,6 +75,9 @@ export function EventFormFields(props: EventFormFieldsProps) {
         <div className="space-y-1">
           <Label className="text-xs font-medium">{t('calendar.end')}</Label>
           <Input type="datetime-local" value={endTime} onChange={(e) => onEndTimeChange(e.target.value)} className="h-9" />
+          {endBeforeStart && (
+            <p className="text-[11px] text-rose-500">{t('calendar.endBeforeStart')}</p>
+          )}
         </div>
 
         <div className="sm:col-span-2 space-y-1">
@@ -116,7 +124,7 @@ export function EventFormFields(props: EventFormFieldsProps) {
         )}
       </div>
 
-      <Button type="submit" disabled={submitting} className="w-full teal-btn-primary h-9 rounded-lg mt-4">
+      <Button type="submit" disabled={submitting || endBeforeStart} className="w-full teal-btn-primary h-9 rounded-lg mt-4">
         {submitting ? t('common.saving') : submitLabel}
       </Button>
     </form>
