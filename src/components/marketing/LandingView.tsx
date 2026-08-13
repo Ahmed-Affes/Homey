@@ -288,7 +288,7 @@ export function LandingView() {
 
   return (
     <div className="min-h-screen w-full max-w-[100vw] bg-background text-foreground relative overflow-x-hidden selection:bg-indigo-500/20">
-      <AmbientBackground />
+      <AmbientBackground variant="soft" />
       <div className="landing-grid-fade pointer-events-none fixed inset-0 z-0" aria-hidden />
 
       {/* Nav */}
