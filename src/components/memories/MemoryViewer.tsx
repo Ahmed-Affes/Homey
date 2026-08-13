@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useCallback, useState, useRef } from 'react'
+import { useEffect, useCallback, useState, useRef, useLayoutEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ChevronLeft,
@@ -30,6 +30,11 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import {
+  isMemoryImageCached,
+  preloadMemoryImage,
+  preloadMemoryNeighbors,
+} from '@/lib/memories/memoryImagePreload'
 
 interface MemoryViewerProps {
   memories: MemoryWithUrl[]
@@ -75,11 +80,30 @@ export function MemoryViewer({
     }
   }, [open, initialIndex])
 
-  useEffect(() => {
-    setPhotoLoaded(false)
-  }, [memories, index, open])
-
   const listItem = memories[index]
+  const photoSrc = listItem?.media_type === 'photo' ? listItem.media_url : null
+  const placeholderSrc =
+    listItem?.media_type === 'photo' ? (listItem.thumb_url ?? listItem.media_url) : null
+
+  useLayoutEffect(() => {
+    if (!open || !listItem || listItem.media_type !== 'photo' || !photoSrc) {
+      setPhotoLoaded(false)
+      return
+    }
+    preloadMemoryNeighbors(memories, index)
+    if (isMemoryImageCached(photoSrc)) {
+      setPhotoLoaded(true)
+      return
+    }
+    setPhotoLoaded(false)
+    let cancelled = false
+    void preloadMemoryImage(photoSrc).then(() => {
+      if (!cancelled) setPhotoLoaded(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, index, listItem, photoSrc, memories])
 
   useEffect(() => {
     if (!open || !listItem) {
@@ -105,15 +129,11 @@ export function MemoryViewer({
   const current = detail ?? listItem
 
   useEffect(() => {
-    if (!open) return
-    for (const offset of [-1, 1]) {
-      const m = memories[index + offset]
-      if (m?.media_type === 'photo') {
-        const img = new window.Image()
-        img.src = m.media_url
-      }
+    if (!open || current.media_type !== 'photo' || !current.media_url) return
+    if (current.media_url !== photoSrc && isMemoryImageCached(current.media_url)) {
+      setPhotoLoaded(true)
     }
-  }, [open, index, memories])
+  }, [open, current.media_url, current.media_type, photoSrc])
 
   const hasPrev = index > 0
   const hasNext = index < memories.length - 1
@@ -300,22 +320,30 @@ export function MemoryViewer({
               <div className="flex-1 min-h-0 flex items-center justify-center bg-secondary/30 p-4 lg:p-6 relative">
                 {current.media_type === 'photo' && (
                   <>
-                    {(current.thumb_url ?? current.media_url) && !photoLoaded && (
+                    {placeholderSrc && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={current.thumb_url ?? current.media_url}
+                        src={placeholderSrc}
                         alt=""
                         aria-hidden
-                        className="absolute max-h-full max-w-full object-contain rounded-lg blur-md scale-105 opacity-60"
+                        className={cn(
+                          'absolute max-h-full max-w-full object-contain rounded-lg transition-opacity duration-300',
+                          photoLoaded ? 'opacity-0' : 'opacity-100'
+                        )}
                       />
                     )}
                     {!photoLoaded && (
-                      <Loader2 className="absolute h-8 w-8 animate-spin text-indigo-500/70" />
+                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full bg-background/85 border border-border/60 text-xs text-muted-foreground shadow-sm">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-500 shrink-0" />
+                        {t('common.loading')}
+                      </div>
                     )}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={current.media_url}
                       alt={current.title || ''}
+                      fetchPriority="high"
+                      decoding="async"
                       onLoad={() => setPhotoLoaded(true)}
                       className={cn(
                         'relative max-h-full max-w-full object-contain rounded-lg transition-opacity duration-300',

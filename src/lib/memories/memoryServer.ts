@@ -6,6 +6,8 @@ import type { MemoryEntry, UserRole } from '@/types/database'
 
 const SIGNED_URL_TTL = 60 * 60
 const THUMB_TRANSFORM = { width: 480, height: 480, resize: 'cover' as const, quality: 75 }
+/** Viewer-sized transform — much faster than downloading multi-MB originals. */
+const VIEWER_TRANSFORM = { width: 1920, height: 1920, resize: 'contain' as const, quality: 82 }
 
 function thumbStoragePath(storagePath: string): string {
   const parts = storagePath.split('/')
@@ -37,9 +39,16 @@ export async function attachSignedUrls(
 
   const signed = await Promise.all(
     entries.map(async (entry) => {
-      const [{ data: full, error: fullErr }, thumbPath] = await Promise.all([
+      const isPhoto = entry.media_type === 'photo'
+      const thumbPath = isPhoto ? thumbStoragePath(entry.storage_path) : null
+
+      const [{ data: full, error: fullErr }, { data: display }] = await Promise.all([
         supabase.storage.from(MEMORY_BUCKET).createSignedUrl(entry.storage_path, SIGNED_URL_TTL),
-        Promise.resolve(entry.media_type === 'photo' ? thumbStoragePath(entry.storage_path) : null),
+        isPhoto
+          ? supabase.storage.from(MEMORY_BUCKET).createSignedUrl(entry.storage_path, SIGNED_URL_TTL, {
+              transform: VIEWER_TRANSFORM,
+            })
+          : Promise.resolve({ data: null, error: null }),
       ])
 
       if (fullErr || !full?.signedUrl) return null
@@ -59,10 +68,12 @@ export async function attachSignedUrls(
         }
       }
 
+      const viewerUrl = isPhoto ? (display?.signedUrl ?? full.signedUrl) : full.signedUrl
+
       return {
         ...entry,
-        media_url: full.signedUrl,
-        thumb_url: thumbUrl ?? full.signedUrl,
+        media_url: viewerUrl,
+        thumb_url: thumbUrl ?? (isPhoto ? viewerUrl : full.signedUrl),
         author_name: authorNames?.get(entry.created_by) ?? null,
       }
     })

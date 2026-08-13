@@ -32,6 +32,7 @@ import { MemoryAlbumUnlockDialog, getAlbumPassword } from '@/components/memories
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
+import { preloadMemoryNeighbors } from '@/lib/memories/memoryImagePreload'
 import type { MemoryAlbum, MemoryMediaType } from '@/types/database'
 import { cn } from '@/lib/utils'
 
@@ -145,6 +146,7 @@ export default function MemoriesPage() {
   }, [hasMore, loadMore])
 
   const openViewer = (list: MemoryWithUrl[], index: number) => {
+    preloadMemoryNeighbors(list, index)
     setViewerList(list)
     setViewerIndex(index)
     setViewerOpen(true)

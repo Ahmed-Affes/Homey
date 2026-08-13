@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import { Badge } from '@/components/ui/badge'
+import { preloadMemoryImage } from '@/lib/memories/memoryImagePreload'
 
 interface MemoryGridProps {
   memories: MemoryWithUrl[]
@@ -29,6 +30,12 @@ export function MemoryGrid({ memories, onSelect, className }: MemoryGridProps) {
         <button
           key={memory.id}
           type="button"
+          onPointerEnter={() => {
+            if (memory.media_type === 'photo') void preloadMemoryImage(memory.media_url)
+          }}
+          onPointerDown={() => {
+            if (memory.media_type === 'photo') void preloadMemoryImage(memory.media_url)
+          }}
           onClick={() => onSelect(index)}
           className="group studio-panel p-2 text-left overflow-hidden hover:border-indigo-500/30 hover:shadow-md transition-all"
         >

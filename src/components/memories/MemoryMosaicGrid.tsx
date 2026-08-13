@@ -4,6 +4,7 @@ import { Film, Mic, Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { MemoryWithUrl } from '@/lib/memories/memoryHelpers'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import { preloadMemoryImage } from '@/lib/memories/memoryImagePreload'
 
 interface MemoryMosaicGridProps {
   memories: MemoryWithUrl[]
@@ -45,6 +46,12 @@ export function MemoryMosaicGrid({ memories, onSelect, className }: MemoryMosaic
         <button
           key={memory.id}
           type="button"
+          onPointerEnter={() => {
+            if (memory.media_type === 'photo') void preloadMemoryImage(memory.media_url)
+          }}
+          onPointerDown={() => {
+            if (memory.media_type === 'photo') void preloadMemoryImage(memory.media_url)
+          }}
           onClick={() => onSelect(index)}
           className={cn(
             'group relative overflow-hidden rounded-xl border border-border/60 bg-secondary/30 text-left',
