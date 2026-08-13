@@ -1,22 +1,14 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { isSignupRole } from '@/lib/roles'
-import type { UserRole } from '@/types/database'
+import type { SignupRole } from '@/lib/roles'
+import { resolveInviteByCode } from '@/lib/invitesServer'
 
-/** POST — save family role after Google OAuth or onboarding */
+/** POST — assign role after OAuth: Parent by default, or role locked to invite token */
 export async function POST(request: Request) {
   try {
-    const body = await request.json()
-    const role = body?.role as string
-
-    if (!isSignupRole(role)) {
-      return NextResponse.json({ error: 'Invalid role. Choose Parent/Admin, Adult, or Child/Teen.' }, { status: 400 })
-    }
-
-    if (role === 'owner' as string) {
-      return NextResponse.json({ error: 'Invalid role.' }, { status: 400 })
-    }
+    const body = await request.json().catch(() => ({}))
+    const inviteToken = typeof body?.inviteToken === 'string' ? body.inviteToken.trim() : ''
 
     const serverSupabase = await createClient()
     const { data: { user } } = await serverSupabase.auth.getUser()
@@ -25,6 +17,17 @@ export async function POST(request: Request) {
     }
 
     const admin = createAdminClient()
+
+    let role: SignupRole = 'admin'
+
+    if (inviteToken) {
+      const resolved = await resolveInviteByCode(admin, inviteToken)
+      if (!resolved) {
+        return NextResponse.json({ error: 'Invalid or expired invite link.' }, { status: 400 })
+      }
+      role = resolved.inviteRole
+    }
+
     const fullName =
       user.user_metadata?.full_name ||
       user.user_metadata?.name ||
@@ -61,7 +64,6 @@ export async function POST(request: Request) {
         .single()
 
       if (error) {
-        // Column may not exist yet — try role only + metadata flag
         if (error.message.includes('role_setup_complete')) {
           const { data: fallback, error: fallbackErr } = await admin
             .from('profiles')
