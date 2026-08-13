@@ -9,6 +9,7 @@ const PROTECTED_ROUTES = [
   '/calendar',
   '/lists',
   '/family',
+  '/memories',
   '/settings',
   '/profile',
   '/notifications',

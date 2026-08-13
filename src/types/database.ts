@@ -203,3 +203,18 @@ export interface Document {
   uploaded_by: string | null
   created_at: string
 }
+
+export type MemoryMediaType = 'photo' | 'video' | 'audio'
+
+export interface MemoryEntry {
+  id: string
+  household_id: string
+  created_by: string
+  media_type: MemoryMediaType
+  storage_path: string
+  title: string | null
+  caption: string | null
+  memory_date: string
+  created_at: string
+  updated_at: string
+}

@@ -1,0 +1,92 @@
+import { NextResponse } from 'next/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import {
+  attachSignedUrls,
+  canManageMemory,
+  deleteMemoryStorage,
+  getMemoryAuthContext,
+} from '@/lib/memories/memoryServer'
+import type { UserRole } from '@/types/database'
+
+type RouteContext = { params: Promise<{ id: string }> }
+
+export async function PATCH(request: Request, context: RouteContext) {
+  try {
+    const ctx = await getMemoryAuthContext()
+    if (!ctx) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+
+    const { id } = await context.params
+    const { supabase, user, profile } = ctx
+
+    const { data: existing } = await supabase
+      .from('memory_entries')
+      .select('*')
+      .eq('id', id)
+      .eq('household_id', profile.household_id)
+      .maybeSingle()
+
+    if (!existing) return NextResponse.json({ error: 'Memory not found' }, { status: 404 })
+    if (!canManageMemory(existing, user.id, profile.role as UserRole)) {
+      return NextResponse.json({ error: 'You cannot edit this memory' }, { status: 403 })
+    }
+
+    const body = await request.json()
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() }
+    if (typeof body.title === 'string') updates.title = body.title.trim() || null
+    if (typeof body.caption === 'string') updates.caption = body.caption.trim() || null
+    if (body.memoryDate) {
+      const d = new Date(body.memoryDate)
+      if (!Number.isNaN(d.getTime())) updates.memory_date = d.toISOString().slice(0, 10)
+    }
+
+    const admin = createAdminClient()
+    const { data: row, error } = await admin
+      .from('memory_entries')
+      .update(updates)
+      .eq('id', id)
+      .select('*')
+      .single()
+
+    if (error) throw error
+    const [memory] = await attachSignedUrls(supabase, [row], new Map([[user.id, profile.full_name]]))
+    return NextResponse.json({ memory })
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Failed to update memory' },
+      { status: 500 }
+    )
+  }
+}
+
+export async function DELETE(_request: Request, context: RouteContext) {
+  try {
+    const ctx = await getMemoryAuthContext()
+    if (!ctx) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+
+    const { id } = await context.params
+    const { supabase, user, profile } = ctx
+
+    const { data: existing } = await supabase
+      .from('memory_entries')
+      .select('*')
+      .eq('id', id)
+      .eq('household_id', profile.household_id)
+      .maybeSingle()
+
+    if (!existing) return NextResponse.json({ error: 'Memory not found' }, { status: 404 })
+    if (!canManageMemory(existing, user.id, profile.role as UserRole)) {
+      return NextResponse.json({ error: 'You cannot delete this memory' }, { status: 403 })
+    }
+
+    const admin = createAdminClient()
+    await admin.from('memory_entries').delete().eq('id', id)
+    await deleteMemoryStorage(existing.storage_path)
+
+    return NextResponse.json({ success: true })
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Failed to delete memory' },
+      { status: 500 }
+    )
+  }
+}

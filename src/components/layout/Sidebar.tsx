@@ -11,6 +11,7 @@ import {
   ChefHat,
   ListTodo,
   Users,
+  BookHeart,
   Settings,
   Home,
   LogOut,
@@ -53,6 +54,7 @@ const NAV_SECTIONS = [
     id: 'household',
     labelKey: 'navSection.household',
     items: [
+      { key: 'nav.memories', href: '/memories', icon: BookHeart },
       { key: 'nav.family', href: '/family', icon: Users },
       { key: 'nav.settings', href: '/settings', icon: Settings },
     ],

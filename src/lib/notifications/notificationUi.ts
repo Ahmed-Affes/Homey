@@ -8,6 +8,7 @@ import {
   Trophy,
   UserPlus,
   UtensilsCrossed,
+  BookHeart,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -27,6 +28,7 @@ export function notificationVisual(type: string): {
   if (type === 'message.new') return { icon: MessageSquare, tone: 'indigo' }
   if (type === 'points.earned') return { icon: Trophy, tone: 'amber' }
   if (type === 'rewards.announced') return { icon: Trophy, tone: 'amber' }
+  if (type.startsWith('memory.')) return { icon: BookHeart, tone: 'amber' }
   return { icon: Bell, tone: 'slate' }
 }
 
