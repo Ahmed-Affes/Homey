@@ -586,6 +586,7 @@ export const ar: MessageTree = {
     ingredientName: 'مكوّن',
     saved: 'تم التخطيط!',
     updated: 'تم التحديث',
+    slotTaken: 'هذا الموعد مخطط مسبقاً — اطلب من أحد الوالدين تعديله.',
     failedSave: 'فشل الحفظ',
     wishAdded: 'تمت إضافة الأمنية!',
     failedWish: 'فشل',

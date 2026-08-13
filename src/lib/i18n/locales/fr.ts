@@ -586,6 +586,7 @@ export const fr: MessageTree = {
     ingredientName: 'Ingrédient',
     saved: 'Repas planifié !',
     updated: 'Repas mis à jour',
+    slotTaken: 'Ce créneau est déjà planifié — demandez à un parent de le modifier.',
     failedSave: 'Échec',
     wishAdded: 'Envie ajoutée !',
     failedWish: 'Échec',

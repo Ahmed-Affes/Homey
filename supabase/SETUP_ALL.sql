@@ -424,6 +424,11 @@ alter table meal_wishes
 drop policy if exists "Household members can view meal plans" on meal_plans;
 drop policy if exists "Household members can manage meal plans" on meal_plans;
 
+drop policy if exists "Household members can view meal plans" on meal_plans;
+create policy "Household members can view meal plans"
+  on meal_plans for select
+  using (is_household_member(household_id));
+
 drop policy if exists "Household members can insert meal plans" on meal_plans;
 create policy "Household members can insert meal plans"
   on meal_plans for insert

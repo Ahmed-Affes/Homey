@@ -268,8 +268,8 @@ export function DashboardBento({
           {activities.length === 0 ? (
             <p className="text-xs text-muted-foreground text-center py-4 flex-1 flex items-center justify-center">{t('dashboard.activityHint')}</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 flex-1 content-start">
-              {activities.slice(0, 4).map((a) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 content-start">
+              {activities.slice(0, 6).map((a) => (
                 <div key={a.id} className="interactive-row p-2.5 text-[11px]">
                   <p className="font-medium truncate">{a.title}</p>
                   <p className="text-muted-foreground font-mono mt-0.5">{new Date(a.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>

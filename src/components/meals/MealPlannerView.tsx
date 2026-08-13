@@ -279,35 +279,45 @@ export function MealPlannerView() {
     setSubmitting(true)
     try {
       const chef = chefId !== 'unassigned' ? chefId : null
-      const payload = {
-        household_id: currentHousehold.id,
+      const baseFields = {
         meal_date: selectedDate,
         meal_type: mealType,
         dish_name: dishName.trim(),
         notes: notes.trim() || null,
         chef_id: chef,
         requested_by: planFromWish?.user_id ?? editing?.requested_by ?? null,
-        status: editing?.status ?? 'planned',
+        status: editing?.status ?? ('planned' as const),
         ingredients,
-        created_by: editing?.created_by ?? userProfile.user_id,
       }
 
       if (editing) {
-        const { error } = await supabase.from('meal_plans').update(payload).eq('id', editing.id)
+        const { error } = await supabase.from('meal_plans').update(baseFields).eq('id', editing.id)
         if (error) throw error
         toast.success(t('meals.updated'))
       } else {
-        const { error } = await supabase.from('meal_plans').upsert(payload, {
-          onConflict: 'household_id,meal_date,meal_type',
-        })
-        if (error) throw error
-        toast.success(t('meals.saved'))
-        void emitNotification({
-          householdId: currentHousehold.id,
-          type: 'meal.planned',
-          metadata: { title: dishName.trim(), actor: userProfile.full_name ?? 'Someone' },
-          link: '/meals',
-        })
+        const existing = plans.find((p) => p.meal_date === selectedDate && p.meal_type === mealType)
+        if (existing) {
+          if (!canManageMealPlan(existing, userProfile.user_id, userProfile.role)) {
+            throw new Error(t('meals.slotTaken'))
+          }
+          const { error } = await supabase.from('meal_plans').update(baseFields).eq('id', existing.id)
+          if (error) throw error
+          toast.success(t('meals.updated'))
+        } else {
+          const { error } = await supabase.from('meal_plans').insert({
+            ...baseFields,
+            household_id: currentHousehold.id,
+            created_by: userProfile.user_id,
+          })
+          if (error) throw error
+          toast.success(t('meals.saved'))
+          void emitNotification({
+            householdId: currentHousehold.id,
+            type: 'meal.planned',
+            metadata: { title: dishName.trim(), actor: userProfile.full_name ?? 'Someone' },
+            link: '/meals',
+          })
+        }
       }
 
       if (chef && chef !== editing?.chef_id) {

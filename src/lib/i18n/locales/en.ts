@@ -594,6 +594,7 @@ export const en = {
     ingredientName: 'Ingredient',
     saved: 'Meal planned!',
     updated: 'Meal updated',
+    slotTaken: 'This meal slot is already planned — ask a parent to edit it.',
     failedSave: 'Failed to save meal',
     wishAdded: 'Wish added!',
     failedWish: 'Failed to add wish',
