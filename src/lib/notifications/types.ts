@@ -37,6 +37,13 @@ export interface NotificationMetadata {
   item?: string
   list?: string
   points?: number
+  taskId?: string
+  eventId?: string
+  memoryId?: string
+  listId?: string
+  mealDate?: string
+  mealType?: string
+  dmUserId?: string
   [key: string]: string | number | undefined
 }
 

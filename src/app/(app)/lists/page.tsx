@@ -103,7 +103,7 @@ export default function ListsPage() {
       void emitNotification({
         householdId: currentHousehold.id,
         type: 'list.created',
-        metadata: { title: newList.title },
+        metadata: { title: newList.title, listId: newList.id },
       })
       setTitle('')
       setType('shopping')

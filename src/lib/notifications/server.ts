@@ -2,6 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import webpush from 'web-push'
 import type { NotificationMetadata, NotificationType } from './types'
 import { NOTIFICATION_LINKS } from './types'
+import { buildNotificationLink } from './buildLink'
 import { translateNotificationType, DEFAULT_LOCALE } from '@/lib/i18n'
 
 export interface EmitNotificationInput {
@@ -98,7 +99,7 @@ export async function emitHouseholdNotification(input: EmitNotificationInput) {
         .filter((id) => id !== actorUserId && !excludeUserIds.includes(id)) || []
   }
 
-  const resolvedLink = link || NOTIFICATION_LINKS[type] || '/dashboard'
+  const resolvedLink = link || buildNotificationLink(type, meta)
 
   const rows = recipientIds.map((userId) => {
     const title = translateNotificationType(DEFAULT_LOCALE, type, meta as Record<string, string | number>)

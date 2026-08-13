@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   BookHeart,
   CalendarClock,
@@ -43,6 +44,8 @@ type AlbumListItem = MemoryAlbum & { requires_password?: boolean }
 
 export default function MemoriesPage() {
   const { t, locale } = useTranslation()
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const { userProfile, members, currentHousehold } = useHouseholdStore()
   const [uploadOpen, setUploadOpen] = useState(false)
   const [createAlbumOpen, setCreateAlbumOpen] = useState(false)
@@ -114,6 +117,21 @@ export default function MemoriesPage() {
     sort: sortOrder,
     onAlbumLocked: handleAlbumLocked,
   })
+
+  const memoryIdParam = searchParams.get('memory')
+
+  useEffect(() => {
+    if (!memoryIdParam) return
+    void (async () => {
+      const memory = await fetchMemoryById(memoryIdParam)
+      if (memory) {
+        setViewerList([memory])
+        setViewerIndex(0)
+        setViewerOpen(true)
+        router.replace('/memories', { scroll: false })
+      }
+    })()
+  }, [memoryIdParam, fetchMemoryById, router])
 
   const userIdRef = useRef(userProfile?.user_id)
   userIdRef.current = userProfile?.user_id

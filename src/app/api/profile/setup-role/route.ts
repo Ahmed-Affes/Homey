@@ -14,6 +14,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid role. Choose Parent/Admin, Adult, or Child/Teen.' }, { status: 400 })
     }
 
+    if (role === 'owner' as string) {
+      return NextResponse.json({ error: 'Invalid role.' }, { status: 400 })
+    }
+
     const serverSupabase = await createClient()
     const { data: { user } } = await serverSupabase.auth.getUser()
     if (!user) {
@@ -27,11 +31,17 @@ export async function POST(request: Request) {
       user.email?.split('@')[0] ||
       'Member'
 
-    const { data: existing } = await admin
+    const { data: existingProfile } = await admin
       .from('profiles')
-      .select('id, household_id, full_name')
+      .select('id, household_id, full_name, role_setup_complete')
       .eq('user_id', user.id)
       .maybeSingle()
+
+    const existing = existingProfile
+
+    if (existing?.role_setup_complete === true) {
+      return NextResponse.json({ error: 'Your role is already set and cannot be changed here.' }, { status: 403 })
+    }
 
     const profilePayload: Record<string, unknown> = {
       user_id: user.id,

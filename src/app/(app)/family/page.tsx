@@ -4,12 +4,13 @@ import { useState } from 'react'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { createClient } from '@/lib/supabase/client'
 import { copyToClipboard } from '@/lib/utils/clipboard'
-import { isOwner, canRemoveMembers, canPromoteChildToAdult } from '@/lib/roles'
+import { isOwner, canRemoveMembers, canPromoteChildToAdult, canManageHousehold } from '@/lib/roles'
 import { toast } from 'sonner'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { FamilyRosterView } from '@/components/family/FamilyRosterView'
 import { useTranslation } from '@/components/providers/I18nProvider'
+import type { InviteRole } from '@/lib/invites'
 
 export default function FamilyPage() {
   const supabase = createClient()
@@ -18,6 +19,7 @@ export default function FamilyPage() {
   const [regenerating, setRegenerating] = useState(false)
   const [kickingId, setKickingId] = useState<string | null>(null)
   const [promotingId, setPromotingId] = useState<string | null>(null)
+  const [copyingRole, setCopyingRole] = useState<InviteRole | null>(null)
 
   const handleCopyCode = async () => {
     if (!currentHousehold?.invite_code) return
@@ -26,12 +28,29 @@ export default function FamilyPage() {
     else toast.info(t('family.inviteCode', { code: currentHousehold.invite_code }))
   }
 
-  const handleCopyLink = async () => {
-    if (!currentHousehold?.invite_code) return
-    const link = `${window.location.origin}/invite/${currentHousehold.invite_code}`
-    const ok = await copyToClipboard(link)
-    if (ok) toast.success(t('family.linkCopied'))
-    else toast.info(t('family.inviteLink', { link }))
+  const handleCopyRoleLink = async (role: InviteRole) => {
+    if (!canManageHousehold(userProfile?.role)) {
+      toast.error(t('family.onlyParentsInvite'))
+      return
+    }
+    setCopyingRole(role)
+    try {
+      const res = await fetch('/api/household/invite-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || 'Failed to create invite link')
+      const link = `${window.location.origin}/invite/${json.token}`
+      const ok = await copyToClipboard(link)
+      if (ok) toast.success(t('family.roleLinkCopied'))
+      else toast.info(link)
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('family.failedRoleLink'))
+    } finally {
+      setCopyingRole(null)
+    }
   }
 
   const actorRole = userProfile?.role
@@ -125,7 +144,8 @@ export default function FamilyPage() {
           onPromoteToAdult={canPromoteChildren ? handlePromoteToAdult : undefined}
           regenerating={regenerating}
           onCopyCode={handleCopyCode}
-          onCopyLink={handleCopyLink}
+          onCopyRoleLink={handleCopyRoleLink}
+          copyingRole={copyingRole}
           onRegenerate={handleRegenerateCode}
         />
       </div>

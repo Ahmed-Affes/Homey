@@ -16,6 +16,7 @@ import {
   needsRoleSetup,
   type SignupRole,
 } from '@/lib/roles'
+import { parseInviteRedirect, type InviteRole } from '@/lib/invites'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 
 export function RoleSetupForm() {
@@ -25,9 +26,12 @@ export function RoleSetupForm() {
   const supabase = createClient()
   const { setUserProfile } = useHouseholdStore()
 
-  const [signupRole, setSignupRole] = useState<SignupRole>('admin')
+  const [signupRole, setSignupRole] = useState<SignupRole>('member')
+  const [forcedInviteRole, setForcedInviteRole] = useState<InviteRole | null>(null)
   const [loading, setLoading] = useState(false)
   const [checking, setChecking] = useState(true)
+
+  const inviteToken = parseInviteRedirect(next)
 
   useEffect(() => {
     async function loadProfile() {
@@ -55,6 +59,15 @@ export function RoleSetupForm() {
           setSignupRole(user.user_metadata.role)
         }
         if (profile) setUserProfile(profile)
+
+        if (inviteToken) {
+          const res = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}`)
+          const json = await res.json()
+          if (res.ok && json.inviteRole) {
+            setForcedInviteRole(json.inviteRole)
+            setSignupRole(json.inviteRole)
+          }
+        }
       } finally {
         setChecking(false)
       }
@@ -69,7 +82,7 @@ export function RoleSetupForm() {
       const res = await fetch('/api/profile/setup-role', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: signupRole }),
+        body: JSON.stringify({ role: forcedInviteRole ?? signupRole }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Failed to save your role')
@@ -104,27 +117,36 @@ export function RoleSetupForm() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
           <Label className="text-xs font-medium">Your role in the family</Label>
-          <Select value={signupRole} onValueChange={(val) => val && setSignupRole(val as SignupRole)}>
-            <SelectTrigger className="h-10 rounded-lg">
-              <SelectValue placeholder="Select your role">{getSignupRoleLabel(signupRole)}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {SIGNUP_ROLE_OPTIONS.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {forcedInviteRole ? (
+            <div className="h-10 rounded-lg border border-border bg-secondary/50 flex items-center px-3 text-sm font-medium">
+              {getSignupRoleLabel(forcedInviteRole)}
+              <span className="ml-2 text-[10px] text-muted-foreground">(set by invite link)</span>
+            </div>
+          ) : (
+            <Select value={signupRole} onValueChange={(val) => val && setSignupRole(val as SignupRole)}>
+              <SelectTrigger className="h-10 rounded-lg">
+                <SelectValue placeholder="Select your role">{getSignupRoleLabel(signupRole)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {SIGNUP_ROLE_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <p className="text-[10px] text-muted-foreground leading-relaxed">
-            {getSignupRoleHint(signupRole)}
+            {getSignupRoleHint(forcedInviteRole ?? signupRole)}
           </p>
-          <p className="text-[10px] text-muted-foreground leading-relaxed flex items-start gap-1.5">
-            <Crown className="h-3 w-3 text-amber-500 shrink-0 mt-0.5" />
-            <span>
-              <strong className="text-foreground font-medium">Parent</strong> (household lead) is assigned automatically when you create a new household on the dashboard.
-            </span>
-          </p>
+          {!forcedInviteRole && (
+            <p className="text-[10px] text-muted-foreground leading-relaxed flex items-start gap-1.5">
+              <Crown className="h-3 w-3 text-amber-500 shrink-0 mt-0.5" />
+              <span>
+                <strong className="text-foreground font-medium">Parent</strong> (household lead) is assigned automatically when you create a new household on the dashboard.
+              </span>
+            </p>
+          )}
         </div>
 
         <Button type="submit" disabled={loading} className="w-full h-10 teal-btn-primary font-semibold rounded-lg gap-2">

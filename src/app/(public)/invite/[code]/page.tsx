@@ -1,25 +1,36 @@
 'use client'
 
 import { useEffect, useState, use } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
-import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import { Home, Loader2, UserPlus, Users, ArrowRight, AlertCircle, LogIn, UserCheck } from 'lucide-react'
-import { Household } from '@/types/database'
+import { Loader2, UserPlus, Users, ArrowRight, AlertCircle, LogIn, UserCheck } from 'lucide-react'
 import { AuthLayout } from '@/components/auth/AuthLayout'
-import Link from 'next/link'
+import { Badge } from '@/components/ui/badge'
+import { getSignupRoleLabel } from '@/lib/roles'
+import type { InviteRole } from '@/lib/invites'
+import { useTranslation } from '@/components/providers/I18nProvider'
+
+interface InviteHousehold {
+  id: string
+  name: string
+  invite_code: string
+  owner_id: string | null
+}
 
 export default function InvitePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params)
   const router = useRouter()
+  const { t } = useTranslation()
   const supabase = createClient()
   const { setCurrentHousehold, setUserProfile, setMembers } = useHouseholdStore()
 
-  const [household, setHousehold] = useState<Household | null>(null)
-  const [currentUser, setCurrentUser] = useState<any | null>(null)
+  const [household, setHousehold] = useState<InviteHousehold | null>(null)
+  const [inviteRole, setInviteRole] = useState<InviteRole | null>(null)
+  const [currentUser, setCurrentUser] = useState<{ id: string } | null>(null)
   const [isAlreadyMember, setIsAlreadyMember] = useState(false)
   const [loading, setLoading] = useState(true)
   const [joining, setJoining] = useState(false)
@@ -33,12 +44,12 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
 
       try {
         const cleanCode = decodeURIComponent(code).trim()
-
         const res = await fetch(`/api/invite/${encodeURIComponent(cleanCode)}`, { cache: 'no-store' })
         const json = await res.json()
 
         if (json.household) {
           setHousehold(json.household)
+          if (json.inviteRole) setInviteRole(json.inviteRole)
 
           const { data: { user } } = await supabase.auth.getUser()
           if (user) {
@@ -69,17 +80,17 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
       }
     }
     fetchHouseholdAndUser()
-  }, [code])
+  }, [code, supabase])
 
   const handleJoin = async () => {
     if (!currentUser) {
-      toast.info('You must have a Homey account before accepting an invitation.')
+      toast.info(t('invite.accountRequired'))
       router.push(`/login?redirectTo=/invite/${code}`)
       return
     }
 
     if (isAlreadyMember) {
-      toast.error('You cannot accept an invitation to a household you are already in.')
+      toast.error(t('invite.alreadyMember'))
       return
     }
 
@@ -87,29 +98,23 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
 
     setJoining(true)
     try {
-      const res = await fetch(`/api/invite/${encodeURIComponent(code)}`, {
-        method: 'POST',
-      })
+      const res = await fetch(`/api/invite/${encodeURIComponent(code)}`, { method: 'POST' })
       const json = await res.json()
 
       if (!res.ok || json.error) {
-        toast.error(json.error || 'Failed to join household')
+        toast.error(json.error || t('invite.failedJoin'))
         return
       }
 
-      if (json.updatedProfile) {
-        setUserProfile(json.updatedProfile)
-      }
-      if (json.members) {
-        setMembers(json.members)
-      }
+      if (json.updatedProfile) setUserProfile(json.updatedProfile)
+      if (json.members) setMembers(json.members)
       setCurrentHousehold(json.household || household)
 
-      toast.success(`Successfully joined ${json.household?.name || household.name}!`)
+      toast.success(t('invite.joined', { name: json.household?.name || household.name }))
       router.push('/dashboard')
       router.refresh()
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to join household')
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : t('invite.failedJoin'))
     } finally {
       setJoining(false)
     }
@@ -119,7 +124,7 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
         <div className="flex items-center gap-2 text-slate-400 font-medium">
-          <Loader2 className="h-5 w-5 animate-spin text-teal-500" /> Verifying household invitation...
+          <Loader2 className="h-5 w-5 animate-spin text-teal-500" /> {t('invite.verifying')}
         </div>
       </div>
     )
@@ -127,84 +132,75 @@ export default function InvitePage({ params }: { params: Promise<{ code: string 
 
   return (
     <AuthLayout
-      title={household ? `You're Invited!` : 'Invalid Invitation'}
-      subtitle={household ? `Join "${household.name}" on Homey Family OS` : `This invite code (${code}) is invalid or expired.`}
+      title={household ? t('invite.title') : t('invite.invalidTitle')}
+      subtitle={household ? t('invite.subtitle', { name: household.name }) : t('invite.invalidSubtitle', { code })}
     >
-      <Card className="w-full studio-panel text-slate-900 dark:text-slate-100 shadow-2xl rounded-3xl p-6 text-center space-y-6 bg-white/95 dark:bg-slate-900/95 border-slate-200 dark:border-slate-800">
+      <div className="w-full studio-panel text-foreground shadow-2xl rounded-3xl p-6 text-center space-y-6 bg-card/95 border-border">
         <div className="mx-auto h-16 w-16 rounded-3xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-teal-500/30 text-white">
           <Users className="h-8 w-8" />
         </div>
 
         {household ? (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
-              <span className="text-[10px] uppercase font-black tracking-wider text-teal-600 dark:text-teal-400">TARGET HOUSEHOLD</span>
-              <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">{household.name}</h3>
-              <span className="text-xs font-mono text-slate-500 dark:text-slate-400 block font-bold">Invite Code: {household.invite_code}</span>
+            <div className="p-4 rounded-2xl bg-secondary/50 border border-border space-y-2">
+              <span className="text-[10px] uppercase font-black tracking-wider text-teal-600 dark:text-teal-400">{t('invite.targetHousehold')}</span>
+              <h3 className="text-xl font-extrabold">{household.name}</h3>
+              {inviteRole ? (
+                <Badge variant="secondary" className="text-xs capitalize">
+                  {t('invite.joinAs', { role: getSignupRoleLabel(inviteRole) })}
+                </Badge>
+              ) : null}
             </div>
 
-            {/* Account Requirement Warning / Notice */}
             {!currentUser && (
-              <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs font-medium text-left flex items-start gap-2.5">
-                <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-xs font-medium text-left flex items-start gap-2.5">
+                <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
                 <div>
-                  <strong className="font-extrabold block text-amber-900 dark:text-amber-200">Account Required</strong>
-                  You must have a Homey account before accepting this invitation. Please log in to your account or create a new one first.
+                  <strong className="font-extrabold block">{t('invite.accountRequiredTitle')}</strong>
+                  {t('invite.accountRequired')}
                 </div>
               </div>
             )}
 
-            {/* Already Member Notice */}
             {isAlreadyMember && (
-              <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-xs font-medium text-left flex items-start gap-2.5">
-                <UserCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-medium text-left flex items-start gap-2.5">
+                <UserCheck className="h-5 w-5 shrink-0 mt-0.5" />
                 <div>
-                  <strong className="font-extrabold block text-emerald-900 dark:text-emerald-200">Already a Member</strong>
-                  You are already a member of <strong>{household.name}</strong>. You cannot send or accept an invitation to yourself!
+                  <strong className="font-extrabold block">{t('invite.alreadyMemberTitle')}</strong>
+                  {t('invite.alreadyMemberDesc', { name: household.name })}
                 </div>
               </div>
             )}
 
             {isAlreadyMember ? (
-              <Button
-                onClick={() => router.push('/dashboard')}
-                className="w-full h-12 teal-btn-primary text-white font-extrabold rounded-2xl shadow-xl gap-2 text-base"
-              >
-                Go to Dashboard <ArrowRight className="h-5 w-5" />
+              <Button onClick={() => router.push('/dashboard')} className="w-full h-12 teal-btn-primary font-extrabold rounded-2xl gap-2">
+                {t('invite.goDashboard')} <ArrowRight className="h-5 w-5" />
               </Button>
             ) : currentUser ? (
-              <Button
-                onClick={handleJoin}
-                disabled={joining}
-                className="w-full h-12 teal-btn-primary text-white font-extrabold rounded-2xl shadow-xl gap-2 text-base"
-              >
-                {joining ? <Loader2 className="h-5 w-5 animate-spin" /> : <><UserPlus className="h-5 w-5" /> Accept & Join Household <ArrowRight className="h-5 w-5" /></>}
+              <Button onClick={handleJoin} disabled={joining} className="w-full h-12 teal-btn-primary font-extrabold rounded-2xl gap-2">
+                {joining ? <Loader2 className="h-5 w-5 animate-spin" /> : <><UserPlus className="h-5 w-5" /> {t('invite.acceptJoin')} <ArrowRight className="h-5 w-5" /></>}
               </Button>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <Link href={`/login?redirectTo=/invite/${code}`} className="w-full">
-                  <Button variant="outline" className="w-full h-11 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-extrabold rounded-2xl gap-2 text-xs">
-                    <LogIn className="h-4 w-4 text-teal-600 dark:text-teal-400" /> Log In First
+                  <Button variant="outline" className="w-full h-11 font-extrabold rounded-2xl gap-2 text-xs">
+                    <LogIn className="h-4 w-4" /> {t('invite.logInFirst')}
                   </Button>
                 </Link>
                 <Link href={`/register?redirectTo=/invite/${code}`} className="w-full">
-                  <Button className="w-full h-11 teal-btn-primary text-white font-extrabold rounded-2xl shadow-md gap-2 text-xs">
-                    <UserPlus className="h-4 w-4" /> Create Account
+                  <Button className="w-full h-11 teal-btn-primary font-extrabold rounded-2xl gap-2 text-xs">
+                    <UserPlus className="h-4 w-4" /> {t('invite.createAccount')}
                   </Button>
                 </Link>
               </div>
             )}
           </div>
         ) : (
-          <Button
-            onClick={() => router.push('/dashboard')}
-            variant="outline"
-            className="w-full h-12 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold rounded-2xl"
-          >
-            Go to Dashboard
+          <Button onClick={() => router.push('/dashboard')} variant="outline" className="w-full h-12 font-bold rounded-2xl">
+            {t('invite.goDashboard')}
           </Button>
         )}
-      </Card>
+      </div>
     </AuthLayout>
   )
 }

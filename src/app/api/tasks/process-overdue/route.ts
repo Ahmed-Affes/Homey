@@ -68,7 +68,7 @@ export async function POST() {
           actorUserId: user.id,
           actorName: profile.full_name || 'Homey',
           targetUserIds: [a.user_id],
-          metadata: { title: task.title, points: penalty },
+          metadata: { title: task.title, points: penalty, taskId: task.id },
           link: '/tasks',
         })
       }

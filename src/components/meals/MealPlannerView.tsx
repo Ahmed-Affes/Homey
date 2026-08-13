@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
@@ -70,6 +71,7 @@ type WishVoteRow = { wish_id: string; user_id: string }
 
 export function MealPlannerView() {
   const supabase = createClient()
+  const searchParams = useSearchParams()
   const { t } = useTranslation()
   const { currentHousehold, userProfile, members } = useHouseholdStore()
 
@@ -90,6 +92,19 @@ export function MealPlannerView() {
   const [wishMealType, setWishMealType] = useState<MealType>(() => getCurrentMealFocusType())
   const [offeringToCook, setOfferingToCook] = useState(false)
   const [activePanel, setActivePanel] = useState<'schedule' | 'wishes'>('schedule')
+
+  useEffect(() => {
+    const dateParam = searchParams.get('date')
+    const mealParam = searchParams.get('meal') as MealType | null
+    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+      setSelectedDate(dateParam)
+      setWeekAnchor(new Date(`${dateParam}T12:00:00`))
+      setActivePanel('schedule')
+    }
+    if (mealParam && MEAL_TYPES.includes(mealParam)) {
+      setWishMealType(mealParam)
+    }
+  }, [searchParams])
 
   const weekDates = useMemo(() => getWeekDates(weekAnchor), [weekAnchor])
   const weekStart = toDateStr(weekDates[0])
@@ -219,16 +234,14 @@ export function MealPlannerView() {
       void emitNotification({
         householdId: currentHousehold.id,
         type: 'meal.planned',
-        metadata: { title: wish.wish_text.trim(), actor: userProfile.full_name ?? 'Someone' },
-        link: '/meals',
+        metadata: { title: wish.wish_text.trim(), actor: userProfile.full_name ?? 'Someone', mealDate: selectedDate, mealType: wish.meal_type },
       })
       if (chefId && chefId !== userProfile.user_id) {
         void emitNotification({
           householdId: currentHousehold.id,
           type: 'meal.chef_assigned',
-          metadata: { title: wish.wish_text.trim(), name: memberName(chefId), actor: userProfile.full_name ?? 'Someone' },
+          metadata: { title: wish.wish_text.trim(), name: memberName(chefId), actor: userProfile.full_name ?? 'Someone', mealDate: selectedDate, mealType: wish.meal_type },
           targetUserIds: [chefId],
-          link: '/meals',
         })
       }
       void fetchData(true)
@@ -313,8 +326,7 @@ export function MealPlannerView() {
           void emitNotification({
             householdId: currentHousehold.id,
             type: 'meal.planned',
-            metadata: { title: dishName.trim(), actor: userProfile.full_name ?? 'Someone' },
-            link: '/meals',
+            metadata: { title: dishName.trim(), actor: userProfile.full_name ?? 'Someone', mealDate: selectedDate, mealType },
           })
         }
       }
@@ -323,9 +335,8 @@ export function MealPlannerView() {
         void emitNotification({
           householdId: currentHousehold.id,
           type: 'meal.chef_assigned',
-          metadata: { title: dishName.trim(), name: memberName(chef), actor: userProfile.full_name ?? 'Someone' },
+          metadata: { title: dishName.trim(), name: memberName(chef), actor: userProfile.full_name ?? 'Someone', mealDate: selectedDate, mealType },
           targetUserIds: [chef],
-          link: '/meals',
         })
       }
 
@@ -369,9 +380,8 @@ export function MealPlannerView() {
     void emitNotification({
       householdId: currentHousehold!.id,
       type: 'meal.chef_assigned',
-      metadata: { title: plan.dish_name, name: userProfile.full_name ?? 'Someone', actor: userProfile.full_name ?? 'Someone' },
+      metadata: { title: plan.dish_name, name: userProfile.full_name ?? 'Someone', actor: userProfile.full_name ?? 'Someone', mealDate: plan.meal_date, mealType: plan.meal_type },
       excludeUserIds: [userProfile.user_id],
-      link: '/meals',
     })
     setPlans((prev) => prev.map((p) => (p.id === plan.id ? { ...p, chef_id: userProfile.user_id } : p)))
     void fetchData(true)
@@ -412,9 +422,8 @@ export function MealPlannerView() {
       void emitNotification({
         householdId: currentHousehold.id,
         type: 'meal.wish_added',
-        metadata: { title, meal: t(`meals.type.${wishMealType}`), actor: userProfile.full_name ?? 'Someone' },
+        metadata: { title, meal: t(`meals.type.${wishMealType}`), actor: userProfile.full_name ?? 'Someone', mealDate: selectedDate, mealType: wishMealType },
         excludeUserIds: [userProfile.user_id],
-        link: '/meals',
       })
       void fetchData(true)
     } catch (err: unknown) {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -18,6 +18,7 @@ import {
   getSignupRoleLabel,
   type SignupRole,
 } from '@/lib/roles'
+import { parseInviteRedirect, type InviteRole } from '@/lib/invites'
 
 export function RegisterForm() {
   const router = useRouter()
@@ -33,11 +34,35 @@ export function RegisterForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [signupRole, setSignupRole] = useState<SignupRole>('admin')
+  const [signupRole, setSignupRole] = useState<SignupRole>('member')
+  const [forcedInviteRole, setForcedInviteRole] = useState<InviteRole | null>(null)
+  const [loadingInvite, setLoadingInvite] = useState(false)
   const [loading, setLoading] = useState(false)
   const [resending, setResending] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
   const [rateLimitError, setRateLimitError] = useState(false)
+
+  const inviteToken = parseInviteRedirect(redirectTo)
+  const effectiveRole = forcedInviteRole ?? signupRole
+
+  useEffect(() => {
+    if (!inviteToken) return
+    setLoadingInvite(true)
+    void (async () => {
+      try {
+        const res = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}`)
+        const json = await res.json()
+        if (res.ok && json.inviteRole) {
+          setForcedInviteRole(json.inviteRole)
+          setSignupRole(json.inviteRole)
+        }
+      } catch {
+        /* ignore */
+      } finally {
+        setLoadingInvite(false)
+      }
+    })()
+  }, [inviteToken])
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -52,7 +77,7 @@ export function RegisterForm() {
         email,
         password,
         options: {
-          data: { full_name: fullName, role: signupRole, role_setup_complete: true },
+          data: { full_name: fullName, role: effectiveRole, role_setup_complete: true },
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}`,
         },
       })
@@ -210,25 +235,34 @@ export function RegisterForm() {
           )}
           <div className="space-y-1">
             <Label className="text-xs font-medium">Your role in the family</Label>
-            <Select value={signupRole} onValueChange={(val) => val && setSignupRole(val as SignupRole)}>
-              <SelectTrigger className="h-9 rounded-lg">
-                <SelectValue placeholder="Select your role">{getSignupRoleLabel(signupRole)}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {SIGNUP_ROLE_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    <span>{opt.label}</span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {forcedInviteRole ? (
+              <div className="h-9 rounded-lg border border-border bg-secondary/50 flex items-center px-3 text-sm font-medium">
+                {getSignupRoleLabel(forcedInviteRole)}
+                <span className="ml-2 text-[10px] text-muted-foreground">(set by invite link)</span>
+              </div>
+            ) : (
+              <Select value={signupRole} onValueChange={(val) => val && setSignupRole(val as SignupRole)} disabled={loadingInvite}>
+                <SelectTrigger className="h-9 rounded-lg">
+                  <SelectValue placeholder="Select your role">{getSignupRoleLabel(signupRole)}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {SIGNUP_ROLE_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      <span>{opt.label}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             <p className="text-[10px] text-muted-foreground leading-relaxed">
-              {getSignupRoleHint(signupRole)}
+              {getSignupRoleHint(effectiveRole)}
             </p>
-            <p className="text-[10px] text-muted-foreground leading-relaxed flex items-start gap-1.5">
-              <Crown className="h-3 w-3 text-amber-500 shrink-0 mt-0.5" />
-              <span><strong className="text-foreground font-medium">Parent</strong> (household lead) is assigned automatically when you create a new household on the dashboard.</span>
-            </p>
+            {!forcedInviteRole && (
+              <p className="text-[10px] text-muted-foreground leading-relaxed flex items-start gap-1.5">
+                <Crown className="h-3 w-3 text-amber-500 shrink-0 mt-0.5" />
+                <span><strong className="text-foreground font-medium">Parent</strong> (household lead) is assigned automatically when you create a new household on the dashboard.</span>
+              </p>
+            )}
           </div>
         </form>
 

@@ -182,7 +182,7 @@ export async function POST(request: Request) {
           actorUserId: user.id,
           actorName: profile.full_name || 'Someone',
           targetUserIds: [task.created_by],
-          metadata: { title: task.title },
+          metadata: { title: task.title, taskId: task.id },
         })
       }
 
@@ -232,7 +232,7 @@ export async function POST(request: Request) {
           actorUserId: user.id,
           actorName: profile.full_name || 'Someone',
           targetUserIds: [task.created_by],
-          metadata: { title: task.title },
+          metadata: { title: task.title, taskId: task.id },
         })
       }
 
@@ -278,7 +278,7 @@ export async function POST(request: Request) {
             actorUserId: user.id,
             actorName: profile.full_name || 'Someone',
             targetUserIds: [assigneeUserId],
-            metadata: { title: task.title, points: reward },
+            metadata: { title: task.title, points: reward, taskId: task.id },
           })
         }
       }
@@ -289,7 +289,7 @@ export async function POST(request: Request) {
         actorUserId: user.id,
         actorName: profile.full_name || 'Someone',
         targetUserIds: [assigneeUserId],
-        metadata: { title: task.title },
+        metadata: { title: task.title, taskId: task.id },
       })
 
       return NextResponse.json({ success: true })

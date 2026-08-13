@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
-import { resolveJoinRole } from '@/lib/roles'
+import { inviteRoleToUserRole } from '@/lib/invites'
+import { resolveInviteByCode } from '@/lib/invitesServer'
 import { emitHouseholdNotification } from '@/lib/notifications/server'
 
 export async function GET(
@@ -14,20 +15,18 @@ export async function GET(
   }
 
   try {
-    const cleanCode = decodeURIComponent(code).trim()
-    const adminSupabase = createAdminClient()
+    const admin = createAdminClient()
+    const resolved = await resolveInviteByCode(admin, code)
 
-    const { data: household, error } = await adminSupabase
-      .from('households')
-      .select('id, name, invite_code, owner_id')
-      .ilike('invite_code', cleanCode)
-      .maybeSingle()
-
-    if (error || !household) {
+    if (!resolved) {
       return NextResponse.json({ household: null, error: 'Invalid or expired invite code' }, { status: 404 })
     }
 
-    return NextResponse.json({ household }, { status: 200 })
+    return NextResponse.json({
+      household: resolved.household,
+      inviteRole: resolved.inviteRole,
+      isLegacyCode: resolved.isLegacyCode,
+    })
   } catch (err: unknown) {
     return NextResponse.json({ household: null, error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 })
   }
@@ -50,22 +49,18 @@ export async function POST(
       return NextResponse.json({ error: 'You must create a Homey account before accepting an invitation.' }, { status: 401 })
     }
 
-    const cleanCode = decodeURIComponent(code).trim()
-    const adminSupabase = createAdminClient()
+    const admin = createAdminClient()
+    const resolved = await resolveInviteByCode(admin, code)
 
-    const { data: household, error: houseErr } = await adminSupabase
-      .from('households')
-      .select('*')
-      .ilike('invite_code', cleanCode)
-      .maybeSingle()
-
-    if (houseErr || !household) {
+    if (!resolved) {
       return NextResponse.json({ error: 'Invalid or expired invite code' }, { status: 404 })
     }
 
-    const { data: profile } = await adminSupabase
+    const { household, inviteRole } = resolved
+
+    const { data: profile } = await admin
       .from('profiles')
-      .select('id, household_id, role')
+      .select('id, household_id, role, role_setup_complete')
       .eq('user_id', user.id)
       .maybeSingle()
 
@@ -73,12 +68,11 @@ export async function POST(
       return NextResponse.json({ error: 'Profile not found. Please complete account setup first.' }, { status: 400 })
     }
 
-    // Cannot accept invite to your own household (owner)
     if (household.owner_id === profile.id) {
       return NextResponse.json({ error: 'You cannot accept an invitation to your own household.' }, { status: 400 })
     }
 
-    const { data: existingMember } = await adminSupabase
+    const { data: existingMember } = await admin
       .from('household_members')
       .select('id, role')
       .eq('household_id', household.id)
@@ -89,16 +83,15 @@ export async function POST(
       return NextResponse.json({ error: 'You are already a member of this household.' }, { status: 400 })
     }
 
-    // Block joining if already in a different household
     if (profile.household_id && profile.household_id !== household.id) {
       return NextResponse.json({
         error: 'You are already in a household. Leave your current household before joining another.',
       }, { status: 400 })
     }
 
-    const joinRole = resolveJoinRole(profile.role)
+    const joinRole = inviteRoleToUserRole(inviteRole)
 
-    const { error: memberError } = await adminSupabase
+    const { error: memberError } = await admin
       .from('household_members')
       .upsert({
         household_id: household.id,
@@ -110,12 +103,20 @@ export async function POST(
       return NextResponse.json({ error: memberError.message }, { status: 500 })
     }
 
-    const { data: updatedProfile } = await adminSupabase
+    const { data: updatedProfile } = await admin
       .from('profiles')
-      .update({ household_id: household.id, role: joinRole })
+      .update({
+        household_id: household.id,
+        role: joinRole,
+        role_setup_complete: true,
+      })
       .eq('user_id', user.id)
-      .select('full_name')
+      .select('*')
       .single()
+
+    await serverSupabase.auth.updateUser({
+      data: { role: joinRole, role_setup_complete: true },
+    })
 
     try {
       await emitHouseholdNotification({
@@ -129,7 +130,7 @@ export async function POST(
       /* non-blocking */
     }
 
-    const { data: members } = await adminSupabase
+    const { data: members } = await admin
       .from('profiles')
       .select('*')
       .eq('household_id', household.id)
@@ -137,6 +138,7 @@ export async function POST(
     return NextResponse.json({
       success: true,
       household,
+      inviteRole: joinRole,
       updatedProfile,
       members: members || [],
     }, { status: 200 })

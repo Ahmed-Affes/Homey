@@ -154,9 +154,8 @@ export async function saveMemoryFromBuffer(input: SaveMemoryInput): Promise<Memo
       type: 'memory.added',
       actorUserId: userId,
       actorName: authorName || 'Someone',
-      metadata: { title: title || inferred },
+      metadata: { title: title || inferred, memoryId: row.id },
       excludeUserIds: [userId],
-      link: '/memories',
     })
   }
 

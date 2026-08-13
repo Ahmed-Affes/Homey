@@ -387,7 +387,7 @@ function ChatPageContent() {
       void emitNotification({
         householdId: currentHousehold.id,
         type: 'message.new',
-        metadata: { actor: userProfile.full_name?.split(' ')[0] || t('common.someone') },
+        metadata: { actor: userProfile.full_name?.split(' ')[0] || t('common.someone'), dmUserId: activeTab === 'group' ? undefined : (selectedDmUser?.user_id ?? dmUserId ?? undefined) },
         targetUserIds:
           activeTab === 'group'
             ? otherMembers.map((m) => m.user_id)
@@ -396,7 +396,7 @@ function ChatPageContent() {
               : dmUserId
                 ? [dmUserId]
                 : [],
-        link: '/chat',
+        link: activeTab === 'group' ? '/chat' : `/chat?dm=${selectedDmUser?.user_id ?? dmUserId ?? ''}`,
       })
       setMessages((prev) => {
         if (prev.some((m) => m.id === newMsg.id)) return prev

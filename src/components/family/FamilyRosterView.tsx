@@ -23,6 +23,8 @@ import { Badge } from '@/components/ui/badge'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import type { Profile } from '@/types/database'
 import { getRoleLabel, ROLE_DESCRIPTIONS, canRemoveTargetMember } from '@/lib/roles'
+import type { InviteRole } from '@/lib/invites'
+import { INVITE_ROLE_OPTIONS } from '@/lib/invites'
 import { getDirectMessageHref } from '@/lib/chat/dm'
 import { PresenceLabel } from '@/components/ui/PresenceIndicator'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -50,7 +52,8 @@ interface FamilyRosterViewProps {
   onKickMember?: (userId: string, name: string) => void
   onPromoteToAdult?: (userId: string, name: string) => void
   onCopyCode: () => void
-  onCopyLink: () => void
+  onCopyRoleLink: (role: InviteRole) => void
+  copyingRole?: InviteRole | null
   onRegenerate: () => void
 }
 
@@ -139,7 +142,8 @@ export function FamilyRosterView({
   onKickMember,
   onPromoteToAdult,
   onCopyCode,
-  onCopyLink,
+  onCopyRoleLink,
+  copyingRole,
   onRegenerate,
 }: FamilyRosterViewProps) {
   const router = useRouter()
@@ -284,18 +288,34 @@ export function FamilyRosterView({
           </div>
           <p className="text-xs text-muted-foreground">{t('family.inviteDesc')}</p>
 
+          <div className="space-y-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t('family.roleInviteLinks')}</p>
+            {INVITE_ROLE_OPTIONS.map(({ value, label }) => (
+              <Button
+                key={value}
+                variant="outline"
+                size="sm"
+                className="w-full h-9 text-xs gap-1.5 rounded-lg justify-start"
+                disabled={!!copyingRole}
+                onClick={() => onCopyRoleLink(value)}
+              >
+                {copyingRole === value ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Share2 className="h-3.5 w-3.5" />
+                )}
+                {t('family.copyRoleLink', { role: label })}
+              </Button>
+            ))}
+          </div>
+
           <div className="p-3 rounded-lg bg-secondary/60 border border-border font-mono text-center text-sm text-indigo-500 tracking-widest">
             {inviteCode || '——'}
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" size="sm" className="h-9 text-xs gap-1 rounded-lg" onClick={onCopyCode}>
-              <Key className="h-3.5 w-3.5" /> {t('family.copyCode')}
-            </Button>
-            <Button size="sm" className="h-9 text-xs teal-btn-primary rounded-lg gap-1" onClick={onCopyLink}>
-              <Share2 className="h-3.5 w-3.5" /> {t('family.copyLink')}
-            </Button>
-          </div>
+          <Button variant="outline" size="sm" className="w-full h-9 text-xs gap-1 rounded-lg" onClick={onCopyCode}>
+            <Key className="h-3.5 w-3.5" /> {t('family.copyCode')}
+          </Button>
 
           <p className="text-[10px] text-muted-foreground break-all font-mono leading-relaxed">{inviteUrl}</p>
 

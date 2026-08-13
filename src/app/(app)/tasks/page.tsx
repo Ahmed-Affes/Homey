@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
@@ -31,6 +32,8 @@ import {
 
 export default function TasksPage() {
   const supabase = createClient()
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const { t } = useTranslation()
   const { currentHousehold, userProfile, members } = useHouseholdStore()
 
@@ -95,6 +98,19 @@ export default function TasksPage() {
       setLoading(false)
     }
   }, [currentHousehold?.id, supabase])
+
+  const taskIdParam = searchParams.get('task')
+
+  useEffect(() => {
+    if (!taskIdParam || loading) return
+    const allTasks = [...tasks, ...archivedTasks]
+    const found = allTasks.find((task) => task.id === taskIdParam)
+    if (found) {
+      setSelectedTask(found)
+      setIsDetailOpen(true)
+      router.replace('/tasks', { scroll: false })
+    }
+  }, [taskIdParam, loading, tasks, archivedTasks, router])
 
   useEffect(() => {
     if (!currentHousehold?.id) {
@@ -196,7 +212,7 @@ export default function TasksPage() {
       void emitNotification({
         householdId: currentHousehold.id,
         type: 'task.created',
-        metadata: { title: task.title },
+        metadata: { title: task.title, taskId: task.id },
         targetUserIds: selectedAssignees,
       })
       resetForm()

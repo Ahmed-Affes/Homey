@@ -188,7 +188,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
           void emitNotification({
             householdId: currentHousehold.id,
             type: 'list.item_added',
-            metadata: { item: newItem.title, list: list?.title || 'List' },
+            metadata: { item: newItem.title, list: list?.title || 'List', listId: id },
             link: `/lists/${id}`,
           })
         }
@@ -267,14 +267,14 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
           void emitNotification({
             householdId: currentHousehold.id,
             type: 'list.item_checked',
-            metadata: { item: item?.title || 'Item', list: list?.title || 'List' },
+            metadata: { item: item?.title || 'Item', list: list?.title || 'List', listId: id },
             link: `/lists/${id}`,
           })
         } else {
           void emitNotification({
             householdId: currentHousehold.id,
             type: 'list.item_unchecked',
-            metadata: { item: item?.title || 'Item', list: list?.title || 'List' },
+            metadata: { item: item?.title || 'Item', list: list?.title || 'List', listId: id },
             link: `/lists/${id}`,
           })
         }
@@ -299,7 +299,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         void emitNotification({
           householdId: currentHousehold.id,
           type: 'list.item_removed',
-          metadata: { item: removed.title, list: list?.title || 'List' },
+          metadata: { item: removed.title, list: list?.title || 'List', listId: id },
           link: `/lists/${id}`,
         })
       }
@@ -372,7 +372,7 @@ export default function ListDetailPage({ params }: { params: Promise<{ id: strin
         void emitNotification({
           householdId: currentHousehold.id,
           type: 'list.item_claimed',
-          metadata: { item: item.title, list: list.title, actor: userProfile.full_name ?? 'Someone' },
+          metadata: { item: item.title, list: list.title, actor: userProfile.full_name ?? 'Someone', listId: id },
           excludeUserIds: [userProfile.user_id],
           link: `/lists/${id}`,
         })

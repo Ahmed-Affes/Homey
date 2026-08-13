@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useHouseholdStore } from '@/lib/store/useHouseholdStore'
 import { Button } from '@/components/ui/button'
@@ -37,6 +38,8 @@ function toLocalDatetimeString(date: Date) {
 
 export default function CalendarPage() {
   const supabase = createClient()
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const { t } = useTranslation()
   const { currentHousehold, userProfile, members } = useHouseholdStore()
 
@@ -84,6 +87,18 @@ export default function CalendarPage() {
       setLoading(false)
     }
   }, [currentHousehold?.id, supabase])
+
+  const eventIdParam = searchParams.get('event')
+
+  useEffect(() => {
+    if (!eventIdParam || loading) return
+    const found = events.find((evt) => evt.id === eventIdParam)
+    if (found) {
+      setSelectedEvent(found)
+      setIsDetailOpen(true)
+      router.replace('/calendar', { scroll: false })
+    }
+  }, [eventIdParam, loading, events, router])
 
   useEffect(() => {
     if (!currentHousehold) { setLoading(false); return }
@@ -192,7 +207,7 @@ export default function CalendarPage() {
       void emitNotification({
         householdId: currentHousehold.id,
         type: 'event.created',
-        metadata: { title: evt.title },
+        metadata: { title: evt.title, eventId: evt.id },
         targetUserIds: selectedParticipants.filter((id) => id !== userProfile.user_id),
       })
       resetForm()
@@ -280,7 +295,7 @@ export default function CalendarPage() {
         void emitNotification({
           householdId: currentHousehold.id,
           type: 'event.updated',
-          metadata: { title: title.trim() },
+          metadata: { title: title.trim(), eventId: editingEvent.id },
           targetUserIds: toAdd.length > 0 ? toAdd : undefined,
         })
       }
@@ -314,7 +329,7 @@ export default function CalendarPage() {
         void emitNotification({
           householdId: currentHousehold.id,
           type: 'event.deleted',
-          metadata: { title: deleteTarget.title },
+          metadata: { title: deleteTarget.title, eventId: deleteTarget.id },
         })
       }
       setEvents((prev) => prev.filter((e) => e.id !== deleteTarget.id))
