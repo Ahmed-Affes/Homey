@@ -382,6 +382,7 @@ export const ar: MessageTree = {
     nothingScheduled: 'لا شيء مجدول بعد.',
     event: 'فعالية',
     location: 'الموقع',
+    noLocationSet: 'لم يُضف موقع لهذا الحدث',
     household: 'الأسرة',
     locationOptional: 'الموقع (اختياري)',
     hideMap: 'إخفاء الخريطة',

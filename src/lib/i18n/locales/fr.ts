@@ -382,6 +382,7 @@ export const fr: MessageTree = {
     nothingScheduled: 'Rien de prévu.',
     event: 'Événement',
     location: 'Lieu',
+    noLocationSet: 'Aucun lieu ajouté pour cet événement',
     household: 'Foyer',
     locationOptional: 'Lieu (optionnel)',
     hideMap: 'Masquer la carte',

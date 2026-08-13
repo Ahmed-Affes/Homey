@@ -380,6 +380,7 @@ export const en = {
     nothingScheduled: 'Nothing scheduled yet.',
     event: 'Event',
     location: 'Location',
+    noLocationSet: 'No location added for this event',
     household: 'Household',
     locationOptional: 'Location (optional)',
     hideMap: 'Hide map',
