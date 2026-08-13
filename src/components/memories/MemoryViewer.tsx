@@ -80,6 +80,12 @@ export function MemoryViewer({
     }
   }, [open, initialIndex])
 
+  useEffect(() => {
+    if (open && memories.length > 0 && (index < 0 || index >= memories.length)) {
+      setIndex(Math.min(Math.max(0, index), memories.length - 1))
+    }
+  }, [open, index, memories.length])
+
   const listItem = memories[index]
   const photoSrc = listItem?.media_type === 'photo' ? listItem.media_url : null
   const placeholderSrc =
@@ -127,13 +133,15 @@ export function MemoryViewer({
   }, [open, listItem])
 
   const current = detail ?? listItem
+  const currentMediaUrl = current?.media_url
+  const currentMediaType = current?.media_type
 
   useEffect(() => {
-    if (!open || current.media_type !== 'photo' || !current.media_url) return
-    if (current.media_url !== photoSrc && isMemoryImageCached(current.media_url)) {
+    if (!open || currentMediaType !== 'photo' || !currentMediaUrl) return
+    if (currentMediaUrl !== photoSrc && isMemoryImageCached(currentMediaUrl)) {
       setPhotoLoaded(true)
     }
-  }, [open, current.media_url, current.media_type, photoSrc])
+  }, [open, currentMediaUrl, currentMediaType, photoSrc])
 
   const hasPrev = index > 0
   const hasNext = index < memories.length - 1
@@ -186,7 +194,7 @@ export function MemoryViewer({
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)
-      setDetail(json.memory)
+      if (json.memory) setDetail(json.memory as MemoryWithUrl)
       onFavoriteChange?.(json.memory)
     } finally {
       setFavBusy(false)

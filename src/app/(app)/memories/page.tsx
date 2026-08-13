@@ -146,6 +146,7 @@ export default function MemoriesPage() {
   }, [hasMore, loadMore])
 
   const openViewer = (list: MemoryWithUrl[], index: number) => {
+    if (!list.length || index < 0 || index >= list.length) return
     preloadMemoryNeighbors(list, index)
     setViewerList(list)
     setViewerIndex(index)

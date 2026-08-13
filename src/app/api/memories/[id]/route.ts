@@ -132,6 +132,9 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (error) throw error
     const [withUrls] = await attachSignedUrls(supabase, [row!], new Map([[user.id, profile.full_name]]))
+    if (!withUrls) {
+      return NextResponse.json({ error: 'Failed to resolve media URL' }, { status: 500 })
+    }
     const [memory] = await applyUserFavorites(supabase, user.id, [withUrls])
     return NextResponse.json({ memory: { ...memory, search_tags: row!.search_tags ?? [] } })
   } catch (err: unknown) {
