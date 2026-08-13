@@ -84,17 +84,37 @@ export async function pollGooglePickerSession(
   sessionId: string,
   accessToken: string,
   pollIntervalMs: number,
-  maxAttempts = 120
+  options?: { signal?: AbortSignal; timeoutMs?: number }
 ): Promise<boolean> {
-  for (let i = 0; i < maxAttempts; i++) {
-    const url = new URL('/api/memories/google/session', window.location.origin)
-    url.searchParams.set('sessionId', sessionId)
-    url.searchParams.set('accessToken', accessToken)
-    const res = await fetch(url.toString())
+  const deadline = Date.now() + (options?.timeoutMs ?? 15 * 60 * 1000)
+
+  while (Date.now() < deadline) {
+    if (options?.signal?.aborted) {
+      throw new DOMException('Google Photos import cancelled', 'AbortError')
+    }
+
+    const res = await fetch('/api/memories/google/session', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId, accessToken }),
+      signal: options?.signal,
+    })
     const json = await res.json()
     if (!res.ok) throw new Error(json.error || 'Picker session failed')
     if (json.mediaItemsSet) return true
-    await new Promise((r) => setTimeout(r, pollIntervalMs))
+
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(resolve, pollIntervalMs)
+      options?.signal?.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(timer)
+          reject(new DOMException('Google Photos import cancelled', 'AbortError'))
+        },
+        { once: true }
+      )
+    })
   }
+
   throw new Error('Timed out waiting for Google Photos selection')
 }

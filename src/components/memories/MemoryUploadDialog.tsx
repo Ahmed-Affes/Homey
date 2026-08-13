@@ -62,6 +62,9 @@ export function MemoryUploadDialog({
   const [dragOver, setDragOver] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [googleImporting, setGoogleImporting] = useState(false)
+  const [googlePhase, setGooglePhase] = useState<'idle' | 'pick' | 'import'>('idle')
+  const [googlePickerUri, setGooglePickerUri] = useState<string | null>(null)
+  const googleAbortRef = useRef<AbortController | null>(null)
   const [recording, setRecording] = useState(false)
   const [voiceFile, setVoiceFile] = useState<File | null>(null)
 
@@ -74,6 +77,10 @@ export function MemoryUploadDialog({
     setRecording(false)
     setMode('import')
     setDragOver(false)
+    setGooglePhase('idle')
+    setGooglePickerUri(null)
+    googleAbortRef.current?.abort()
+    googleAbortRef.current = null
     if (fileRef.current) fileRef.current.value = ''
     if (folderRef.current) folderRef.current.value = ''
   }, [])
@@ -149,35 +156,60 @@ export function MemoryUploadDialog({
     }
   }
 
+  const cancelGoogleImport = () => {
+    googleAbortRef.current?.abort()
+    googleAbortRef.current = null
+    setGoogleImporting(false)
+    setGooglePhase('idle')
+    setGooglePickerUri(null)
+  }
+
   const importFromGooglePhotos = async () => {
     if (!google.configured) {
       toast.error(t('memories.googleNotConfigured'))
       return
     }
+    googleAbortRef.current?.abort()
+    const abort = new AbortController()
+    googleAbortRef.current = abort
+
     setGoogleImporting(true)
+    setGooglePhase('pick')
+    setGooglePickerUri(null)
     try {
       const accessToken = await google.requestToken()
+      if (abort.signal.aborted) return
+
       const sessionRes = await fetch('/api/memories/google/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accessToken }),
+        signal: abort.signal,
       })
       const sessionJson = await sessionRes.json()
       if (!sessionRes.ok) throw new Error(sessionJson.error || t('memories.googleFailed'))
 
-      window.open(sessionJson.pickerUri, '_blank', 'noopener,noreferrer')
-      toast.message(t('memories.googlePickerHint'))
+      const pickerUri = sessionJson.pickerUri as string
+      setGooglePickerUri(pickerUri)
+      window.open(pickerUri, '_blank', 'noopener,noreferrer')
 
-      await pollGooglePickerSession(
-        sessionJson.sessionId,
-        accessToken,
-        sessionJson.pollIntervalMs ?? 3000
-      )
+      if (sessionJson.mediaItemsSet !== true) {
+        await pollGooglePickerSession(
+          sessionJson.sessionId,
+          accessToken,
+          sessionJson.pollIntervalMs ?? 3000,
+          { signal: abort.signal, timeoutMs: sessionJson.pollTimeoutMs }
+        )
+      }
+
+      if (abort.signal.aborted) return
+      setGooglePhase('import')
 
       const importRes = await fetch('/api/memories/google/import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accessToken, sessionId: sessionJson.sessionId }),
+        signal: abort.signal,
       })
       const importJson = await importRes.json()
       if (!importRes.ok) throw new Error(importJson.error || t('memories.googleFailed'))
@@ -190,14 +222,22 @@ export function MemoryUploadDialog({
       toast.success(t('memories.googleImported', { n: importJson.imported ?? imported.length }))
       onOpenChange(false)
     } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') return
       const msg = err instanceof Error ? err.message : t('memories.googleFailed')
       if (/invalid_client|origin|401/i.test(msg)) {
         toast.error(t('memories.googleAuthError'))
+      } else if (/timed out/i.test(msg)) {
+        toast.error(t('memories.googleTimedOut'))
       } else {
         toast.error(msg)
       }
     } finally {
+      if (googleAbortRef.current === abort) {
+        googleAbortRef.current = null
+      }
       setGoogleImporting(false)
+      setGooglePhase('idle')
+      setGooglePickerUri(null)
     }
   }
 
@@ -318,26 +358,45 @@ export function MemoryUploadDialog({
 
             <div className="rounded-xl border border-border/60 bg-secondary/20 p-3 space-y-2">
               <p className="text-xs font-medium text-foreground">{t('memories.connectSources')}</p>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full gap-2 h-9"
-                disabled={googleImporting || !google.configured}
-                onClick={() => void importFromGooglePhotos()}
-              >
-                {googleImporting ? <Loader2 className="h-4 w-4 animate-spin" /> : (
-                  // eslint-disable-next-line @next/next/no-img-element
+              {googlePhase === 'pick' ? (
+                <div className="rounded-lg border border-indigo-500/25 bg-indigo-500/5 p-3 space-y-2">
+                  <p className="text-xs text-foreground flex items-start gap-2">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0 mt-0.5 text-indigo-500" />
+                    {t('memories.googleWaitingPick')}
+                  </p>
+                  {googlePickerUri && (
+                    <a
+                      href={googlePickerUri}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex w-full items-center justify-center h-8 rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-secondary/80 transition-colors"
+                    >
+                      {t('memories.googleReopenPicker')}
+                    </a>
+                  )}
+                  <Button type="button" variant="ghost" size="sm" className="w-full h-8 text-xs" onClick={cancelGoogleImport}>
+                    {t('memories.googleCancelWait')}
+                  </Button>
+                </div>
+              ) : googlePhase === 'import' ? (
+                <div className="rounded-lg border border-indigo-500/25 bg-indigo-500/5 p-3">
+                  <p className="text-xs text-foreground flex items-center gap-2">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-500" />
+                    {t('memories.googleImporting')}
+                  </p>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full gap-2 h-9"
+                  disabled={googleImporting || !google.configured}
+                  onClick={() => void importFromGooglePhotos()}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="https://www.gstatic.com/images/branding/product/2x/photos_2020q4_48dp.png" alt="" className="h-4 w-4" />
-                )}
-                {t('memories.importGooglePhotos')}
-              </Button>
-              {google.configured && (
-                <p className="text-[11px] text-muted-foreground">
-                  {t('memories.googleOriginHint', { origin: typeof window !== 'undefined' ? window.location.origin : '' })}
-                </p>
-              )}
-              {!google.configured && (
-                <p className="text-[11px] text-muted-foreground">{t('memories.googleSetupHint')}</p>
+                  {t('memories.importGooglePhotos')}
+                </Button>
               )}
             </div>
 

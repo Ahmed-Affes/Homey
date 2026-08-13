@@ -39,6 +39,7 @@ export async function POST(request: Request) {
       sessionId: json.id,
       pickerUri: appendPickerAutoclose(json.pickerUri),
       pollIntervalMs: parsePollMs(json.pollingConfig?.pollInterval),
+      pollTimeoutMs: parsePollMs(json.pollingConfig?.timeoutIn, 15 * 60 * 1000),
       mediaItemsSet: json.mediaItemsSet === true,
     })
   } catch (err: unknown) {
@@ -62,22 +63,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'sessionId and accessToken required' }, { status: 400 })
     }
 
-    const res = await fetch(`${PICKER_BASE}/sessions/${sessionId}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-    const json = await res.json()
-    if (!res.ok) {
-      return NextResponse.json(
-        { error: json.error?.message || 'Could not check picker session' },
-        { status: res.status }
-      )
-    }
-
-    return NextResponse.json({
-      sessionId: json.id,
-      mediaItemsSet: json.mediaItemsSet === true,
-      pickerUri: json.pickerUri ? appendPickerAutoclose(json.pickerUri) : null,
-    })
+    return pollSession(sessionId, accessToken)
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Google Photos session check failed' },
@@ -86,11 +72,49 @@ export async function GET(request: Request) {
   }
 }
 
-function parsePollMs(interval?: string): number {
-  if (!interval) return 3000
+export async function PUT(request: Request) {
+  try {
+    const ctx = await getMemoryAuthContext()
+    if (!ctx) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+
+    const { sessionId, accessToken } = await request.json()
+    if (!sessionId || !accessToken) {
+      return NextResponse.json({ error: 'sessionId and accessToken required' }, { status: 400 })
+    }
+
+    return pollSession(sessionId, accessToken)
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Google Photos session check failed' },
+      { status: 500 }
+    )
+  }
+}
+
+async function pollSession(sessionId: string, accessToken: string) {
+  const res = await fetch(`${PICKER_BASE}/sessions/${sessionId}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })
+  const json = await res.json()
+  if (!res.ok) {
+    return NextResponse.json(
+      { error: json.error?.message || 'Could not check picker session' },
+      { status: res.status }
+    )
+  }
+
+  return NextResponse.json({
+    sessionId: json.id,
+    mediaItemsSet: json.mediaItemsSet === true,
+    pickerUri: json.pickerUri ? appendPickerAutoclose(json.pickerUri) : null,
+  })
+}
+
+function parsePollMs(interval?: string, fallbackMs = 3000): number {
+  if (!interval) return fallbackMs
   const match = interval.match(/^(\d+(?:\.\d+)?)s$/)
   if (match) return Math.max(1000, Math.round(parseFloat(match[1]) * 1000))
-  return 3000
+  return fallbackMs
 }
 
 /** Web apps should append /autoclose so Google Photos tab closes after picking. */
