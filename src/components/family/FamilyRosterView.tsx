@@ -191,7 +191,7 @@ export function FamilyRosterView({
           </div>
         )}
 
-        <div className="studio-panel overflow-hidden flex flex-col max-h-[min(420px,50vh)]">
+        <div className="studio-panel flex flex-col max-h-[min(420px,50vh)] overflow-y-auto">
           <div className="px-4 py-3 border-b border-border/60 flex items-center justify-between shrink-0">
             <p className="text-sm font-semibold flex items-center gap-2">
               <Users className="h-4 w-4 text-muted-foreground" />
