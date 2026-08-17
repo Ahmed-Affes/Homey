@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ChatMessageContent } from '@/components/chat/ChatMessageContent'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useTranslation } from '@/components/providers/I18nProvider'
 
 export function ChatMessageItem({
@@ -32,6 +33,7 @@ export function ChatMessageItem({
 }) {
   const { t } = useTranslation()
   const [deleting, setDeleting] = useState(false)
+  const [deleteScope, setDeleteScope] = useState<'me' | 'everyone' | null>(null)
   const isDeleted = Boolean(msg.deleted_at)
   const type = msg.type || msg.message_type || 'text'
   const canCopy = !isDeleted && type === 'text' && Boolean(msg.content?.trim())
@@ -47,14 +49,15 @@ export function ChatMessageItem({
     }
   }
 
-  const runDelete = async (scope: 'me' | 'everyone') => {
-    const confirmKey = scope === 'me' ? 'chat.deleteForMeConfirm' : 'chat.deleteForEveryoneConfirm'
-    if (!window.confirm(t(confirmKey))) return
+  const executeDelete = async () => {
+    if (!deleteScope) return
+    const scope = deleteScope
     setDeleting(true)
     try {
       if (scope === 'me') await onDeleteForMe(msg)
       else await onDeleteForEveryone(msg)
       toast.success(scope === 'me' ? t('chat.hiddenForMeToast') : t('chat.messageDeletedToast'))
+      setDeleteScope(null)
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('chat.deleteFailed'))
     } finally {
@@ -116,7 +119,7 @@ export function ChatMessageItem({
                     {t('chat.copyText')}
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onClick={() => void runDelete('me')} className="gap-2 cursor-pointer">
+                <DropdownMenuItem onClick={() => setDeleteScope('me')} className="gap-2 cursor-pointer">
                   <EyeOff className="h-3.5 w-3.5" />
                   {t('chat.deleteForMe')}
                 </DropdownMenuItem>
@@ -124,7 +127,7 @@ export function ChatMessageItem({
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
-                      onClick={() => void runDelete('everyone')}
+                      onClick={() => setDeleteScope('everyone')}
                       className="gap-2 cursor-pointer text-destructive focus:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -144,6 +147,16 @@ export function ChatMessageItem({
           {isMe && !isDeleted && <CheckCheck className="h-3 w-3 text-indigo-500" />}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={!!deleteScope}
+        onOpenChange={(open) => { if (!open) setDeleteScope(null) }}
+        title={deleteScope === 'everyone' ? t('chat.deleteForEveryone') : t('chat.deleteForMe')}
+        description={deleteScope ? t(deleteScope === 'me' ? 'chat.deleteForMeConfirm' : 'chat.deleteForEveryoneConfirm') : ''}
+        confirmLabel={deleteScope === 'everyone' ? t('chat.deleteForEveryone') : t('chat.deleteForMe')}
+        onConfirm={executeDelete}
+        loading={deleting}
+      />
     </div>
   )
 }

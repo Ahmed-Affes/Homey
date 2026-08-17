@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from 'sonner'
 import { Cake, Sparkles } from 'lucide-react'
 import { useTranslation } from '@/components/providers/I18nProvider'
@@ -54,7 +55,7 @@ export function ProfileCompletionDialog({ profile, onComplete }: ProfileCompleti
   return (
     <Dialog open={true}>
       <DialogContent
-        className="max-w-md sm:max-w-lg gap-0 p-0 overflow-hidden"
+        className="max-w-md sm:max-w-lg gap-0 p-0 overflow-hidden rounded-2xl"
         showCloseButton={false}
       >
         <div className="px-6 pt-6 pb-4 border-b border-border/60 bg-gradient-to-br from-indigo-500/10 via-transparent to-violet-500/5">
@@ -82,29 +83,30 @@ export function ProfileCompletionDialog({ profile, onComplete }: ProfileCompleti
               value={birthday}
               max={new Date().toISOString().slice(0, 10)}
               onChange={(e) => setBirthday(e.target.value)}
-              className="h-10"
+              className="h-10 rounded-lg"
             />
             <p className="text-[10px] text-muted-foreground">{t('profileSetup.birthdayHint')}</p>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="profile-gender" className="text-xs font-medium">{t('profileSetup.gender')}</Label>
-            <select
-              id="profile-gender"
-              required
-              value={gender}
-              onChange={(e) => setGender(e.target.value as ProfileGender)}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            <Select
+              value={gender || ''}
+              onValueChange={(val) => setGender(val as ProfileGender)}
             >
-              <option value="" disabled>{t('profileSetup.genderSelect')}</option>
-              <option value="female">{t('settings.genderFemale')}</option>
-              <option value="male">{t('settings.genderMale')}</option>
-              <option value="other">{t('settings.genderOther')}</option>
-              <option value="prefer_not_to_say">{t('settings.genderPreferNot')}</option>
-            </select>
+              <SelectTrigger id="profile-gender" className="h-10 w-full rounded-lg border-input bg-background">
+                <SelectValue placeholder={t('profileSetup.genderSelect')} />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl border-border bg-popover">
+                <SelectItem value="female">{t('settings.genderFemale')}</SelectItem>
+                <SelectItem value="male">{t('settings.genderMale')}</SelectItem>
+                <SelectItem value="other">{t('settings.genderOther')}</SelectItem>
+                <SelectItem value="prefer_not_to_say">{t('settings.genderPreferNot')}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
-          <Button type="submit" disabled={saving} className="w-full teal-btn-primary h-10">
+          <Button type="submit" disabled={saving} className="w-full teal-btn-primary h-10 rounded-lg">
             {saving ? t('common.saving') : t('profileSetup.continue')}
           </Button>
         </form>

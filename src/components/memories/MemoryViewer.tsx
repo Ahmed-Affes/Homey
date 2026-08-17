@@ -185,17 +185,32 @@ export function MemoryViewer({
 
   const toggleFavorite = async () => {
     if (!current || favBusy) return
+    const prevMemory = { ...current }
+    const nextFav = !current.is_favorite
+    const optimisticMemory: MemoryWithUrl = { ...current, is_favorite: nextFav }
+
+    // Instant optimistic update (0ms UI latency)
+    setDetail(optimisticMemory)
+    onFavoriteChange?.(optimisticMemory)
     setFavBusy(true)
+
     try {
       const res = await fetch(`/api/memories/${current.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ is_favorite: !current.is_favorite }),
+        body: JSON.stringify({ is_favorite: nextFav }),
       })
       const json = await res.json()
-      if (!res.ok) throw new Error(json.error)
-      if (json.memory) setDetail(json.memory as MemoryWithUrl)
-      onFavoriteChange?.(json.memory)
+      if (!res.ok) throw new Error(json.error || 'Failed to update favorite')
+      if (json.memory) {
+        setDetail((prev) => (prev ? { ...prev, ...json.memory } : (json.memory as MemoryWithUrl)))
+        onFavoriteChange?.(json.memory)
+      }
+    } catch (err: unknown) {
+      // Rollback on error
+      setDetail(prevMemory)
+      onFavoriteChange?.(prevMemory)
+      toast.error(err instanceof Error ? err.message : t('common.error'))
     } finally {
       setFavBusy(false)
     }

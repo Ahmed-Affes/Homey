@@ -122,6 +122,16 @@ export async function PATCH(request: Request, context: RouteContext) {
       await setUserFavorite(supabase, id, user.id, body.is_favorite)
     }
 
+    if (!hasTextFields && hasFavorite) {
+      return NextResponse.json({
+        memory: {
+          ...existing,
+          is_favorite: body.is_favorite,
+          search_tags: existing.search_tags ?? [],
+        },
+      })
+    }
+
     const textUpdates = { ...updates }
     delete textUpdates.is_favorite
 

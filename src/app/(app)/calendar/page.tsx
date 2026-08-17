@@ -429,7 +429,13 @@ export default function CalendarPage() {
               <button
                 key={id}
                 type="button"
-                onClick={() => setEventFilter(id)}
+                onClick={() => {
+                  setEventFilter(id)
+                  const targetList = filterEventsForUser(events, userProfile?.user_id, id)
+                  if (targetList.length > 0) {
+                    setWeekOffset(weekOffsetForDate(new Date(targetList[0].start_time)))
+                  }
+                }}
                 className={cn(
                   'flex items-center gap-2 shrink-0 px-4 py-2.5 rounded-full border text-sm font-semibold transition-all min-h-[44px]',
                   eventFilter === id

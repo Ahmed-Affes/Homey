@@ -163,7 +163,7 @@ export function FamilyRosterView({
     canRemoveTargetMember(actorRole, m.role)
 
   return (
-    <div className="flex flex-col xl:flex-row gap-6 min-w-0 w-full">
+    <div className="flex flex-col xl:flex-row gap-6 min-w-0 w-full items-start">
       <div className="flex-1 min-w-0 space-y-5">
         {leads.length > 0 && (
           <div className="studio-panel p-4 sm:p-5 space-y-3">
@@ -191,7 +191,7 @@ export function FamilyRosterView({
           </div>
         )}
 
-        <div className="studio-panel flex flex-col max-h-[min(420px,50vh)] overflow-y-auto">
+        <div className="studio-panel flex flex-col overflow-hidden">
           <div className="px-4 py-3 border-b border-border/60 flex items-center justify-between shrink-0">
             <p className="text-sm font-semibold flex items-center gap-2">
               <Users className="h-4 w-4 text-muted-foreground" />
@@ -201,7 +201,7 @@ export function FamilyRosterView({
               {t('family.rosterTotal', { n: members.length })}
             </Badge>
           </div>
-          <div className="divide-y divide-border/60 overflow-y-auto flex-1 min-h-0">
+          <div className="divide-y divide-border/60">
             {members.map((m, i) => (
               <motion.div
                 key={m.id}

@@ -13,6 +13,8 @@ import { PageHeader } from '@/components/design/cards'
 import { SettingsShell, Bell, Save, FileText, Download, Shield } from '@/components/settings/SettingsShell'
 import { PresenceStatusPicker } from '@/components/layout/PresenceStatusPicker'
 import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useRouter } from 'next/navigation'
 import { LogOut } from 'lucide-react'
 import { canManageHousehold, canSelfUpgradeToAdult } from '@/lib/roles'
@@ -83,9 +85,10 @@ export default function SettingsPage() {
   }, [userProfile?.user_id])
   const [leavingHousehold, setLeavingHousehold] = useState(false)
   const [upgradingRole, setUpgradingRole] = useState(false)
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
+  const [showUpgradeConfirm, setShowUpgradeConfirm] = useState(false)
 
-  const handleLeaveHousehold = async () => {
-    if (!confirm(t('settings.leaveConfirm'))) return
+  const confirmLeaveHousehold = async () => {
     setLeavingHousehold(true)
     try {
       const res = await fetch('/api/household/leave', { method: 'POST' })
@@ -94,6 +97,7 @@ export default function SettingsPage() {
       setCurrentHousehold(null)
       setMembers([])
       toast.success(t('settings.leftHousehold'))
+      setShowLeaveConfirm(false)
       router.push('/dashboard')
       router.refresh()
     } catch (err: unknown) {
@@ -139,8 +143,7 @@ export default function SettingsPage() {
   const canEditHousehold = canManageHousehold(userProfile?.role)
   const showUpgradeToAdult = canSelfUpgradeToAdult(userProfile?.role)
 
-  const handleUpgradeToAdult = async () => {
-    if (!confirm(t('settings.upgradeConfirm'))) return
+  const confirmUpgradeToAdult = async () => {
     setUpgradingRole(true)
     try {
       const res = await fetch('/api/profile/upgrade-role', {
@@ -153,6 +156,7 @@ export default function SettingsPage() {
       if (json.profile) setUserProfile(json.profile)
       if (json.members) setMembers(json.members)
       toast.success(t('settings.nowAdult'))
+      setShowUpgradeConfirm(false)
       router.refresh()
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('settings.failedUpgradeRole'))
@@ -248,16 +252,20 @@ export default function SettingsPage() {
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs font-medium">{t('settings.gender')}</Label>
-                        <select
-                          value={gender}
-                          onChange={(e) => setGender(e.target.value as ProfileGender | '')}
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        <Select
+                          value={gender || 'prefer_not'}
+                          onValueChange={(v) => setGender(v === 'prefer_not' ? '' : (v as ProfileGender))}
                         >
-                          <option value="">{t('settings.genderPreferNot')}</option>
-                          <option value="female">{t('settings.genderFemale')}</option>
-                          <option value="male">{t('settings.genderMale')}</option>
-                          <option value="other">{t('settings.genderOther')}</option>
-                        </select>
+                          <SelectTrigger className="h-10 w-full rounded-lg border-input bg-background">
+                            <SelectValue placeholder={t('settings.genderPreferNot')} />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-xl border-border bg-popover">
+                            <SelectItem value="prefer_not">{t('settings.genderPreferNot')}</SelectItem>
+                            <SelectItem value="female">{t('settings.genderFemale')}</SelectItem>
+                            <SelectItem value="male">{t('settings.genderMale')}</SelectItem>
+                            <SelectItem value="other">{t('settings.genderOther')}</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                       <Button type="submit" disabled={updatingProfile} className="teal-btn-primary gap-2 rounded-lg">
                         <Save className="h-4 w-4" /> {updatingProfile ? t('common.saving') : t('settings.saveProfile')}
@@ -272,7 +280,7 @@ export default function SettingsPage() {
                             type="button"
                             variant="outline"
                             disabled={upgradingRole}
-                            onClick={handleUpgradeToAdult}
+                            onClick={() => setShowUpgradeConfirm(true)}
                             className="gap-2 rounded-lg border-indigo-500/30 text-indigo-600 dark:text-indigo-400"
                           >
                             {upgradingRole ? t('settings.upgrading') : t('settings.upgradeToAdult')}
@@ -455,7 +463,7 @@ export default function SettingsPage() {
                         type="button"
                         variant="outline"
                         disabled={leavingHousehold}
-                        onClick={handleLeaveHousehold}
+                        onClick={() => setShowLeaveConfirm(true)}
                         className="gap-2 rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
                       >
                         <LogOut className="h-4 w-4" /> {leavingHousehold ? t('settings.leaving') : t('settings.leaveHousehold')}
@@ -496,6 +504,27 @@ export default function SettingsPage() {
           }}
         </SettingsShell>
       </div>
+
+      <ConfirmDialog
+        open={showLeaveConfirm}
+        onOpenChange={setShowLeaveConfirm}
+        title={t('settings.leaveHousehold')}
+        description={t('settings.leaveConfirm')}
+        confirmLabel={t('settings.leaveHousehold')}
+        onConfirm={confirmLeaveHousehold}
+        loading={leavingHousehold}
+      />
+
+      <ConfirmDialog
+        open={showUpgradeConfirm}
+        onOpenChange={setShowUpgradeConfirm}
+        title={t('settings.upgradeToAdult')}
+        description={t('settings.upgradeConfirm')}
+        confirmLabel={t('settings.upgradeToAdult')}
+        variant="default"
+        onConfirm={confirmUpgradeToAdult}
+        loading={upgradingRole}
+      />
     </PageTransition>
   )
 }

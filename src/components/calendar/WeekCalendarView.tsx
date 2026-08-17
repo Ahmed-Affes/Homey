@@ -26,6 +26,7 @@ import {
   isEventUpcoming,
   layoutDayEvents,
   formatHourLabel,
+  weekOffsetForDate,
 } from '@/lib/calendar/calendarHelpers'
 
 function getMonday(d: Date): Date {
@@ -172,8 +173,8 @@ export function WeekCalendarView({
   }
 
   return (
-    <div className="flex flex-col xl:flex-row gap-4">
-      <div className="xl:hidden studio-panel p-4 space-y-3 order-first">
+    <div className="flex flex-col xl:flex-row gap-4 items-start">
+      <div className="xl:hidden studio-panel p-4 space-y-3 order-first w-full">
         <p className="section-label flex items-center gap-1.5">
           <CalendarDays className="h-3.5 w-3.5" /> {t('common.today')}
         </p>
@@ -185,7 +186,10 @@ export function WeekCalendarView({
               <button
                 key={`${evt.id}-${evt.start_time}`}
                 type="button"
-                onClick={() => onEventClick(evt)}
+                onClick={() => {
+                  onWeekChange(weekOffsetForDate(new Date(evt.start_time)))
+                  onEventClick(evt)
+                }}
                 className="text-left p-3 rounded-xl border border-border/60 bg-secondary/20 hover:bg-secondary/40 transition-colors"
               >
                 <div className="flex items-center gap-2">
@@ -292,7 +296,7 @@ export function WeekCalendarView({
               })}
             </div>
 
-            <div className="grid relative" style={{ gridTemplateColumns: `58px repeat(${dayCount}, 1fr)` }}>
+            <div className="grid relative border-b border-border/40" style={{ gridTemplateColumns: `58px repeat(${dayCount}, 1fr)` }}>
               <div className="relative border-r border-border/40 bg-card/50" style={{ height: gridHeight }}>
                 {HOURS.map((h) => (
                   <div
@@ -401,7 +405,7 @@ export function WeekCalendarView({
         </div>
       </div>
 
-      <div className="xl:w-72 shrink-0 space-y-4 order-3">
+      <div className="xl:w-72 shrink-0 space-y-4 order-3 w-full xl:w-72">
         <div className="studio-panel p-4 space-y-3">
           <div className="flex items-center gap-2">
             <Target className="h-4 w-4 text-indigo-500" />
@@ -421,9 +425,11 @@ export function WeekCalendarView({
                 {weekEvents.length}
               </span>
             </div>
-            <div>
-              <p className="text-xs text-muted-foreground">{t('calendar.eventsScheduled')}</p>
-              <p className="text-sm font-medium">{t('calendar.totalDuration', { duration: formatDuration(weekTotalMs) })}</p>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-foreground">{t('calendar.scheduledThisWeek', { n: weekEvents.length })}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                {formatDuration(weekTotalMs)} {t('calendar.totalTime')}
+              </p>
             </div>
           </div>
         </div>
@@ -440,7 +446,10 @@ export function WeekCalendarView({
                 <button
                   key={`${evt.id}-side`}
                   type="button"
-                  onClick={() => onEventClick(evt)}
+                  onClick={() => {
+                    onWeekChange(weekOffsetForDate(new Date(evt.start_time)))
+                    onEventClick(evt)
+                  }}
                   className="w-full text-left p-2.5 rounded-lg interactive-row"
                 >
                   <div className="flex items-center gap-2">
@@ -467,7 +476,10 @@ export function WeekCalendarView({
                 <button
                   key={evt.id}
                   type="button"
-                  onClick={() => onEventClick(evt)}
+                  onClick={() => {
+                    onWeekChange(weekOffsetForDate(new Date(evt.start_time)))
+                    onEventClick(evt)
+                  }}
                   className="w-full text-left flex items-start gap-2.5 p-2 rounded-lg hover:bg-secondary/50 transition-colors"
                 >
                   <div className="h-8 w-1 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: evt.color || '#6366f1' }} />

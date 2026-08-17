@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { PageTransition } from '@/components/design/motion'
 import { PageHeader } from '@/components/design/cards'
 import { FamilyRosterView } from '@/components/family/FamilyRosterView'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useTranslation } from '@/components/providers/I18nProvider'
 import type { InviteRole } from '@/lib/invites'
 
@@ -20,6 +21,8 @@ export default function FamilyPage() {
   const [kickingId, setKickingId] = useState<string | null>(null)
   const [promotingId, setPromotingId] = useState<string | null>(null)
   const [copyingRole, setCopyingRole] = useState<InviteRole | null>(null)
+  const [kickTarget, setKickTarget] = useState<{ userId: string; name: string } | null>(null)
+  const [promoteTarget, setPromoteTarget] = useState<{ userId: string; name: string } | null>(null)
 
   const handleCopyCode = async () => {
     if (!currentHousehold?.invite_code) return
@@ -77,8 +80,13 @@ export default function FamilyPage() {
     }
   }
 
-  const handleKickMember = async (userId: string, name: string) => {
-    if (!confirm(t('family.removeConfirm', { name }))) return
+  const handleKickMember = (userId: string, name: string) => {
+    setKickTarget({ userId, name })
+  }
+
+  const confirmKickMember = async () => {
+    if (!kickTarget) return
+    const { userId, name } = kickTarget
     setKickingId(userId)
     try {
       const res = await fetch('/api/household/kick', {
@@ -90,6 +98,7 @@ export default function FamilyPage() {
       if (!res.ok) throw new Error(json.error || 'Failed to remove member')
       if (json.members) setMembers(json.members)
       toast.success(t('family.memberRemoved', { name }))
+      setKickTarget(null)
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('family.failedRemove'))
     } finally {
@@ -97,8 +106,13 @@ export default function FamilyPage() {
     }
   }
 
-  const handlePromoteToAdult = async (userId: string, name: string) => {
-    if (!confirm(t('family.upgradeConfirm', { name }))) return
+  const handlePromoteToAdult = (userId: string, name: string) => {
+    setPromoteTarget({ userId, name })
+  }
+
+  const confirmPromoteToAdult = async () => {
+    if (!promoteTarget) return
+    const { userId, name } = promoteTarget
     setPromotingId(userId)
     try {
       const res = await fetch('/api/profile/upgrade-role', {
@@ -110,6 +124,7 @@ export default function FamilyPage() {
       if (!res.ok) throw new Error(json.error || 'Failed to upgrade member')
       if (json.members) setMembers(json.members)
       toast.success(json.message || t('family.memberUpgraded', { name }))
+      setPromoteTarget(null)
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('family.failedUpgrade'))
     } finally {
@@ -149,6 +164,27 @@ export default function FamilyPage() {
           onRegenerate={handleRegenerateCode}
         />
       </div>
+
+      <ConfirmDialog
+        open={!!kickTarget}
+        onOpenChange={(o) => { if (!o) setKickTarget(null) }}
+        title={t('family.remove')}
+        description={kickTarget ? t('family.removeConfirm', { name: kickTarget.name }) : ''}
+        confirmLabel={t('family.remove')}
+        onConfirm={confirmKickMember}
+        loading={!!kickingId}
+      />
+
+      <ConfirmDialog
+        open={!!promoteTarget}
+        onOpenChange={(o) => { if (!o) setPromoteTarget(null) }}
+        title={t('family.upgrade')}
+        description={promoteTarget ? t('family.upgradeConfirm', { name: promoteTarget.name }) : ''}
+        confirmLabel={t('family.upgrade')}
+        variant="default"
+        onConfirm={confirmPromoteToAdult}
+        loading={!!promotingId}
+      />
     </PageTransition>
   )
 }

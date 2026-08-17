@@ -209,15 +209,15 @@ export function ListsShelfView({
         )}
       </div>
 
-      <div className="flex flex-col lg:flex-row rounded-2xl border border-border/60 overflow-hidden bg-background/40">
-        <aside className="lg:w-[168px] shrink-0 border-b lg:border-b-0 lg:border-r border-border/60 bg-secondary/20 p-2 lg:p-3">
-          <div className="relative mb-2 lg:mb-3 lg:px-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground lg:hidden" />
+      <div className="flex flex-col lg:flex-row items-start gap-4">
+        <aside className="lg:w-48 xl:w-52 shrink-0 w-full lg:w-auto rounded-2xl border border-border/60 bg-card/40 p-3 self-start lg:sticky lg:top-[5.5rem] space-y-3">
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder={t('lists.searchLists')}
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="h-8 text-xs pl-8 lg:pl-2.5 rounded-lg bg-background/60 border-border/50"
+              className="h-8 text-xs pl-8 rounded-lg bg-background/60 border-border/50"
             />
           </div>
           <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 scrollbar-thin">
@@ -240,13 +240,13 @@ export function ListsShelfView({
           </nav>
         </aside>
 
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 w-full rounded-2xl border border-border/60 overflow-hidden bg-card/40">
           {loading ? (
             <div className="py-16 text-center text-muted-foreground text-sm animate-pulse">{t('common.loading')}</div>
           ) : sorted.length === 0 ? (
             <div className="py-16 text-center text-muted-foreground text-sm">{t('lists.noListsMatch')}</div>
           ) : (
-            <div>
+            <div className="divide-y divide-border/40">
               {sorted.map((l) => (
                 <ListRow
                   key={l.id}
